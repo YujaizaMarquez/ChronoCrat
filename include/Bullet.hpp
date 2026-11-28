@@ -12,7 +12,8 @@ public:
         float horizontalDirection,
         float speed,
         int damage,
-        sf::Color color = GameConfig::Bullet::DefaultColor);
+        sf::Color color = GameConfig::Bullet::DefaultColor,
+        float radius = GameConfig::Bullet::Radius);
 
     bool update(
         float deltaTime,
@@ -27,8 +28,9 @@ public:
     void draw(sf::RenderWindow& window) const;
 
 private:
-    sf::CircleShape shape{GameConfig::Bullet::Radius};
     float horizontalSpeed;
     float lifetime = GameConfig::Bullet::Lifetime;
     int damage;
+    float radius;
+    sf::CircleShape shape;
 };

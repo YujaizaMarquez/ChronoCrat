@@ -2,10 +2,13 @@
 #include "levels/Level_present/level2.hpp"
 #include "GameConfig.hpp"
 #include "Soldier.hpp"
+#include "levels/Level_present/Scientist.hpp"
 #include "item/Weapon.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
+#include <iostream>
 #include <stdexcept>
 #include <utility>
 
@@ -64,19 +67,49 @@ Designar::DynArray<LevelEncounter> createLevel2Encounters(
         GameConfig::Level2::FirstWaveMaxX * scale
     };
 
-    wave1.enemies.append(LevelEnemySpawn{
-        "cientifico1",
-        sf::Vector2f{
-            GameConfig::Level2::FirstWaveSpawnX * scale,
-            std::clamp(
-                GameConfig::Level2::FirstWaveSpawnY * scale,
-                minY,
-                maxY
-            )
-        }
-    });
+    const auto appendScientistSpawn =
+        [scale, minY, maxY](
+            LevelEncounter& wave,
+            float mapX,
+            float mapY)
+    {
+        wave.enemies.append(LevelEnemySpawn{
+            "cientifico1",
+            sf::Vector2f{
+                mapX * scale,
+                std::clamp(mapY * scale, minY, maxY)
+            }
+        });
+    };
+
+    appendScientistSpawn(wave1, 1100.f, 880.f);
+    appendScientistSpawn(wave1, 1250.f, 940.f);
+    appendScientistSpawn(wave1, 1400.f, 1000.f);
+    appendScientistSpawn(wave1, 1550.f, 1060.f);
+    appendScientistSpawn(wave1, 1700.f, 920.f);
 
     encounters.append(std::move(wave1));
+
+    LevelEncounter wave2{
+        LevelEncounter::Type::Wave,
+        LevelEncounter::Trigger::AfterPrevious,
+        0.f,
+        Designar::DynArray<LevelEnemySpawn>()
+    };
+
+    wave2.arenaBounds = LevelArenaBounds{
+        GameConfig::Level2::SecondWaveMinX * scale,
+        GameConfig::Level2::SecondWaveMaxX * scale
+    };
+
+    appendScientistSpawn(wave2, 2000.f, 880.f);
+    appendScientistSpawn(wave2, 2160.f, 940.f);
+    appendScientistSpawn(wave2, 2320.f, 1000.f);
+    appendScientistSpawn(wave2, 2480.f, 1060.f);
+    appendScientistSpawn(wave2, 2640.f, 920.f);
+    appendScientistSpawn(wave2, 2800.f, 980.f);
+
+    encounters.append(std::move(wave2));
 
     return encounters;
 }
@@ -136,30 +169,16 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
         GameConfig::Level2::PlayerAttackCooldown
     );
 
-    // Cargar el cientifico que el jugador puede rescatar.
-    cientifico1Loaded = cientifico1.loadFromJson(
-        "data/cientifico1.json"
-    );
-
-    if (!cientifico1Loaded)
-    {
-        throw std::runtime_error(
-            "No se pudo cargar cientifico1 desde JSON"
-        );
-    }
-
-    cientifico1.setVisualScale(1.f);
-
-    cientifico1.setPosition(sf::Vector2f{
-        GameConfig::Level2::Cientifico1StartMapX * scale,
-        std::clamp(
-            GameConfig::Level2::Cientifico1StartMapY * scale,
-            minY,
-            maxY
-        )
+    auto injector = std::make_unique<Weapon>(
+        GameConfig::Level2::InjectorImagePath,
+        GameConfig::Level2::InjectorFrameWidth,
+        GameConfig::Level2::InjectorFrameHeight,
+        GameConfig::Level2::InjectorVisualScale);
+    injector->setPosition({
+        GameConfig::Level2::InjectorMapX * scale,
+        GameConfig::Level2::InjectorMapY * scale
     });
-
-    cientifico1.playAnimation("idle");
+    worldWeapons.append(std::move(injector));
 }
 
 
@@ -271,9 +290,32 @@ sf::Vector2f Level2::getPlayerPosition() const
     return player.getPosition();
 }
 
+void Level2::printMapCoordinates(
+    const sf::Vector2i& pixelPosition) const
+{
+    const sf::Vector2f worldPosition =
+        window->mapPixelToCoords(pixelPosition, getCameraView());
+    const float scale = getWorldScale(window);
+
+    std::cout << std::fixed << std::setprecision(1)
+              << "Coordenadas del mapa: X="
+              << worldPosition.x / scale
+              << ", Y=" << worldPosition.y / scale
+              << '\n';
+}
 
 void Level2::handleLevelEvent(sf::Event& event)
 {
+    if (const auto* mousePressed =
+            event.getIf<sf::Event::MouseButtonPressed>())
+    {
+        if (mousePressed->button == sf::Mouse::Button::Left)
+        {
+            printMapCoordinates(mousePressed->position);
+        }
+        return;
+    }
+
     const auto* keyPressed =
         event.getIf<sf::Event::KeyPressed>();
 
@@ -283,20 +325,19 @@ void Level2::handleLevelEvent(sf::Event& event)
     }
 
     if (keyPressed->code == sf::Keyboard::Key::E &&
-        cientifico1Loaded)
+        !worldWeapons.is_empty() &&
+        player.getInventory().hasSpace())
     {
-        const sf::Vector2f diff =
-            cientifico1.getPosition() - player.getPosition();
-
-        const float dist = std::sqrt(
-            diff.x * diff.x + diff.y * diff.y
-        );
-
-        if (dist <= GameConfig::Level2::Cientifico1InteractRadius)
+        for (std::size_t index = 0;
+             index < worldWeapons.size();
+             ++index)
         {
-            cientifico1RescuedOrReached = true;
+            worldWeapons[index]->tryPickup(
+                player.getPosition(),
+                GameConfig::Level2::InjectorPickupRadius);
         }
     }
+
 }
 
 
@@ -353,7 +394,7 @@ void Level2::updateLevel(
     }
 
     updateSerpent(deltaTime);
-    updateCientifico1(deltaTime);
+    updateWorldWeapon(deltaTime);
     updatePlayerWeapon(deltaTime);
 
     // Actualizar enemigos.
@@ -473,63 +514,22 @@ void Level2::updateLevel(
         activeEncounterIndex = -1;
     }
 
-    // Completar nivel cuando se hayan terminado los encuentros
-    // y el jugador haya llegado al cientifico.
-    if (areAllEncountersCompleted() &&
-        cientifico1RescuedOrReached)
+    // Completar el nivel al terminar todos los encuentros.
+    if (areAllEncountersCompleted())
     {
         completeLevelProgress();
     }
 }
 
 
-void Level2::updateCientifico1(float deltaTime)
-{
-    if (!cientifico1Loaded)
-    {
-        return;
-    }
-
-    const sf::Vector2f previousPos =
-        cientifico1.getPosition();
-
-    if (cientifico1RescuedOrReached)
-    {
-        const sf::Vector2f toPlayer =
-            player.getPosition() - previousPos;
-
-        const float dist = std::sqrt(
-            toPlayer.x * toPlayer.x +
-            toPlayer.y * toPlayer.y
-        );
-
-        if (dist > GameConfig::Level2::Cientifico1FollowDistance)
-        {
-            cientifico1.move(
-                toPlayer / dist,
-                deltaTime
-            );
-
-            cientifico1.playAnimation("walk");
-        }
-        else
-        {
-            cientifico1.playAnimation("idle");
-        }
-    }
-
-    cientifico1.update(deltaTime);
-
-    resolveCientifico1Movement(previousPos);
-}
-
-
 void Level2::drawWorld()
 {
     drawAnimatedObjects();
-    if (cientifico1Loaded)
+    for (std::size_t index = 0;
+         index < worldWeapons.size();
+         ++index)
     {
-        cientifico1.draw(*window);
+        worldWeapons[index]->draw(*window);
     }
 
     if (serpiente && !serpiente->isDead())
@@ -648,8 +648,44 @@ void Level2::drawHud()
             GameConfig::Level2::EnemyHealthBarColor
         );
     }
+    else if (serpiente && !serpiente->isDead())
+    {
+        drawHealthBar(
+            sf::Vector2f{
+                static_cast<float>(windowSize.x) -
+                    GameConfig::Level2::EnemyHealthBarRightOffset,
+                GameConfig::Level2::HealthBarMargin
+            },
+            serpiente->getHp(),
+            serpiente->getMaxHp(),
+            GameConfig::Level2::EnemyHealthBarColor
+        );
+    }
 }
 
+void Level2::updateWorldWeapon(float deltaTime)
+{
+    for (std::size_t index = 0;
+         index < worldWeapons.size();)
+    {
+        std::unique_ptr<Item>& worldWeapon = worldWeapons[index];
+        worldWeapon->update(deltaTime, player.getPosition());
+
+        if (worldWeapon->isCollected())
+        {
+            if (!player.addItem(std::move(worldWeapon)))
+            {
+                throw std::logic_error(
+                    "No se pudo registrar la inyectadora en el inventario");
+            }
+            worldWeapons.remove_pos_closing_breach(index);
+        }
+        else
+        {
+            ++index;
+        }
+    }
+}
 
 void Level2::updatePlayerWeapon(float deltaTime)
 {
@@ -689,6 +725,22 @@ void Level2::updatePlayerWeapon(float deltaTime)
         static_cast<int>(weapon->getDamage()),
         GameConfig::Level2::PlayerBulletColor
     ));
+
+    if (weapon->getAmmo() == 0)
+    {
+        Inventory& inventory = player.getInventory();
+        for (std::size_t index = 0;
+             index < inventory.capacity();
+             ++index)
+        {
+            if (inventory.get(index) == weapon)
+            {
+                inventory.removeAt(index);
+                player.selectInventorySlot(0);
+                break;
+            }
+        }
+    }
 }
 
 
@@ -808,6 +860,25 @@ void Level2::spawnEncounter(
                 dynamic_cast<Soldier*>(enemy.get()))
         {
             soldier->setCollisionGeometry(
+                projectileCollisionAreas,
+                worldBounds
+            );
+        }
+
+        if (Scientist* scientist =
+                dynamic_cast<Scientist*>(enemy.get()))
+        {
+            scientist->setCombatStats(
+                GameConfig::Level2::ScientistDetectionRange * scale,
+                GameConfig::Level2::ScientistAttackRange * scale,
+                GameConfig::Level2::ScientistProjectileDamage,
+                GameConfig::Level2::ScientistShotCooldown,
+                GameConfig::Enemy::ExperienceReward);
+            scientist->setSquadSlot(
+                i,
+                encounter.enemies.size(),
+                scale);
+            scientist->setCollisionGeometry(
                 projectileCollisionAreas,
                 worldBounds
             );
@@ -1006,71 +1077,3 @@ void Level2::resolveMovement(
 }
 
 
-void Level2::resolveCientifico1Movement(
-    const sf::Vector2f& previousPosition)
-{
-    constexpr float bodyHalfWidth =
-        GameConfig::Level2::BodyHalfWidth;
-
-    const float minY = getMinWalkableY(window);
-    const float maxY = getMaxWalkableY(window);
-
-    const sf::Vector2f target =
-        cientifico1.getPosition();
-
-    sf::Vector2f resolved =
-        previousPosition;
-
-    // El cientifico puede recorrer todo el escenario en X.
-    const float minimumX =
-        worldBounds.position.x + bodyHalfWidth;
-
-    const float maximumX =
-        worldBounds.position.x +
-        worldBounds.size.x -
-        bodyHalfWidth;
-
-    // Resolver movimiento horizontal.
-    sf::Vector2f candidateX(
-        std::clamp(
-            target.x,
-            minimumX,
-            maximumX
-        ),
-        std::clamp(
-            resolved.y,
-            minY,
-            maxY
-        )
-    );
-
-    if (!collidesAt(candidateX))
-    {
-        resolved.x = candidateX.x;
-    }
-
-    // Resolver movimiento vertical.
-    sf::Vector2f candidateY(
-        resolved.x,
-        std::clamp(
-            target.y,
-            minY,
-            maxY
-        )
-    );
-
-    if (!collidesAt(candidateY))
-    {
-        resolved.y = candidateY.y;
-    }
-    else
-    {
-        resolved.y = std::clamp(
-            resolved.y,
-            minY,
-            maxY
-        );
-    }
-
-    cientifico1.setPosition(resolved);
-}

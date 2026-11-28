@@ -7,11 +7,14 @@ Bullet::Bullet(
     float horizontalDirection,
     float speed,
     int damage,
-    sf::Color color)
+    sf::Color color,
+    float radius)
     : horizontalSpeed((horizontalDirection < 0.f ? -1.f : 1.f) * std::abs(speed)),
-      damage(damage)
+      damage(damage),
+      radius(std::max(0.f, radius)),
+      shape(this->radius)
 {
-    shape.setOrigin({GameConfig::Bullet::Radius, GameConfig::Bullet::Radius});
+    shape.setOrigin({this->radius, this->radius});
     shape.setPosition(position);
     shape.setFillColor(color);
 }
@@ -54,10 +57,8 @@ bool Bullet::update(
             start.x + horizontalTravel * fraction,
             start.y);
         const sf::FloatRect bulletBounds(
-            {position.x - GameConfig::Bullet::Radius,
-             position.y - GameConfig::Bullet::Radius},
-            {GameConfig::Bullet::Radius * 2.f,
-             GameConfig::Bullet::Radius * 2.f});
+            {position.x - radius, position.y - radius},
+            {radius * 2.f, radius * 2.f});
 
         if (position.x < worldBounds.position.x ||
             position.x > worldBounds.position.x + worldBounds.size.x ||

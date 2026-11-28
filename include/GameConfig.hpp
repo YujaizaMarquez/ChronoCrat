@@ -248,8 +248,8 @@ namespace Level2
     inline constexpr float FirstWaveTriggerX = 900.f;
     inline constexpr float FirstWaveMinX = 700.f;
     inline constexpr float FirstWaveMaxX = 1800.f;
-    inline constexpr float FirstWaveSpawnX = 1400.f;
-    inline constexpr float FirstWaveSpawnY = 900.f;
+    inline constexpr float SecondWaveMinX = 1800.f;
+    inline constexpr float SecondWaveMaxX = 3000.f;
 
     inline constexpr float PlayerStartMapX = 300.f;
 
@@ -268,6 +268,20 @@ namespace Level2
     inline constexpr float TapabocasEquipRadius = 90.f;
     inline constexpr char SerpentAttackSpritePath[] =
         "assets/level_pandemia/serpiente_murcielago_ataque.png";
+    inline constexpr char SerpentDeathSpritePath[] =
+        "assets/level_pandemia/serpiente_murcielago_muriendo.png";
+    inline constexpr char ScientistAttackSpritePath[] =
+        "assets/level_pandemia/transparente_cientifico_1_disparando.png";
+    inline constexpr float ScientistDetectionRange = 1000.f;
+    inline constexpr float ScientistAttackRange = 800.f;
+    inline constexpr float ScientistShotCooldown = 1.4f;
+    inline constexpr float ScientistProjectileSpeed = 600.f;
+    inline constexpr float ScientistLaneTolerance = 24.f;
+    inline constexpr float ScientistMuzzleOffset = 28.f;
+    inline constexpr float ScientistMuzzleHeight = 38.f;
+    inline constexpr int ScientistProjectileDamage = 8;
+    inline constexpr float ScientistProjectileRadius = 19.f;
+    inline const sf::Color ScientistProjectileColor{60, 255, 90};
     inline constexpr float SerpentMapX = MapImageWidth - 200.f;
     inline constexpr float SerpentMapY = 900.f;
     inline constexpr float SerpentVisualScale = 2.5f;
@@ -280,11 +294,14 @@ namespace Level2
     inline constexpr float PlayerAttackRange = 80.f;
     inline constexpr float PlayerAttackCooldown = 0.35f;
 
-    inline constexpr float Cientifico1StartMapX = 1600.f;
-    inline constexpr float Cientifico1StartMapY = 900.f;
-    inline constexpr float Cientifico1VisualScale = 1.f;
-    inline constexpr float Cientifico1InteractRadius = 110.f;
-    inline constexpr float Cientifico1FollowDistance = 95.f;
+    inline constexpr float InjectorMapX = 600.f;
+    inline constexpr float InjectorMapY = 900.f;
+    inline constexpr float InjectorPickupRadius = 90.f;
+    inline constexpr char InjectorImagePath[] =
+        "assets/level_pandemia/inyeccion.png";
+    inline constexpr int InjectorFrameWidth = 32;
+    inline constexpr int InjectorFrameHeight = 32;
+    inline constexpr float InjectorVisualScale = 1.8f;
 
     inline constexpr float EnemyEntryOffsetMapX = 250.f;
     inline constexpr float EnemyEntryArrivalDistance = 12.f;
@@ -308,9 +325,7 @@ namespace Level2
     inline constexpr float PlayerBulletSpeed = 950.f;
     inline const sf::Color PlayerBulletColor{255, 220, 90, 255};
 
-    inline constexpr CollisionObstacle Obstacles[] = {
-        {{800.f, 760.f, 120.f, 120.f}, true, true}
-    };
+    inline constexpr std::array<CollisionObstacle, 0> Obstacles{};
 }
 namespace Robot
 {

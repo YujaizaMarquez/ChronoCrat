@@ -147,6 +147,7 @@ void Player::update(float deltaTime, bool inputEnabled)
                         "No se pudo cargar el sprite de ataque del jugador");
                 }
                 attackAnimationActive = true;
+                playAnimation("attack", true);
             }
             playAnimation("attack");
             setAnimationFrame(attackFrameIndex);

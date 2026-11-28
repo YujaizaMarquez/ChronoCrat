@@ -5,6 +5,7 @@
 #include "EnemyFactory.hpp"
 #include "Entity.hpp"
 #include "Player.hpp"
+#include "item/Item.hpp"
 #include "levels/Level_present/Mask.hpp"
 #include "levels/LevelState.hpp"
 
@@ -73,16 +74,12 @@ private:
     void initializeSerpent(float scale);
     void updateSerpent(float deltaTime);
 
-    // Científico NPC que se puede rescatar.
-    Entity cientifico1;
-    bool cientifico1Loaded = false;
-    bool cientifico1RescuedOrReached = false;
-
     EnemyFactory enemyFactory;
 
     Designar::DynArray<std::unique_ptr<Enemy>> enemies;
     Designar::DynArray<EnteringEnemy> enteringEnemies;
     Designar::DynArray<Bullet> playerBullets;
+    Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
 
     Designar::DynArray<sf::FloatRect> movementCollisionAreas;
     Designar::DynArray<sf::FloatRect> projectileCollisionAreas;
@@ -93,10 +90,11 @@ private:
     bool playerDefeated = false;
 
     void initializeCollisionAreas();
+    void printMapCoordinates(const sf::Vector2i& pixelPosition) const;
 
     void updatePlayerWeapon(float deltaTime);
+    void updateWorldWeapon(float deltaTime);
     void updatePlayerBullets(float deltaTime);
-    void updateCientifico1(float deltaTime);
 
     bool collidesAt(const sf::Vector2f& position) const;
 
@@ -104,7 +102,4 @@ private:
         Entity& entity,
         const sf::Vector2f& previousPosition,
         const std::optional<LevelArenaBounds>& activeArenaBounds);
-
-    void resolveCientifico1Movement(
-        const sf::Vector2f& previousPosition);
 };

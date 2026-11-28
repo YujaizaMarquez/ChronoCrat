@@ -2,20 +2,24 @@
 #include <algorithm>
 #include <stdexcept>
 
-Weapon::Weapon(const std::string& imagePath)
+Weapon::Weapon(
+    const std::string& imagePath,
+    int frameWidth,
+    int frameHeight,
+    float visualScale)
     : Item(
           ItemType::Weapon,
           GameConfig::Weapon::Durability,
           GameConfig::Weapon::Damage,
-          GameConfig::Weapon::Mp40ImageWidth,
-          GameConfig::Weapon::Mp40ImageHeight)
+          frameWidth,
+          frameHeight)
 {
     if (!loadSpriteSheet(imagePath, true))
     {
         throw std::runtime_error("No se pudo cargar la imagen del arma: " + imagePath);
     }
 
-    setVisualScale(GameConfig::Weapon::Mp40VisualScale);
+    setVisualScale(visualScale);
 }
 
 void Weapon::use()
