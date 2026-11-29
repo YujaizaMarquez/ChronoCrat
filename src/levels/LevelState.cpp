@@ -151,12 +151,7 @@ void LevelState::drawCoinCounter()
         std::to_string(getPlayer().getAccumulatedCoins());
     const float panelWidth =
         52.f + static_cast<float>(count.size()) * 14.f;
-    const sf::Vector2u windowSize = window->getSize();
-    const sf::Vector2f panelPosition(
-        std::max(
-            12.f,
-            static_cast<float>(windowSize.x) - panelWidth - 16.f),
-        48.f);
+    const sf::Vector2f panelPosition(20.f, 94.f);
 
     sf::RectangleShape panel({panelWidth, 40.f});
     panel.setPosition(panelPosition);
