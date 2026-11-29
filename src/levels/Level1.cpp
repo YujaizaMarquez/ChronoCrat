@@ -119,6 +119,11 @@ Level1::Level1(sf::RenderWindow* window, Game* game)
         GameConfig::Level1::PlayerAttackRange,
         GameConfig::Level1::PlayerAttackCooldown);
 
+    for (const GameConfig::MapPoint& coin : GameConfig::Level1::CoinPositions)
+    {
+        addWorldCoin({coin.x * scale, coin.y * scale});
+    }
+
     std::unique_ptr<Item> firstWorldWeapon = std::make_unique<Weapon>();
     firstWorldWeapon->setPosition({
         player.getPosition().x + GameConfig::Level1::WeaponSpawnOffsetX,

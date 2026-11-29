@@ -13,6 +13,7 @@
 #include <array.hpp>
 #include <memory>
 #include <optional>
+#include <vector>
 
 class Game;
 
@@ -49,27 +50,35 @@ private:
         sf::Vector2f target;
     };
 
+    struct FireProjectile
+    {
+        sf::CircleShape shape;
+        float direction = 1.f;
+        float remainingLifetime = 0.f;
+    };
+
     Player player;
 
 
     sf::Texture tuboVirusTexture;
 
     std::unique_ptr<Mask> tapabocas;
-    std::optional<sf::Sprite> tuboVirusSprite;
+    std::vector<sf::Sprite> tuboVirusSprites;
 
     int tuboVirusFrame = 0;
 
     float tuboVirusAnimationTimer = 0.f;
+    float tuboVirusDamageTimer = 0.f;
 
     static constexpr int TotalObjectFrames = 5;
     static constexpr float ObjectAnimationSpeed = 0.10f;
 
     void initializeAnimatedObjects();
     void updateAnimatedObjects(float deltaTime);
+    void updateVirusTubeHazard(float deltaTime);
     void drawAnimatedObjects();
 
     std::unique_ptr<Enemy> serpiente;
-    float maskTimeRemaining = 0.f;
 
     void initializeSerpent(float scale);
     void updateSerpent(float deltaTime);
@@ -79,6 +88,7 @@ private:
     Designar::DynArray<std::unique_ptr<Enemy>> enemies;
     Designar::DynArray<EnteringEnemy> enteringEnemies;
     Designar::DynArray<Bullet> playerBullets;
+    std::vector<FireProjectile> fireProjectiles;
     Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
 
     Designar::DynArray<sf::FloatRect> movementCollisionAreas;
@@ -87,12 +97,15 @@ private:
     sf::FloatRect worldBounds;
 
     int activeEncounterIndex = -1;
+    bool levelCompleted = false;
     bool playerDefeated = false;
 
     void initializeCollisionAreas();
     void printMapCoordinates(const sf::Vector2i& pixelPosition) const;
 
     void updatePlayerWeapon(float deltaTime);
+    void updateFireProjectiles(float deltaTime);
+    void spawnFireProjectile();
     void updateWorldWeapon(float deltaTime);
     void updatePlayerBullets(float deltaTime);
 

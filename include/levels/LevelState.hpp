@@ -2,9 +2,12 @@
 
 #include "GameConfig.hpp"
 #include "State.hpp"
+#include "item/CoinItem.hpp"
 #include <array.hpp>
+#include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 struct LevelEnemySpawn
 {
@@ -83,6 +86,7 @@ protected:
     bool isPlayerMovementBlocked() const;
     std::optional<LevelArenaBounds> getActiveArenaBounds() const;
     const sf::View& getCameraView() const;
+    void addWorldCoin(const sf::Vector2f& position);
 
 private:
     enum class EncounterStatus
@@ -99,11 +103,16 @@ private:
     float cameraFollowSpeed;
     sf::Texture backgroundTexture;
     sf::Sprite backgroundSprite;
+    std::vector<std::unique_ptr<CoinItem>> worldCoins;
+    bool playerCoinCountInitialized = false;
     bool levelCompleted = false;
     bool resultShown = false;
 
     void processEncounterTriggers();
     bool canActivateEncounter(int encounterIndex) const;
     void updateCamera(float deltaTime);
+    void updateWorldCoins(float deltaTime);
+    void drawWorldCoins();
+    void drawCoinCounter();
     void clampCameraCenter(sf::Vector2f& center) const;
 };

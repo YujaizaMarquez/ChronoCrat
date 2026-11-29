@@ -77,6 +77,7 @@ bool Game::startNewGame()
         return false;
     }
 
+    accumulatedCoins = 0;
     pushState(
         std::make_unique<LevelSelectionMenu>(
             window.get(),
@@ -212,6 +213,16 @@ bool Game::canFightFinalBoss() const
 bool Game::completeFinalBoss()
 {
     return canFightFinalBoss() && levelTree.complete_final_boss();
+}
+
+void Game::addAccumulatedCoins(std::uint64_t amount)
+{
+    accumulatedCoins += amount;
+}
+
+std::uint64_t Game::getAccumulatedCoins() const
+{
+    return accumulatedCoins;
 }
 
 const LevelTree& Game::getLevelTree() const

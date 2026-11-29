@@ -115,6 +115,12 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
         bounds.maximum - bounds.minimum);
 
     const float scale = getWorldScale(window);
+    for (const GameConfig::MapPoint& coin :
+         GameConfig::FutureLevel1::CoinPositions)
+    {
+        addWorldCoin({coin.x * scale, coin.y * scale});
+    }
+
     player.setPosition({
         GameConfig::FutureLevel1::PlayerStartMapX * scale,
         GameConfig::FutureLevel1::PlayerStartMapY * scale

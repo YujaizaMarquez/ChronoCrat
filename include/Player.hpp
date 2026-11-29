@@ -3,7 +3,9 @@
 #include "GameConfig.hpp"
 #include "item/Inventory.hpp"
 #include <array.hpp>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 
 class Weapon;
@@ -26,6 +28,17 @@ private:
     bool deathAnimationStarted = false;
     bool spriteAnimationsConfigured = false;
     bool wearingMask = false;
+    bool firePotionSelected = false;
+    bool fireShotAnimating = false;
+    float fireShotRemaining = 0.f;
+    float fireReadyAnimationTimer = 0.f;
+    int fireReadyFrame = 0;
+    float fireAnimationScale = 1.f;
+    sf::Texture fireAnimationTexture;
+    std::optional<sf::Sprite> fireAnimationSprite;
+    float movementSpeedMultiplier = 1.f;
+    float grayPotionRemaining = 0.f;
+    std::uint64_t accumulatedCoins = 0;
     std::string walkSpriteSheet;
     std::string maskedWalkSpriteSheet;
     std::string attackSpriteSheet;
@@ -51,8 +64,21 @@ public:
         const std::string& attackPath,
         const std::string& deathPath);
     void setWearingMask(bool wearing);
+    bool isWearingMask() const;
+    void configureFirePotionAnimation(
+        const std::string& path,
+        float visualScale);
+    void setFirePotionSelected(bool selected);
+    bool isFirePotionSelected() const;
+    bool beginFirePotionShot();
+    void applyGrayPotionEffect(float duration, float speedMultiplier);
+    void clearGrayPotionEffect();
+    void addCoins(std::uint64_t amount);
+    void setAccumulatedCoins(std::uint64_t amount);
+    std::uint64_t getAccumulatedCoins() const;
     void update(float deltaTime) override;
     void update(float deltaTime, bool inputEnabled);
+    void draw(sf::RenderWindow& window) override;
 
     bool isDead() const;
     bool isAttacking() const;
@@ -86,4 +112,8 @@ public:
 
     SaveData exportSaveData(const std::string& currentEra, int levelId) const;
     void importSaveData(const SaveData& data);
+
+private:
+    void setFireAnimationFrame(int frame);
+    void updateFirePotionAnimation(float deltaTime);
 };

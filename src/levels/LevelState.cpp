@@ -50,10 +50,17 @@ LevelState::LevelState(
 
 void LevelState::update(float deltaTime)
 {
+    if (!playerCoinCountInitialized && game != nullptr)
+    {
+        getPlayer().setAccumulatedCoins(game->getAccumulatedCoins());
+        playerCoinCountInitialized = true;
+    }
+
     updateLevel(
         deltaTime,
         isPlayerMovementBlocked(),
         getActiveArenaBounds());
+    updateWorldCoins(deltaTime);
     processEncounterTriggers();
     updateCamera(deltaTime);
 }
@@ -83,6 +90,7 @@ void LevelState::draw()
 {
     window->setView(cameraView);
     window->draw(backgroundSprite);
+    drawWorldCoins();
     drawWorld();
     window->setView(window->getDefaultView());
     drawHud();
@@ -91,6 +99,124 @@ void LevelState::draw()
         *window,
         player.getInventory(),
         player.getSelectedInventorySlot());
+    drawCoinCounter();
+}
+
+void LevelState::addWorldCoin(const sf::Vector2f& position)
+{
+    auto coin = std::make_unique<CoinItem>();
+    coin->setPosition(position);
+    worldCoins.push_back(std::move(coin));
+}
+
+void LevelState::updateWorldCoins(float deltaTime)
+{
+    const sf::Vector2f playerPosition = getPlayerPosition();
+    for (std::size_t index = 0; index < worldCoins.size();)
+    {
+        CoinItem& coin = *worldCoins[index];
+        coin.tryPickup(playerPosition, GameConfig::Coin::PickupRadius);
+        coin.update(deltaTime, playerPosition);
+
+        if (coin.isCollected())
+        {
+            if (game == nullptr)
+            {
+                throw std::logic_error(
+                    "No se puede registrar una moneda sin una partida activa");
+            }
+
+            getPlayer().addCoins(GameConfig::Coin::Value);
+            game->addAccumulatedCoins(GameConfig::Coin::Value);
+            worldCoins.erase(worldCoins.begin() + index);
+        }
+        else
+        {
+            ++index;
+        }
+    }
+}
+
+void LevelState::drawWorldCoins()
+{
+    for (const std::unique_ptr<CoinItem>& coin : worldCoins)
+    {
+        coin->draw(*window);
+    }
+}
+
+void LevelState::drawCoinCounter()
+{
+    const std::string count =
+        std::to_string(getPlayer().getAccumulatedCoins());
+    const float panelWidth =
+        52.f + static_cast<float>(count.size()) * 14.f;
+    const sf::Vector2u windowSize = window->getSize();
+    const sf::Vector2f panelPosition(
+        std::max(
+            12.f,
+            static_cast<float>(windowSize.x) - panelWidth - 16.f),
+        48.f);
+
+    sf::RectangleShape panel({panelWidth, 40.f});
+    panel.setPosition(panelPosition);
+    panel.setFillColor(sf::Color(22, 25, 30, 225));
+    panel.setOutlineColor(sf::Color(180, 145, 55, 230));
+    panel.setOutlineThickness(2.f);
+    window->draw(panel);
+
+    sf::CircleShape coinIcon(9.f);
+    coinIcon.setOrigin({9.f, 9.f});
+    coinIcon.setPosition({
+        panelPosition.x + 19.f,
+        panelPosition.y + 20.f
+    });
+    coinIcon.setFillColor(sf::Color(245, 194, 55));
+    coinIcon.setOutlineColor(sf::Color(255, 230, 120));
+    coinIcon.setOutlineThickness(2.f);
+    window->draw(coinIcon);
+
+    static constexpr bool segments[10][7] = {
+        {true, true, true, true, true, true, false},
+        {false, true, true, false, false, false, false},
+        {true, true, false, true, true, false, true},
+        {true, true, true, true, false, false, true},
+        {false, true, true, false, false, true, true},
+        {true, false, true, true, false, true, true},
+        {true, false, true, true, true, true, true},
+        {true, true, true, false, false, false, false},
+        {true, true, true, true, true, true, true},
+        {true, true, true, true, false, true, true}
+    };
+    const auto drawSegment = [this, &panelPosition](
+                                 float x,
+                                 float y,
+                                 float width,
+                                 float height)
+    {
+        sf::RectangleShape segment({width, height});
+        segment.setPosition({
+            panelPosition.x + x,
+            panelPosition.y + y
+        });
+        segment.setFillColor(sf::Color(255, 226, 115));
+        window->draw(segment);
+    };
+
+    float digitX = panelPosition.x + 36.f;
+    for (const char digitChar : count)
+    {
+        const int digit = digitChar - '0';
+        const bool* enabled = segments[digit];
+        if (enabled[0]) drawSegment(digitX + 2.f, 10.f, 7.f, 2.f);
+        if (enabled[1]) drawSegment(digitX + 9.f, 12.f, 2.f, 6.f);
+        if (enabled[2]) drawSegment(digitX + 9.f, 22.f, 2.f, 6.f);
+        if (enabled[3]) drawSegment(digitX + 2.f, 28.f, 7.f, 2.f);
+        if (enabled[4]) drawSegment(digitX, 22.f, 2.f, 6.f);
+        if (enabled[5]) drawSegment(digitX, 12.f, 2.f, 6.f);
+        if (enabled[6]) drawSegment(digitX + 2.f, 20.f, 7.f, 2.f);
+        digitX += 14.f;
+    }
 }
 
 void LevelState::completeEncounter(int encounterIndex)

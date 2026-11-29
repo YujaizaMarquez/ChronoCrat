@@ -2,6 +2,7 @@
 #include <SFML/Graphics.hpp>
 #include <memory>
 #include <functional>
+#include <cstdint>
 #include "State.hpp"
 #include "stack.hpp"
 #include "levels/LevelTree.hpp"
@@ -16,6 +17,7 @@ class Game
         LevelEra activeEra = LevelEra::Past;
         LevelEra lastPlayedEra = LevelEra::Past;
         int lastPlayedLevelNumber = 1;
+        std::uint64_t accumulatedCoins = 0;
         std::function<void()> pendingTransition;
 
     public:
@@ -38,6 +40,8 @@ class Game
     bool completeCurrentMiniBoss();
     bool canFightFinalBoss() const;
     bool completeFinalBoss();
+    void addAccumulatedCoins(std::uint64_t amount);
+    std::uint64_t getAccumulatedCoins() const;
     const LevelTree& getLevelTree() const;
     void run();
 };

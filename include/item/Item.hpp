@@ -8,7 +8,11 @@ enum class ItemType
     None,
     HealthPotion,
     StaminaPotion,
-    Weapon
+    Weapon,
+    Mask,
+    GrayPotion,
+    OrangePotion,
+    Coin
 };
 
 class Item
