@@ -16,7 +16,7 @@ Serpent::Serpent()
     }
 
     addAnimationClip("idle", 0, 1, 0.1f, true);
-    addAnimationClip("walk", 0, 1, 0.1f, true);
+    addAnimationClip("walk", 0, 5, 0.1f, true);
     addAnimationClip("attack", 0, 5, 0.1f, true);
     setVisualScale(GameConfig::Level2::SerpentVisualScale);
     setFacingRight(false);
@@ -42,6 +42,7 @@ void Serpent::buildBehaviorTree()
     deathSequence->addChild(std::make_unique<ActionNode>(
         [this](BTContext& context)
         {
+            startDeathAnimation();
             return stepDeath(context.dt, context.player);
         }));
 
@@ -90,13 +91,13 @@ void Serpent::buildBehaviorTree()
 
 void Serpent::updateChase(float deltaTime, const Player& player)
 {
-    setFacingRight(player.getPosition().x >= getPosition().x);
     Enemy::updateChase(deltaTime, player);
+    setFacingRight(player.getPosition().x < getPosition().x);
 }
 
 void Serpent::updateAttack(float deltaTime, Player& player)
 {
-    setFacingRight(player.getPosition().x >= getPosition().x);
+    setFacingRight(player.getPosition().x < getPosition().x);
     move({0.f, 0.f}, deltaTime);
     playAnimation("attack");
 
@@ -105,4 +106,28 @@ void Serpent::updateAttack(float deltaTime, Player& player)
         player.setHp(player.getHp() - attackDamage);
         attackTimer = attackCooldown;
     }
+}
+
+void Serpent::startDeathAnimation()
+{
+    if (deathAnimationLoaded)
+    {
+        playAnimation("die");
+        return;
+    }
+
+    if (!loadSpriteSheet(
+            GameConfig::Level2::SerpentDeathSpritePath,
+            70,
+            70))
+    {
+        throw std::runtime_error(
+            "No se pudo cargar la animacion de muerte del murcielago");
+    }
+
+    setVisualScale(GameConfig::Level2::SerpentVisualScale);
+    setFacingRight(isFacingRight());
+    addAnimationClip("die", 0, 5, 0.12f, false);
+    deathAnimationLoaded = true;
+    playAnimation("die", true);
 }

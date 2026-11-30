@@ -115,6 +115,12 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
         bounds.maximum - bounds.minimum);
 
     const float scale = getWorldScale(window);
+    for (const GameConfig::MapPoint& coin :
+         GameConfig::FutureLevel1::CoinPositions)
+    {
+        addWorldCoin({coin.x * scale, coin.y * scale});
+    }
+
     player.setPosition({
         GameConfig::FutureLevel1::PlayerStartMapX * scale,
         GameConfig::FutureLevel1::PlayerStartMapY * scale
@@ -459,7 +465,9 @@ void FutureLevel1::updatePlayerWeapon(float deltaTime)
         direction,
         GameConfig::FutureLevel1::PlayerBulletSpeed,
         static_cast<int>(weapon->getDamage()),
-        GameConfig::FutureLevel1::PlayerBulletColor));
+        GameConfig::FutureLevel1::PlayerBulletColor,
+        GameConfig::Bullet::Radius,
+        weapon->getRangeMultiplier()));
 
     if (weapon->getAmmo() == 0)
     {
@@ -573,7 +581,7 @@ void FutureLevel1::drawAmmoCounter(int ammo)
         drawSegment(segments[digit][6], GameConfig::Level1::AmmoSegmentMiddle);
     };
 
-    const int clampedAmmo = std::clamp(ammo, 0, GameConfig::Weapon::MagazineCapacity);
+    const int clampedAmmo = std::clamp(ammo, 0, 99);
     drawDigit(
         clampedAmmo / 10,
         {GameConfig::Level1::AmmoFirstDigitX, GameConfig::Level1::AmmoDigitY});
@@ -682,9 +690,7 @@ void FutureLevel1::updateRadioactiveVents(float deltaTime)
             const float normY = diff.y / radiusY;
             if (normX * normX + normY * normY <= 1.f)
             {
-                player.setHp(std::max(
-                    0,
-                    player.getHp() - GameConfig::FutureLevel1::SteamDamage));
+                player.takeHazardDamage(GameConfig::FutureLevel1::SteamDamage);
                 steamDamageTimer = GameConfig::FutureLevel1::SteamDamageInterval;
                 break;
             }

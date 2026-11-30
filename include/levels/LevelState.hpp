@@ -2,9 +2,12 @@
 
 #include "GameConfig.hpp"
 #include "State.hpp"
+#include "item/CoinItem.hpp"
 #include <array.hpp>
+#include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 struct LevelEnemySpawn
 {
@@ -62,6 +65,9 @@ public:
     void update(float deltaTime) final;
     void handleEvent(sf::Event& event) final;
     void draw() final;
+    void applyShopUpgrades();
+    bool canApplyImmediateShopUpgrade(const std::string& upgradeId);
+    void applyImmediateShopUpgrade(const std::string& upgradeId);
 
 protected:
     virtual Player& getPlayer() = 0;
@@ -83,6 +89,7 @@ protected:
     bool isPlayerMovementBlocked() const;
     std::optional<LevelArenaBounds> getActiveArenaBounds() const;
     const sf::View& getCameraView() const;
+    void addWorldCoin(const sf::Vector2f& position);
 
 private:
     enum class EncounterStatus
@@ -99,11 +106,17 @@ private:
     float cameraFollowSpeed;
     sf::Texture backgroundTexture;
     sf::Sprite backgroundSprite;
+    std::vector<std::unique_ptr<CoinItem>> worldCoins;
+    bool playerCoinCountInitialized = false;
+    bool playerShopUpgradesApplied = false;
     bool levelCompleted = false;
     bool resultShown = false;
 
     void processEncounterTriggers();
     bool canActivateEncounter(int encounterIndex) const;
     void updateCamera(float deltaTime);
+    void updateWorldCoins(float deltaTime);
+    void drawWorldCoins();
+    void drawCoinCounter();
     void clampCameraCenter(sf::Vector2f& center) const;
 };

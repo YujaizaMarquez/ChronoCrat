@@ -1,0 +1,90 @@
+#pragma once
+
+#include "ShopUpgrade.hpp"
+#include "State.hpp"
+#include <SFML/Graphics.hpp>
+#include <array>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+class LevelState;
+
+class UpgradeShopState final : public State
+{
+public:
+    UpgradeShopState(
+        sf::RenderWindow* window,
+        Game* game,
+        LevelState& backgroundLevel);
+
+    void update(float deltaTime) override;
+    void handleEvent(sf::Event& event) override;
+    void draw() override;
+
+private:
+    LevelState& backgroundLevel;
+    std::array<std::string, 3> categories{
+        ShopUpgradeIds::Weapons,
+        ShopUpgradeIds::Health,
+        ShopUpgradeIds::Skills
+    };
+    std::array<std::vector<std::string>, 3> categoryUpgradeIds{
+        std::vector<std::string>{
+            ShopUpgradeIds::Pistol,
+            ShopUpgradeIds::Rifle,
+            ShopUpgradeIds::Shotgun,
+            ShopUpgradeIds::MachineGun
+        },
+        std::vector<std::string>{
+            ShopUpgradeIds::MaximumHealth,
+            ShopUpgradeIds::RestoreHealth,
+            ShopUpgradeIds::DamageResistance,
+            ShopUpgradeIds::TemporaryShield
+        },
+        std::vector<std::string>{
+            ShopUpgradeIds::MovementSpeed,
+            ShopUpgradeIds::AttackCooldown,
+            ShopUpgradeIds::SpecialDuration,
+            ShopUpgradeIds::HazardResistance
+        }
+    };
+    std::vector<std::string> weaponUpgradeIds{
+        ShopUpgradeIds::WeaponDamage,
+        ShopUpgradeIds::FireRate,
+        ShopUpgradeIds::MagazineCapacity,
+        ShopUpgradeIds::WeaponRange
+    };
+    std::array<sf::RectangleShape, 3> categoryButtons;
+    sf::RectangleShape panel;
+    sf::RectangleShape weaponBackButton;
+    sf::RectangleShape buyButton;
+    sf::RectangleShape continueButton;
+    std::vector<sf::RectangleShape> itemRows;
+    std::unordered_map<std::string, std::unique_ptr<sf::Texture>> iconTextures;
+    sf::FloatRect detailsBounds;
+    int selectedCategory = 0;
+    int selectedItem = 0;
+    float interfaceScale = 1.f;
+    bool viewingWeaponUpgrades = false;
+    std::string selectedWeaponId;
+    std::string statusMessage;
+    bool statusIsError = false;
+
+    void updateLayout();
+    void drawPixelText(
+        const std::string& text,
+        const sf::Vector2f& center,
+        float pixelSize,
+        const sf::Color& color);
+    int getHoveredCategory(const sf::Vector2f& position) const;
+    int getHoveredItem(const sf::Vector2f& position) const;
+    bool isHovered(const sf::RectangleShape& button, const sf::Vector2f& position) const;
+    void selectCategory(int index);
+    const std::vector<std::string>& getVisibleUpgradeIds() const;
+    void openSelectedWeaponUpgrades();
+    void returnToWeaponList();
+    void purchaseSelectedUpgrade();
+    void continueToNextLevel();
+};

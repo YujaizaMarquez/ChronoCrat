@@ -86,6 +86,11 @@ float Item::getDamage() const
     return damage;
 }
 
+void Item::setDamage(float newDamage)
+{
+    damage = std::max(0.f, newDamage);
+}
+
 void Item::setVisualScale(float scale)
 {
     sprite.setScale({scale, scale});

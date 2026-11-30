@@ -21,6 +21,12 @@ struct CollisionObstacle
     bool blocksProjectiles;
 };
 
+struct MapPoint
+{
+    float x;
+    float y;
+};
+
 namespace Window
 {
 inline constexpr unsigned int FrameRateLimit = 60;
@@ -51,6 +57,8 @@ inline constexpr char DataPath[] = "data/heroe.json";
 inline constexpr int InitialLevel = 1;
 inline constexpr int InitialExperience = 0;
 inline constexpr int ExperiencePerLevel = 100;
+inline constexpr float GrayPotionDuration = 15.f;
+inline constexpr float GrayPotionSpeedMultiplier = 0.5f;
 inline constexpr int AttackDamage = 35;
 inline constexpr float AttackRange = 65.f;
 inline constexpr float AttackCooldown = 0.45f;
@@ -94,6 +102,19 @@ inline constexpr float PickupSpeed = 360.f;
 inline constexpr float BobFrequency = 3.f;
 inline constexpr float BobAmplitude = 4.f;
 inline constexpr unsigned char BlackMaskThreshold = 8;
+}
+
+namespace Coin
+{
+inline constexpr char ImagePath[] =
+    "assets/level_pandemia/moneda_girando_transparente_100x20.png";
+inline constexpr int FrameWidth = 20;
+inline constexpr int FrameHeight = 20;
+inline constexpr int FrameCount = 5;
+inline constexpr float FrameDuration = 0.1f;
+inline constexpr float VisualScale = 2.5f;
+inline constexpr float PickupRadius = 48.f;
+inline constexpr unsigned int Value = 1;
 }
 
 namespace Bullet
@@ -189,6 +210,12 @@ inline constexpr float EnemyEntryArrivalDistance = 8.f;
 inline constexpr ArenaLayout FirstArena{300.f, 1650.f, 450.f, 900.f, 5};
 inline constexpr ArenaLayout SecondArena{1800.f, 2950.f, 2270.f, 2450.f, 5};
 inline constexpr ArenaLayout ThirdArena{3100.f, 4250.f, 3150.f, 3550.f, 5};
+inline constexpr std::array<MapPoint, 14> CoinPositions{{
+    {250.f, 560.f}, {720.f, 620.f}, {1150.f, 540.f}, {1550.f, 620.f},
+    {1950.f, 540.f}, {2400.f, 620.f}, {2800.f, 540.f}, {3200.f, 620.f},
+    {3650.f, 540.f}, {4100.f, 620.f}, {4600.f, 540.f}, {5100.f, 620.f},
+    {5600.f, 540.f}, {6150.f, 620.f}
+}};
 
 inline constexpr CollisionObstacle BuildingFrontBoundary{
     {0.f, 460.f, MapImageWidth, 4.f},
@@ -248,8 +275,8 @@ namespace Level2
     inline constexpr float FirstWaveTriggerX = 900.f;
     inline constexpr float FirstWaveMinX = 700.f;
     inline constexpr float FirstWaveMaxX = 1800.f;
-    inline constexpr float FirstWaveSpawnX = 1400.f;
-    inline constexpr float FirstWaveSpawnY = 900.f;
+    inline constexpr float SecondWaveMinX = 1800.f;
+    inline constexpr float SecondWaveMaxX = 3000.f;
 
     inline constexpr float PlayerStartMapX = 300.f;
 
@@ -263,11 +290,59 @@ namespace Level2
         "assets/level_pandemia/ataque_golpes.png";
     inline constexpr char PlayerDeathSpritePath[] =
         "assets/level_pandemia/morir.png";
+    inline constexpr char FireAnimationSpritePath[] =
+        "assets/level_pandemia/personaje_fuego_320x64.png";
+    inline constexpr char TapabocasImagePath[] =
+        "assets/level_pandemia/tapabocas_girando.png";
     inline constexpr float TapabocasMapX = 1038.f;
     inline constexpr float TapabocasMapY = 866.f;
     inline constexpr float TapabocasEquipRadius = 90.f;
+    inline constexpr float TapabocasVisualScale = 3.f;
+    inline constexpr char GrayPotionImagePath[] =
+        "assets/level_pandemia/pocion_gris_girando_transparente_100x20.png";
+    inline constexpr char OrangePotionImagePath[] =
+        "assets/level_pandemia/pocion_naranja_girando_transparente_100x20.png";
+    inline constexpr float GrayPotionMapX = 677.f;
+    inline constexpr float GrayPotionMapY = 979.f;
+    inline constexpr float OrangePotionMapX = 2360.f;
+    inline constexpr float OrangePotionMapY = 1056.f;
+    inline constexpr std::array<MapPoint, 10> CoinPositions{{
+        {400.f, 970.f}, {900.f, 1010.f}, {1300.f, 930.f},
+        {1750.f, 1010.f}, {2050.f, 930.f}, {2700.f, 1010.f},
+        {3000.f, 930.f}, {3300.f, 1010.f}, {3550.f, 930.f},
+        {3750.f, 1000.f}
+    }};
+    inline constexpr float PotionPickupRadius = 90.f;
+    inline constexpr float PotionVisualScale = 3.f;
+    inline constexpr float PotionFrameDuration = 0.1f;
+    inline constexpr float FireAnimationVisualScale = 2.5f;
+    inline constexpr float FireAnimationFrameDuration = 0.1f;
+    inline constexpr int FireAnimationFrameWidth = 64;
+    inline constexpr int FireAnimationFrameHeight = 64;
+    inline constexpr int FireAnimationReadyFrameCount = 4;
+    inline constexpr int FireAnimationShotFrame = 4;
+    inline constexpr float FireShotAnimationDuration = 0.15f;
+    inline constexpr float FireProjectileRadius = 80.f;
+    inline constexpr float FireProjectileSpeed = 900.f;
+    inline constexpr float FireProjectileLifetime = 2.5f;
+    inline constexpr float FireProjectileDamageFraction = 0.5f;
+    inline const sf::Color FireProjectileColor{255, 105, 20, 230};
     inline constexpr char SerpentAttackSpritePath[] =
         "assets/level_pandemia/serpiente_murcielago_ataque.png";
+    inline constexpr char SerpentDeathSpritePath[] =
+        "assets/level_pandemia/serpiente_murcielago_muriendo.png";
+    inline constexpr char ScientistAttackSpritePath[] =
+        "assets/level_pandemia/transparente_cientifico_1_disparando.png";
+    inline constexpr float ScientistDetectionRange = 1000.f;
+    inline constexpr float ScientistAttackRange = 800.f;
+    inline constexpr float ScientistShotCooldown = 1.4f;
+    inline constexpr float ScientistProjectileSpeed = 600.f;
+    inline constexpr float ScientistLaneTolerance = 24.f;
+    inline constexpr float ScientistMuzzleOffset = 28.f;
+    inline constexpr float ScientistMuzzleHeight = 38.f;
+    inline constexpr int ScientistProjectileDamage = 8;
+    inline constexpr float ScientistProjectileRadius = Bullet::Radius;
+    inline const sf::Color ScientistProjectileColor{60, 255, 90};
     inline constexpr float SerpentMapX = MapImageWidth - 200.f;
     inline constexpr float SerpentMapY = 900.f;
     inline constexpr float SerpentVisualScale = 2.5f;
@@ -275,16 +350,36 @@ namespace Level2
     inline constexpr float SerpentAttackRange = 110.f;
     inline constexpr int SerpentAttackDamage = 20;
     inline constexpr float SerpentAttackCooldown = 1.f;
-    inline constexpr float MaskDuration = 5.f;
     inline constexpr int PlayerAttackDamage = 20;
     inline constexpr float PlayerAttackRange = 80.f;
     inline constexpr float PlayerAttackCooldown = 0.35f;
 
-    inline constexpr float Cientifico1StartMapX = 1600.f;
-    inline constexpr float Cientifico1StartMapY = 900.f;
-    inline constexpr float Cientifico1VisualScale = 1.f;
-    inline constexpr float Cientifico1InteractRadius = 110.f;
-    inline constexpr float Cientifico1FollowDistance = 95.f;
+    inline constexpr float InjectorInitialMapX = 600.f;
+    inline constexpr float InjectorInitialMapY = 900.f;
+    inline constexpr float InjectorMapX = 1517.f;
+    inline constexpr float InjectorMapY = 865.f;
+    inline constexpr float InjectorPickupRadius = 90.f;
+    inline constexpr char InjectorImagePath[] =
+        "assets/level_pandemia/inyeccion.png";
+    inline constexpr int InjectorFrameWidth = 32;
+    inline constexpr int InjectorFrameHeight = 32;
+    inline constexpr float InjectorVisualScale = 1.8f;
+    struct VirusTubePosition
+    {
+        float x;
+        float y;
+    };
+    inline constexpr std::array<VirusTubePosition, 4> VirusTubePositions{{
+        {1190.f, 800.f},
+        {2197.f, 782.f},
+        {2474.f, 782.f},
+        {3219.f, 876.f}
+    }};
+    inline constexpr float VirusTubeVisualScale = 3.f;
+    inline constexpr int VirusTubeDamage = 10;
+    inline constexpr float VirusTubeDamageInterval = 0.75f;
+    inline constexpr float MedkitMapX = 2335.f;
+    inline constexpr float MedkitMapY = 1014.f;
 
     inline constexpr float EnemyEntryOffsetMapX = 250.f;
     inline constexpr float EnemyEntryArrivalDistance = 12.f;
@@ -308,9 +403,7 @@ namespace Level2
     inline constexpr float PlayerBulletSpeed = 950.f;
     inline const sf::Color PlayerBulletColor{255, 220, 90, 255};
 
-    inline constexpr CollisionObstacle Obstacles[] = {
-        {{800.f, 760.f, 120.f, 120.f}, true, true}
-    };
+    inline constexpr std::array<CollisionObstacle, 0> Obstacles{};
 }
 namespace Robot
 {
@@ -410,6 +503,10 @@ inline constexpr float EnemyEntryArrivalDistance = 8.f;
 inline constexpr std::array<HazardPoint, 2> RadioactiveVentPositions{{
     {MapImageWidth * 0.480f, MapImageHeight * 0.900f},
     {MapImageWidth * 0.812f, MapImageHeight * 0.900f}
+}};
+inline constexpr std::array<MapPoint, 8> CoinPositions{{
+    {250.f, 600.f}, {1000.f, 620.f}, {1800.f, 590.f}, {2500.f, 620.f},
+    {3650.f, 590.f}, {4400.f, 620.f}, {5650.f, 590.f}, {6150.f, 620.f}
 }};
 inline constexpr float SteamHazardRadiusXMap = MapImageWidth * 0.011f;
 inline constexpr float SteamHazardRadiusYMap = MapImageHeight * 0.030f;
@@ -593,5 +690,13 @@ inline constexpr ButtonLayout ContinueButton{686.f, 643.f, 560.f, 83.f};
 inline constexpr ButtonLayout ExitButton{686.f, 772.f, 560.f, 92.f};
 inline const sf::Color CloseButtonColor(100, 35, 35, 220);
 inline const sf::Color CloseButtonHoverColor(200, 55, 55, 240);
+}
+
+namespace LevelMap
+{
+inline constexpr int FrameWidth = 1280;
+inline constexpr int FrameCount = 5;
+inline constexpr float FrameDuration = 0.22f;
+inline constexpr char BackgroundPath[] = "assets/fondo_menu.png";
 }
 }

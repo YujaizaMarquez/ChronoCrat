@@ -2,28 +2,60 @@
 #include <SFML/Graphics.hpp>
 #include <memory>
 #include <functional>
+#include <cstdint>
+#include "ShopUpgrade.hpp"
 #include "State.hpp"
 #include "stack.hpp"
 #include "levels/LevelTree.hpp"
+
+class Player;
 
 class Game
 {
     private:
         std::unique_ptr<sf::RenderWindow> window;
-        Designar::DynStack<std::unique_ptr<State>> states;
+        Designar::DynStack<std::shared_ptr<State>> states;
         LevelTree levelTree;
         bool hasActiveEra = false;
         bool unlockAllLevels = false;
         LevelEra activeEra = LevelEra::Past;
+        LevelInfo::Type lastPlayedType = LevelInfo::Type::Level;
         LevelEra lastPlayedEra = LevelEra::Past;
         int lastPlayedLevelNumber = 1;
+        std::uint64_t accumulatedCoins = 0;
+        ShopUpgradeCatalog shopUpgradeCatalog;
+        ShopUpgradeLevels shopUpgradeLevels;
+        WeaponUpgradeLevels weaponUpgradeLevels;
         std::function<void()> pendingTransition;
+        void initializeShopUpgradeCatalog();
+        void initializeLevelTreeStates();
+
+        struct IrisTransition
+        {
+            enum class Phase
+            {
+                Inactive,
+                Closing,
+                Opening
+            };
+
+            Phase phase = Phase::Inactive;
+            float progress = 0.f;
+            float closeDuration = 0.45f;
+            float openDuration = 0.45f;
+            sf::Vector2f center{0.f, 0.f};
+            std::function<void()> onMidpoint;
+        };
+
+        IrisTransition irisTransition;
+        void updateIrisTransition(float deltaTime);
+        void drawIrisTransition();
 
     public:
     Game();
     ~Game();
     
-    void pushState(std::unique_ptr<State> state);
+    void pushState(std::shared_ptr<State> state);
     void popState();
     void returnToMainMenu();
     void retryCurrentLevel();
@@ -41,6 +73,30 @@ class Game
     bool completeCurrentMiniBoss();
     bool canFightFinalBoss() const;
     bool completeFinalBoss();
+    void addAccumulatedCoins(std::uint64_t amount);
+    std::uint64_t getAccumulatedCoins() const;
+    const ShopUpgradeCatalog& getShopUpgradeCatalog() const;
+    int getShopUpgradeLevel(
+        const std::string& category,
+        const std::string& upgradeId) const;
+    int getWeaponUpgradeLevel(
+        const std::string& weaponId,
+        const std::string& upgradeId) const;
+    std::uint64_t getShopUpgradePrice(
+        const std::string& category,
+        const std::string& upgradeId,
+        const std::string& weaponId = "") const;
+    bool purchaseShopUpgrade(
+        const std::string& category,
+        const std::string& upgradeId,
+        const std::string& weaponId = "");
+    void applyShopUpgrades(Player& player) const;
     const LevelTree& getLevelTree() const;
+    void startIrisTransition(
+            const sf::Vector2f& screenCenter,
+            std::function<void()> onMidpoint,
+            float closeDuration = 0.45f,
+            float openDuration = 0.45f);
+        bool isTransitioning() const;
     void run();
 };

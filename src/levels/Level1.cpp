@@ -119,6 +119,11 @@ Level1::Level1(sf::RenderWindow* window, Game* game)
         GameConfig::Level1::PlayerAttackRange,
         GameConfig::Level1::PlayerAttackCooldown);
 
+    for (const GameConfig::MapPoint& coin : GameConfig::Level1::CoinPositions)
+    {
+        addWorldCoin({coin.x * scale, coin.y * scale});
+    }
+
     std::unique_ptr<Item> firstWorldWeapon = std::make_unique<Weapon>();
     firstWorldWeapon->setPosition({
         player.getPosition().x + GameConfig::Level1::WeaponSpawnOffsetX,
@@ -384,7 +389,9 @@ void Level1::updatePlayerWeapon(float deltaTime)
         direction,
         GameConfig::Level1::PlayerBulletSpeed,
         static_cast<int>(weapon->getDamage()),
-        GameConfig::Level1::PlayerBulletColor));
+        GameConfig::Level1::PlayerBulletColor,
+        GameConfig::Bullet::Radius,
+        weapon->getRangeMultiplier()));
 
     if (weapon->getAmmo() == 0)
     {
@@ -511,7 +518,7 @@ void Level1::drawAmmoCounter(int ammo)
     };
 
     const int clampedAmmo =
-        std::clamp(ammo, 0, GameConfig::Weapon::MagazineCapacity);
+        std::clamp(ammo, 0, 99);
     drawDigit(
         clampedAmmo / 10,
         {GameConfig::Level1::AmmoFirstDigitX, GameConfig::Level1::AmmoDigitY});

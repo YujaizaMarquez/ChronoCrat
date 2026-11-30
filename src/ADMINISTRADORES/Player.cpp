@@ -41,7 +41,7 @@ void Player::handleInput(float deltaTime)
         dir /= length;
     }
 
-    move(dir, deltaTime);
+    move(dir * (movementSpeedMultiplier * shopMovementSpeedMultiplier), deltaTime);
 
 }
 
@@ -56,7 +56,10 @@ void Player::configureSpriteAnimations(
     attackSpriteSheet = attackPath;
     deathSpriteSheet = deathPath;
 
-    if (!loadSpriteSheet(walkSpriteSheet)) {
+    const std::string& initialWalkSprite = wearingMask
+        ? maskedWalkSpriteSheet
+        : walkSpriteSheet;
+    if (!loadSpriteSheet(initialWalkSprite)) {
         throw std::runtime_error(
             "No se pudo cargar el sprite de caminar del jugador");
     }
@@ -92,6 +95,166 @@ void Player::setWearingMask(bool wearing)
     }
 }
 
+bool Player::isWearingMask() const
+{
+    return wearingMask;
+}
+
+void Player::configureFirePotionAnimation(
+    const std::string& path,
+    float visualScale)
+{
+    if (!fireAnimationTexture.loadFromFile(path))
+    {
+        throw std::runtime_error(
+            "No se pudo cargar la animacion de fuego: " + path);
+    }
+
+    fireAnimationTexture.setSmooth(false);
+    fireAnimationSprite.emplace(fireAnimationTexture);
+    fireAnimationSprite->setOrigin({
+        GameConfig::Level2::FireAnimationFrameWidth / 2.f,
+        static_cast<float>(GameConfig::Level2::FireAnimationFrameHeight)
+    });
+    fireAnimationScale = visualScale;
+    fireAnimationSprite->setTextureRect(sf::IntRect(
+        {0, 0},
+        {
+            GameConfig::Level2::FireAnimationFrameWidth,
+            GameConfig::Level2::FireAnimationFrameHeight
+        }));
+}
+
+void Player::setFirePotionSelected(bool selected)
+{
+    if (firePotionSelected == selected)
+    {
+        return;
+    }
+
+    if (selected && !fireAnimationSprite.has_value())
+    {
+        throw std::logic_error(
+            "La animacion de fuego del jugador no esta configurada");
+    }
+
+    firePotionSelected = selected;
+    fireReadyAnimationTimer = 0.f;
+    fireReadyFrame = 0;
+    if (firePotionSelected)
+    {
+        setFireAnimationFrame(0);
+    }
+}
+
+bool Player::isFirePotionSelected() const
+{
+    return firePotionSelected;
+}
+
+bool Player::beginFirePotionShot()
+{
+    if (!firePotionSelected ||
+        !fireAnimationSprite.has_value() ||
+        fireShotAnimating ||
+        isDead())
+    {
+        return false;
+    }
+
+    fireShotAnimating = true;
+    fireShotRemaining = GameConfig::Level2::FireShotAnimationDuration;
+    setFireAnimationFrame(GameConfig::Level2::FireAnimationShotFrame);
+    return true;
+}
+
+void Player::applyGrayPotionEffect(float duration, float speedMultiplier)
+{
+    grayPotionRemaining = std::max(0.f, duration * specialDurationMultiplier);
+    movementSpeedMultiplier = grayPotionRemaining > 0.f
+        ? std::clamp(speedMultiplier, 0.f, 1.f)
+        : 1.f;
+}
+
+void Player::clearGrayPotionEffect()
+{
+    grayPotionRemaining = 0.f;
+    movementSpeedMultiplier = 1.f;
+}
+
+void Player::addCoins(std::uint64_t amount)
+{
+    accumulatedCoins += amount;
+}
+
+void Player::setAccumulatedCoins(std::uint64_t amount)
+{
+    accumulatedCoins = amount;
+}
+
+std::uint64_t Player::getAccumulatedCoins() const
+{
+    return accumulatedCoins;
+}
+
+void Player::setFireAnimationFrame(int frame)
+{
+    if (!fireAnimationSprite.has_value())
+    {
+        return;
+    }
+
+    fireAnimationSprite->setTextureRect(sf::IntRect(
+        {
+            frame * GameConfig::Level2::FireAnimationFrameWidth,
+            0
+        },
+        {
+            GameConfig::Level2::FireAnimationFrameWidth,
+            GameConfig::Level2::FireAnimationFrameHeight
+        }));
+}
+
+void Player::updateFirePotionAnimation(float deltaTime)
+{
+    if (!fireAnimationSprite.has_value())
+    {
+        return;
+    }
+
+    if (fireShotAnimating)
+    {
+        fireShotRemaining =
+            std::max(0.f, fireShotRemaining - deltaTime);
+        if (fireShotRemaining <= 0.f)
+        {
+            fireShotAnimating = false;
+        }
+    }
+    else if (firePotionSelected)
+    {
+        fireReadyAnimationTimer += deltaTime;
+        while (fireReadyAnimationTimer >=
+               GameConfig::Level2::FireAnimationFrameDuration)
+        {
+            fireReadyAnimationTimer -=
+                GameConfig::Level2::FireAnimationFrameDuration;
+            fireReadyFrame =
+                (fireReadyFrame + 1) %
+                GameConfig::Level2::FireAnimationReadyFrameCount;
+            setFireAnimationFrame(fireReadyFrame);
+        }
+    }
+
+    const float horizontalScale =
+        isFacingRight() ? fireAnimationScale : -fireAnimationScale;
+    fireAnimationSprite->setScale({
+        horizontalScale,
+        fireAnimationScale
+    });
+    fireAnimationSprite->setPosition(getPosition());
+}
+
 void Player::update(float deltaTime)
 {
     update(deltaTime, true);
@@ -100,6 +263,14 @@ void Player::update(float deltaTime)
 void Player::update(float deltaTime, bool inputEnabled)
 {
     attackingThisFrame = false;
+    if (grayPotionRemaining > 0.f)
+    {
+        grayPotionRemaining = std::max(0.f, grayPotionRemaining - deltaTime);
+        if (grayPotionRemaining <= 0.f)
+        {
+            movementSpeedMultiplier = 1.f;
+        }
+    }
 
     if (attackTimer > 0.f) {
         attackTimer -= deltaTime;
@@ -147,6 +318,7 @@ void Player::update(float deltaTime, bool inputEnabled)
                         "No se pudo cargar el sprite de ataque del jugador");
                 }
                 attackAnimationActive = true;
+                playAnimation("attack", true);
             }
             playAnimation("attack");
             setAnimationFrame(attackFrameIndex);
@@ -168,6 +340,22 @@ void Player::update(float deltaTime, bool inputEnabled)
     if (spriteAnimationsConfigured && attackKeyPressed) {
         setAnimationFrame(attackFrameIndex);
     }
+
+    updateFirePotionAnimation(deltaTime);
+}
+
+void Player::draw(sf::RenderWindow& window)
+{
+    if (!isDead() &&
+        fireAnimationSprite.has_value() &&
+        (firePotionSelected || fireShotAnimating))
+    {
+        fireAnimationSprite->setPosition(getPosition());
+        window.draw(*fireAnimationSprite);
+        return;
+    }
+
+    Entity::draw(window);
 }
 
 bool Player::isDead() const
@@ -195,6 +383,146 @@ void Player::setCombatStats(int damage, float range, float cooldown)
     attackDamage = damage;
     attackRange = range;
     attackCooldown = cooldown;
+}
+
+void Player::applyShopUpgrades(
+    const ShopUpgradeLevels& levels,
+    const WeaponUpgradeLevels& weaponLevels)
+{
+    appliedWeaponUpgradeLevels = weaponLevels;
+    const auto getLevel = [&levels](
+                              const char* category,
+                              const char* upgradeId)
+    {
+        const auto categoryEntry = levels.find(category);
+        if (categoryEntry == levels.end())
+        {
+            return 0;
+        }
+        const auto upgradeEntry = categoryEntry->second.find(upgradeId);
+        return upgradeEntry == categoryEntry->second.end()
+            ? 0
+            : upgradeEntry->second;
+    };
+
+    if (!shopBaseStatsInitialized)
+    {
+        shopBaseStatsInitialized = true;
+        shopBaseMaximumHealth = getMaxHp();
+        shopBaseAttackDamage = attackDamage;
+        shopBaseAttackCooldown = attackCooldown;
+    }
+
+    const int maximumHealthLevel =
+        getLevel(ShopUpgradeIds::Health, ShopUpgradeIds::MaximumHealth);
+    const int damageResistanceLevel =
+        getLevel(ShopUpgradeIds::Health, ShopUpgradeIds::DamageResistance);
+    const int shieldLevel =
+        getLevel(ShopUpgradeIds::Health, ShopUpgradeIds::TemporaryShield);
+    const int movementLevel =
+        getLevel(ShopUpgradeIds::Skills, ShopUpgradeIds::MovementSpeed);
+    const int cooldownLevel =
+        getLevel(ShopUpgradeIds::Skills, ShopUpgradeIds::AttackCooldown);
+    const int durationLevel =
+        getLevel(ShopUpgradeIds::Skills, ShopUpgradeIds::SpecialDuration);
+    const int hazardResistanceLevel =
+        getLevel(ShopUpgradeIds::Skills, ShopUpgradeIds::HazardResistance);
+
+    const int newMaximumHealth = shopBaseMaximumHealth + maximumHealthLevel * 25;
+    const int oldMaximumHealth = getMaxHp();
+    setMaxHp(newMaximumHealth);
+    if (newMaximumHealth > oldMaximumHealth)
+    {
+        Entity::setHp(getHp() + newMaximumHealth - oldMaximumHealth);
+    }
+
+    attackDamage = shopBaseAttackDamage;
+    attackCooldown = std::max(
+        0.1f,
+        shopBaseAttackCooldown *
+            static_cast<float>(std::pow(0.9f, cooldownLevel)));
+    shopMovementSpeedMultiplier = 1.f + 0.1f * movementLevel;
+    damageResistance = std::min(0.5f, 0.05f * damageResistanceLevel);
+    hazardResistance = std::min(0.6f, 0.08f * hazardResistanceLevel);
+    specialDurationMultiplier = 1.f + 0.15f * durationLevel;
+    const int newShieldPoints = shieldLevel * 20;
+    temporaryShieldPoints = std::max(
+        0,
+        temporaryShieldPoints + newShieldPoints - appliedTemporaryShieldPoints);
+    appliedTemporaryShieldPoints = newShieldPoints;
+
+    for (std::size_t index = 0; index < inventory.capacity(); ++index)
+    {
+        if (Weapon* weapon = dynamic_cast<Weapon*>(inventory.get(index)))
+        {
+            applyWeaponUpgrades(*weapon);
+        }
+    }
+}
+
+void Player::applyWeaponUpgrades(Weapon& weapon)
+{
+    const auto weaponEntry =
+        appliedWeaponUpgradeLevels.find(weapon.getWeaponId());
+    if (weaponEntry == appliedWeaponUpgradeLevels.end())
+    {
+        weapon.applyUpgrades(0, 1.f, 0, 1.f);
+        return;
+    }
+
+    const auto getLevel = [&weaponEntry](const char* upgradeId)
+    {
+        const auto upgrade = weaponEntry->second.find(upgradeId);
+        return upgrade == weaponEntry->second.end() ? 0 : upgrade->second;
+    };
+
+    const int damageLevel = getLevel(ShopUpgradeIds::WeaponDamage);
+    const int fireRateLevel = getLevel(ShopUpgradeIds::FireRate);
+    const int magazineLevel = getLevel(ShopUpgradeIds::MagazineCapacity);
+    const int rangeLevel = getLevel(ShopUpgradeIds::WeaponRange);
+    weapon.applyUpgrades(
+        damageLevel * 5,
+        static_cast<float>(std::pow(0.9f, fireRateLevel)),
+        magazineLevel * 5,
+        1.f + 0.15f * rangeLevel);
+}
+
+void Player::applyImmediateShopUpgrade(const std::string& upgradeId)
+{
+    if (upgradeId == ShopUpgradeIds::RestoreHealth)
+    {
+        Entity::setHp(std::min(getMaxHp(), getHp() + 45));
+    }
+}
+
+void Player::setHp(int newHp)
+{
+    const int currentHp = getHp();
+    if (newHp >= currentHp)
+    {
+        Entity::setHp(newHp);
+        return;
+    }
+
+    int incomingDamage = currentHp - newHp;
+    const int absorbedDamage = std::min(temporaryShieldPoints, incomingDamage);
+    temporaryShieldPoints -= absorbedDamage;
+    incomingDamage -= absorbedDamage;
+    const int mitigatedDamage = static_cast<int>(
+        std::ceil(static_cast<float>(incomingDamage) * (1.f - damageResistance)));
+    Entity::setHp(currentHp - mitigatedDamage);
+}
+
+void Player::takeHazardDamage(int damage)
+{
+    if (damage <= 0)
+    {
+        return;
+    }
+
+    const int mitigatedDamage = static_cast<int>(
+        std::ceil(static_cast<float>(damage) * (1.f - hazardResistance)));
+    setHp(getHp() - mitigatedDamage);
 }
 
 bool Player::attackTarget(Entity& target)
@@ -239,9 +567,15 @@ bool Player::addItem(std::unique_ptr<Item>&& item)
         return false;
     }
 
+    Weapon* weapon = dynamic_cast<Weapon*>(item.get());
     if (!inventory.addItem(std::move(item)))
     {
         return false;
+    }
+
+    if (weapon != nullptr && shopBaseStatsInitialized)
+    {
+        applyWeaponUpgrades(*weapon);
     }
 
     updateEquippedInventoryItem();
@@ -286,6 +620,23 @@ void Player::selectInventorySlot(std::size_t index)
 
     selectedInventorySlot = index;
     updateEquippedInventoryItem();
+    Item* selectedItem = inventory.get(selectedInventorySlot);
+    if (selectedItem != nullptr &&
+        selectedItem->getType() == ItemType::GrayPotion)
+    {
+        applyGrayPotionEffect(
+            GameConfig::Player::GrayPotionDuration,
+            GameConfig::Player::GrayPotionSpeedMultiplier);
+        inventory.removeAt(selectedInventorySlot);
+        updateEquippedInventoryItem();
+        selectedItem = nullptr;
+    }
+    setWearingMask(
+        selectedItem != nullptr &&
+        selectedItem->getType() == ItemType::Mask);
+    setFirePotionSelected(
+        selectedItem != nullptr &&
+        selectedItem->getType() == ItemType::OrangePotion);
 }
 
 std::size_t Player::getSelectedInventorySlot() const
@@ -327,11 +678,28 @@ bool Player::hasItem(const std::string& item) const
     return false;
 }
 
+bool Player::hasWeapon(const std::string& weaponId) const
+{
+    for (std::size_t index = 0; index < inventory.capacity(); ++index)
+    {
+        const Weapon* weapon =
+            dynamic_cast<const Weapon*>(inventory.get(index));
+        if (weapon != nullptr && weapon->getWeaponId() == weaponId)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 void Player::clearInventory()
 {
     inventory.clear();
     selectedInventorySlot = 0;
     savedInventoryIds.clear();
+    setWearingMask(false);
+    setFirePotionSelected(false);
+    clearGrayPotionEffect();
 }
 
 Inventory& Player::getInventory()
@@ -456,6 +824,9 @@ void Player::importSaveData(const SaveData& data)
     inventory.clear();
     selectedInventorySlot = 0;
     savedInventoryIds.clear();
+    setWearingMask(false);
+    setFirePotionSelected(false);
+    clearGrayPotionEffect();
     for (size_t i = 0; i < data.inventory.size(); ++i) {
         savedInventoryIds.append(data.inventory[i]);
     }

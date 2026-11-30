@@ -1,9 +1,12 @@
 #pragma once
 #include "Entity.hpp"
 #include "GameConfig.hpp"
+#include "ShopUpgrade.hpp"
 #include "item/Inventory.hpp"
 #include <array.hpp>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 
 class Weapon;
@@ -26,6 +29,28 @@ private:
     bool deathAnimationStarted = false;
     bool spriteAnimationsConfigured = false;
     bool wearingMask = false;
+    bool firePotionSelected = false;
+    bool fireShotAnimating = false;
+    float fireShotRemaining = 0.f;
+    float fireReadyAnimationTimer = 0.f;
+    int fireReadyFrame = 0;
+    float fireAnimationScale = 1.f;
+    bool shopBaseStatsInitialized = false;
+    int shopBaseMaximumHealth = 0;
+    int shopBaseAttackDamage = 0;
+    float shopBaseAttackCooldown = 0.f;
+    float shopMovementSpeedMultiplier = 1.f;
+    float damageResistance = 0.f;
+    float hazardResistance = 0.f;
+    float specialDurationMultiplier = 1.f;
+    int temporaryShieldPoints = 0;
+    int appliedTemporaryShieldPoints = 0;
+    WeaponUpgradeLevels appliedWeaponUpgradeLevels;
+    sf::Texture fireAnimationTexture;
+    std::optional<sf::Sprite> fireAnimationSprite;
+    float movementSpeedMultiplier = 1.f;
+    float grayPotionRemaining = 0.f;
+    std::uint64_t accumulatedCoins = 0;
     std::string walkSpriteSheet;
     std::string maskedWalkSpriteSheet;
     std::string attackSpriteSheet;
@@ -51,14 +76,33 @@ public:
         const std::string& attackPath,
         const std::string& deathPath);
     void setWearingMask(bool wearing);
+    bool isWearingMask() const;
+    void configureFirePotionAnimation(
+        const std::string& path,
+        float visualScale);
+    void setFirePotionSelected(bool selected);
+    bool isFirePotionSelected() const;
+    bool beginFirePotionShot();
+    void applyGrayPotionEffect(float duration, float speedMultiplier);
+    void clearGrayPotionEffect();
+    void addCoins(std::uint64_t amount);
+    void setAccumulatedCoins(std::uint64_t amount);
+    std::uint64_t getAccumulatedCoins() const;
     void update(float deltaTime) override;
     void update(float deltaTime, bool inputEnabled);
+    void draw(sf::RenderWindow& window) override;
 
     bool isDead() const;
     bool isAttacking() const;
     int getAttackDamage() const;
     float getAttackRange() const;
     void setCombatStats(int damage, float range, float cooldown);
+    void applyShopUpgrades(
+        const ShopUpgradeLevels& levels,
+        const WeaponUpgradeLevels& weaponLevels);
+    void applyImmediateShopUpgrade(const std::string& upgradeId);
+    void takeHazardDamage(int damage);
+    void setHp(int newHp) override;
     bool attackTarget(Entity& target);
 
     void addExp(int amount);
@@ -72,6 +116,7 @@ public:
     void addItem(const std::string& item);
     bool hasItem(ItemType type) const;
     bool hasItem(const std::string& item) const;
+    bool hasWeapon(const std::string& weaponId) const;
     void clearInventory();
     Inventory& getInventory();
     const Inventory& getInventory() const;
@@ -86,4 +131,9 @@ public:
 
     SaveData exportSaveData(const std::string& currentEra, int levelId) const;
     void importSaveData(const SaveData& data);
+
+private:
+    void setFireAnimationFrame(int frame);
+    void updateFirePotionAnimation(float deltaTime);
+    void applyWeaponUpgrades(Weapon& weapon);
 };

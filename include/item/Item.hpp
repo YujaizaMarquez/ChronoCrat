@@ -8,7 +8,11 @@ enum class ItemType
     None,
     HealthPotion,
     StaminaPotion,
-    Weapon
+    Weapon,
+    Mask,
+    GrayPotion,
+    OrangePotion,
+    Coin
 };
 
 class Item
@@ -41,6 +45,7 @@ public:
     ItemType getType() const;
     float getDurability() const;
     float getDamage() const;
+    void setDamage(float newDamage);
     void setVisualScale(float scale);
     Animation& getAnimation();
     const Animation& getAnimation() const;
