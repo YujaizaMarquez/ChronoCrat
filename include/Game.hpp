@@ -14,10 +14,11 @@ class Game
 {
     private:
         std::unique_ptr<sf::RenderWindow> window;
-        Designar::DynStack<std::unique_ptr<State>> states;
+        Designar::DynStack<std::shared_ptr<State>> states;
         LevelTree levelTree;
         bool hasActiveEra = false;
         LevelEra activeEra = LevelEra::Past;
+        LevelInfo::Type lastPlayedType = LevelInfo::Type::Level;
         LevelEra lastPlayedEra = LevelEra::Past;
         int lastPlayedLevelNumber = 1;
         std::uint64_t accumulatedCoins = 0;
@@ -26,12 +27,13 @@ class Game
         WeaponUpgradeLevels weaponUpgradeLevels;
         std::function<void()> pendingTransition;
         void initializeShopUpgradeCatalog();
+        void initializeLevelTreeStates();
 
     public:
     Game();
     ~Game();
     
-    void pushState(std::unique_ptr<State> state);
+    void pushState(std::shared_ptr<State> state);
     void popState();
     void returnToMainMenu();
     void retryCurrentLevel();

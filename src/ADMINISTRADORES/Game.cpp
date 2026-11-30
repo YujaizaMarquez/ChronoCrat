@@ -24,22 +24,60 @@ bool isWeaponUpgrade(const std::string& upgradeId)
 Game::Game() 
 {
     initializeShopUpgradeCatalog();
+    initializeLevelTreeStates();
     window = std::make_unique<sf::RenderWindow>(
         sf::VideoMode::getDesktopMode(),
         GameConfig::Window::Title,
         sf::State::Fullscreen);
     window->setFramerateLimit(GameConfig::Window::FrameRateLimit);
-    states.push(std::make_unique<Menu>(window.get(), this));
+    pushState(std::make_shared<Menu>(window.get(), this));
+    
 }
 
 Game::~Game() {}
 
-void Game::pushState(std::unique_ptr<State> state) {
+void Game::initializeLevelTreeStates()
+{
+    levelTree.bind_state(
+        LevelInfo::Type::Level,
+        LevelEra::Past,
+        1,
+        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+        {
+            return std::make_shared<Level1>(win, g);
+        });
+
+    levelTree.bind_state(
+        LevelInfo::Type::Level,
+        LevelEra::Present,
+        1,
+        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+        {
+            return std::make_shared<Level2>(win, g);
+        });
+
+    levelTree.bind_state(
+        LevelInfo::Type::Level,
+        LevelEra::Future,
+        1,
+        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+        {
+            return std::make_shared<FutureLevel1>(win, g);
+        });
+
+    // Cuando se integren FutureLevel2, PastLevel2, PresentLevel2 y los jefes,
+    // solo se registran aqui con una llamada a levelTree.bind_state(...).
+}
+
+void Game::pushState(std::shared_ptr<State> state)
+{
     states.push(std::move(state));
 }
 
-void Game::popState() {
-    if (!states.is_empty()) {
+void Game::popState()
+{
+    if (!states.is_empty())
+    {
         states.pop();
     }
 }
@@ -49,6 +87,7 @@ void Game::returnToMainMenu()
     pendingTransition = [this]()
     {
         states.clear();
+        levelTree.release_all_states();
         hasActiveEra = false;
         pushState(std::make_unique<Menu>(window.get(), this));
     };
@@ -58,11 +97,26 @@ void Game::retryCurrentLevel()
 {
     pendingTransition = [this]()
     {
-        // Quitar LevelResultState y el nivel actual
         popState();
         popState();
+        levelTree.release_node_state(
+            lastPlayedType,
+            lastPlayedEra,
+            lastPlayedLevelNumber);
         hasActiveEra = false;
-        startLevel(lastPlayedEra, lastPlayedLevelNumber);
+
+        if (lastPlayedType == LevelInfo::Type::MiniBoss)
+        {
+            startMiniBoss(lastPlayedEra);
+        }
+        else if (lastPlayedType == LevelInfo::Type::FinalBoss)
+        {
+            startFinalBoss();
+        }
+        else
+        {
+            startLevel(lastPlayedEra, lastPlayedLevelNumber);
+        }
     };
 }
 
@@ -70,9 +124,12 @@ void Game::startNextLevel()
 {
     pendingTransition = [this]()
     {
-        // Quitar LevelResultState y el nivel completado (queda LevelSelectionMenu debajo)
         popState();
         popState();
+        levelTree.release_node_state(
+            lastPlayedType,
+            lastPlayedEra,
+            lastPlayedLevelNumber);
         hasActiveEra = false;
 
         const auto* nextLevel = levelTree.get_next_level(lastPlayedEra);
@@ -80,8 +137,6 @@ void Game::startNextLevel()
         {
             startLevel(lastPlayedEra, nextLevel->get_key().number);
         }
-        // Si el siguiente nivel aún no existe en startLevel() o ya toca minijefe,
-        // se queda en LevelSelectionMenu mostrando el nuevo nodo desbloqueado.
     };
 }
 
@@ -105,73 +160,92 @@ bool Game::startNewGame()
     return true;
 }
 
-
-
 bool Game::startLevel(LevelEra era, int number)
 {
-    // Comprobar que el nivel solicitado esté desbloqueado.
     const auto* nextLevel = levelTree.get_next_level(era);
-
     if (nextLevel == nullptr ||
         nextLevel->get_key().number != number)
     {
         return false;
     }
 
-    // Seleccionar la era.
     if (!selectEra(era))
+    {
         return false;
-
-    // Los niveles disponibles se conectan explícitamente aquí.
-    if (era == LevelEra::Past && number == 1)
-    {
-        lastPlayedEra = era;
-        lastPlayedLevelNumber = number;
-        pushState(std::make_unique<Level1>(window.get(), this));
-        return true;
     }
 
-    if (era == LevelEra::Present && number == 1)
+    std::shared_ptr<State> levelState = levelTree.enter_node(
+        LevelInfo::Type::Level,
+        era,
+        number,
+        window.get(),
+        this);
+
+    if (!levelState)
     {
-        lastPlayedEra = era;
-        lastPlayedLevelNumber = number;
-        pushState(std::make_unique<Level2>(window.get(), this));
-        return true;
+        hasActiveEra = false;
+        return false;
     }
 
-    if (era == LevelEra::Future && number == 1)
-    {
-        lastPlayedEra = era;
-        lastPlayedLevelNumber = number;
-        pushState(std::make_unique<FutureLevel1>(window.get(), this));
-        return true;
-    }
-
-    // Los otros escenarios se conectarán cuando existan sus clases.
-    // No marcamos como iniciado un escenario que todavía no está implementado.
-    hasActiveEra = false;
-
-    return false;
+    lastPlayedType = LevelInfo::Type::Level;
+    lastPlayedEra = era;
+    lastPlayedLevelNumber = number;
+    pushState(std::move(levelState));
+    return true;
 }
 
 bool Game::startMiniBoss(LevelEra era)
 {
-    if (!levelTree.can_fight_mini_boss(era))
+    if (!levelTree.can_fight_mini_boss(era) || !selectEra(era))
+    {
         return false;
+    }
 
-    // Todavía falta conectar las clases de los tres jefes.
-    return false;
+    std::shared_ptr<State> bossState = levelTree.enter_node(
+        LevelInfo::Type::MiniBoss,
+        era,
+        0,
+        window.get(),
+        this);
+
+    if (!bossState)
+    {
+        hasActiveEra = false;
+        return false;
+    }
+
+    lastPlayedType = LevelInfo::Type::MiniBoss;
+    lastPlayedEra = era;
+    lastPlayedLevelNumber = 0;
+    pushState(std::move(bossState));
+    return true;
 }
 
 bool Game::startFinalBoss()
 {
     if (!canFightFinalBoss())
+    {
         return false;
+    }
 
-    // Todavía falta conectar la clase del jefe final.
-    return false;
+    std::shared_ptr<State> bossState = levelTree.enter_node(
+        LevelInfo::Type::FinalBoss,
+        LevelEra::None,
+        0,
+        window.get(),
+        this);
+
+    if (!bossState)
+    {
+        return false;
+    }
+
+    lastPlayedType = LevelInfo::Type::FinalBoss;
+    lastPlayedEra = LevelEra::None;
+    lastPlayedLevelNumber = 0;
+    pushState(std::move(bossState));
+    return true;
 }
-
 
 bool Game::selectEra(LevelEra era)
 {

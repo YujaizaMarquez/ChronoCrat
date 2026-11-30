@@ -1,6 +1,7 @@
 #include "levels/LevelTree.hpp"
 #include <memory>
 #include <stdexcept>
+#include <utility>
 
 LevelTree::LevelTree(int levelsPerEra) : levelsPerEra(levelsPerEra)
 {
@@ -57,6 +58,11 @@ const Designar::MTreeNode<LevelInfo>* LevelTree::get_root() const
 
 Designar::MTreeNode<LevelInfo>* LevelTree::find_mini_boss(LevelEra era) const
 {
+    if (root == nullptr)
+    {
+        return nullptr;
+    }
+
     for (Designar::MTreeNode<LevelInfo>* node = root->get_first_child();
          node != nullptr; node = node->get_right_sibling())
     {
@@ -97,6 +103,106 @@ Designar::MTreeNode<LevelInfo>* LevelTree::find_next_level(LevelEra era) const
 const Designar::MTreeNode<LevelInfo>* LevelTree::get_next_level(LevelEra era) const
 {
     return find_next_level(era);
+}
+
+Designar::MTreeNode<LevelInfo>* LevelTree::find_node(
+    LevelInfo::Type type,
+    LevelEra era,
+    int number) const
+{
+    if (type == LevelInfo::Type::FinalBoss)
+    {
+        return root;
+    }
+
+    Designar::MTreeNode<LevelInfo>* miniBoss = find_mini_boss(era);
+    if (type == LevelInfo::Type::MiniBoss || miniBoss == nullptr)
+    {
+        return miniBoss;
+    }
+
+    for (Designar::MTreeNode<LevelInfo>* node = miniBoss->get_first_child();
+         node != nullptr; node = node->get_right_sibling())
+    {
+        if (node->get_key().number == number)
+        {
+            return node;
+        }
+    }
+
+    return nullptr;
+}
+
+const Designar::MTreeNode<LevelInfo>* LevelTree::get_node(
+    LevelInfo::Type type,
+    LevelEra era,
+    int number) const
+{
+    return find_node(type, era, number);
+}
+
+bool LevelTree::bind_state(
+    LevelInfo::Type type,
+    LevelEra era,
+    int number,
+    LevelStateFactory factory)
+{
+    Designar::MTreeNode<LevelInfo>* node = find_node(type, era, number);
+    if (node == nullptr)
+    {
+        return false;
+    }
+
+    node->get_key().stateFactory = std::move(factory);
+    return true;
+}
+
+std::shared_ptr<State> LevelTree::enter_node(
+    LevelInfo::Type type,
+    LevelEra era,
+    int number,
+    sf::RenderWindow* window,
+    Game* game)
+{
+    Designar::MTreeNode<LevelInfo>* node = find_node(type, era, number);
+    if (node == nullptr)
+    {
+        return nullptr;
+    }
+
+    return node->get_key().create_state(window, game);
+}
+
+void LevelTree::release_node_state(
+    LevelInfo::Type type,
+    LevelEra era,
+    int number)
+{
+    Designar::MTreeNode<LevelInfo>* node = find_node(type, era, number);
+    if (node != nullptr)
+    {
+        node->get_key().release_state();
+    }
+}
+
+void LevelTree::release_all_states()
+{
+    if (root == nullptr)
+    {
+        return;
+    }
+
+    root->get_key().release_state();
+    for (Designar::MTreeNode<LevelInfo>* miniBoss = root->get_first_child();
+         miniBoss != nullptr; miniBoss = miniBoss->get_right_sibling())
+    {
+        miniBoss->get_key().release_state();
+        for (Designar::MTreeNode<LevelInfo>* level = miniBoss->get_first_child();
+             level != nullptr; level = level->get_right_sibling())
+        {
+            level->get_key().release_state();
+        }
+    }
 }
 
 bool LevelTree::complete_next_level(LevelEra era)

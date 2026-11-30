@@ -1,5 +1,8 @@
 #pragma once
 
+#include "State.hpp"
+#include <functional>
+#include <memory>
 #include <mtreenode.hpp>
 
 enum class LevelEra
@@ -9,6 +12,9 @@ enum class LevelEra
     Present,
     Future
 };
+
+using LevelStateFactory =
+    std::function<std::shared_ptr<State>(sf::RenderWindow*, Game*)>;
 
 struct LevelInfo
 {
@@ -23,6 +29,31 @@ struct LevelInfo
     LevelEra era;
     int number;
     bool completed = false;
+    std::shared_ptr<State> state = nullptr;
+    LevelStateFactory stateFactory = nullptr;
+
+    bool has_state() const
+    {
+        return static_cast<bool>(stateFactory);
+    }
+
+    std::shared_ptr<State> create_state(
+        sf::RenderWindow* window,
+        Game* game)
+    {
+        if (!stateFactory)
+        {
+            return nullptr;
+        }
+
+        state = stateFactory(window, game);
+        return state;
+    }
+
+    void release_state()
+    {
+        state.reset();
+    }
 };
 
 class LevelTree
@@ -37,6 +68,28 @@ public:
     const Designar::MTreeNode<LevelInfo>* get_root() const;
     const Designar::MTreeNode<LevelInfo>* get_mini_boss(LevelEra era) const;
     const Designar::MTreeNode<LevelInfo>* get_next_level(LevelEra era) const;
+    const Designar::MTreeNode<LevelInfo>* get_node(
+        LevelInfo::Type type,
+        LevelEra era,
+        int number = 0) const;
+
+    bool bind_state(
+        LevelInfo::Type type,
+        LevelEra era,
+        int number,
+        LevelStateFactory factory);
+    std::shared_ptr<State> enter_node(
+        LevelInfo::Type type,
+        LevelEra era,
+        int number,
+        sf::RenderWindow* window,
+        Game* game);
+    void release_node_state(
+        LevelInfo::Type type,
+        LevelEra era,
+        int number = 0);
+    void release_all_states();
+
     bool complete_next_level(LevelEra era);
     bool can_fight_mini_boss(LevelEra era) const;
     bool complete_mini_boss(LevelEra era);
@@ -46,9 +99,12 @@ public:
 
 private:
     Designar::MTreeNode<LevelInfo>* root = nullptr;
-
     int levelsPerEra;
 
     Designar::MTreeNode<LevelInfo>* find_mini_boss(LevelEra era) const;
     Designar::MTreeNode<LevelInfo>* find_next_level(LevelEra era) const;
+    Designar::MTreeNode<LevelInfo>* find_node(
+        LevelInfo::Type type,
+        LevelEra era,
+        int number = 0) const;
 };
