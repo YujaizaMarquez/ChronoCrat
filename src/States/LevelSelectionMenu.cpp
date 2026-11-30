@@ -368,6 +368,17 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
         return;
     }
 
+    if (const auto* keyPressed = event.getIf<sf::Event::KeyPressed>())
+    {
+        if ((keyPressed->code == sf::Keyboard::Key::Escape ||
+             keyPressed->code == sf::Keyboard::Key::M) &&
+            game != nullptr)
+        {
+            game->popState();
+            return;
+        }
+    }
+
     if (const auto* mouseEvent =
         event.getIf<sf::Event::MouseButtonPressed>())
     {

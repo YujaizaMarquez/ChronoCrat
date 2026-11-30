@@ -29,6 +29,27 @@ class Game
         void initializeShopUpgradeCatalog();
         void initializeLevelTreeStates();
 
+        struct IrisTransition
+        {
+            enum class Phase
+            {
+                Inactive,
+                Closing,
+                Opening
+            };
+
+            Phase phase = Phase::Inactive;
+            float progress = 0.f;
+            float closeDuration = 0.45f;
+            float openDuration = 0.45f;
+            sf::Vector2f center{0.f, 0.f};
+            std::function<void()> onMidpoint;
+        };
+
+        IrisTransition irisTransition;
+        void updateIrisTransition(float deltaTime);
+        void drawIrisTransition();
+
     public:
     Game();
     ~Game();
@@ -68,5 +89,11 @@ class Game
         const std::string& weaponId = "");
     void applyShopUpgrades(Player& player) const;
     const LevelTree& getLevelTree() const;
+    void startIrisTransition(
+            const sf::Vector2f& screenCenter,
+            std::function<void()> onMidpoint,
+            float closeDuration = 0.45f,
+            float openDuration = 0.45f);
+        bool isTransitioning() const;
     void run();
 };

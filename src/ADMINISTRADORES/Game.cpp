@@ -8,7 +8,10 @@
 #include "States/UpgradeShopState.hpp"
 #include "State.hpp"
 #include "States/Menu.hpp"
+#include "States/LobbyState.hpp"
 #include <utility>
+#include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -150,12 +153,7 @@ bool Game::startNewGame()
     accumulatedCoins = 0;
     shopUpgradeLevels.clear();
     weaponUpgradeLevels.clear();
-    pushState(
-        std::make_unique<LevelSelectionMenu>(
-            window.get(),
-            this
-        )
-    );
+    pushState(std::make_shared<LobbyState>(window.get(), this));;
 
     return true;
 }
@@ -669,31 +667,162 @@ const LevelTree& Game::getLevelTree() const
     return levelTree;
 }
 
-void Game::run() 
+void Game::startIrisTransition(
+    const sf::Vector2f& screenCenter,
+    std::function<void()> onMidpoint,
+    float closeDuration,
+    float openDuration)
+{
+    if (irisTransition.phase != IrisTransition::Phase::Inactive)
+    {
+        return;
+    }
+
+    irisTransition.phase = IrisTransition::Phase::Closing;
+    irisTransition.progress = 0.f;
+    irisTransition.closeDuration = std::max(0.05f, closeDuration);
+    irisTransition.openDuration = std::max(0.05f, openDuration);
+    irisTransition.center = screenCenter;
+    irisTransition.onMidpoint = std::move(onMidpoint);
+}
+
+bool Game::isTransitioning() const
+{
+    return irisTransition.phase != IrisTransition::Phase::Inactive;
+}
+
+void Game::updateIrisTransition(float deltaTime)
+{
+    if (irisTransition.phase == IrisTransition::Phase::Inactive)
+    {
+        return;
+    }
+
+    // Limita el salto de deltaTime tras cargar texturas pesadas de un nivel
+    const float dt = std::min(deltaTime, 0.05f);
+
+    if (irisTransition.phase == IrisTransition::Phase::Closing)
+    {
+        irisTransition.progress += dt / irisTransition.closeDuration;
+        if (irisTransition.progress >= 1.f)
+        {
+            irisTransition.progress = 0.f;
+            irisTransition.phase = IrisTransition::Phase::Opening;
+
+            const sf::Vector2u winSize = window->getSize();
+            irisTransition.center = {
+                static_cast<float>(winSize.x) * 0.5f,
+                static_cast<float>(winSize.y) * 0.5f
+            };
+
+            auto action = std::move(irisTransition.onMidpoint);
+            irisTransition.onMidpoint = nullptr;
+            if (action)
+            {
+                action();
+            }
+        }
+    }
+    else if (irisTransition.phase == IrisTransition::Phase::Opening)
+    {
+        irisTransition.progress += dt / irisTransition.openDuration;
+        if (irisTransition.progress >= 1.f)
+        {
+            irisTransition.phase = IrisTransition::Phase::Inactive;
+            irisTransition.progress = 0.f;
+        }
+    }
+}
+
+void Game::drawIrisTransition()
+{
+    if (irisTransition.phase == IrisTransition::Phase::Inactive)
+    {
+        return;
+    }
+
+    window->setView(window->getDefaultView());
+    const sf::Vector2u winSize = window->getSize();
+    const float winW = static_cast<float>(winSize.x);
+    const float winH = static_cast<float>(winSize.y);
+
+    const float dx = std::max(irisTransition.center.x, winW - irisTransition.center.x);
+    const float dy = std::max(irisTransition.center.y, winH - irisTransition.center.y);
+    const float maxRadius = std::hypot(dx, dy) + 24.f;
+
+    const float t = std::clamp(irisTransition.progress, 0.f, 1.f);
+    const float eased = t * t * (3.f - 2.f * t);
+
+    const float holeRadius =
+        irisTransition.phase == IrisTransition::Phase::Closing
+            ? maxRadius * (1.f - eased)
+            : maxRadius * eased;
+
+    if (holeRadius <= 1.f)
+    {
+        sf::RectangleShape blackout({winW, winH});
+        blackout.setFillColor(sf::Color::Black);
+        window->draw(blackout);
+        return;
+    }
+
+    constexpr std::size_t segments = 64;
+    constexpr float twoPi = 6.28318530718f;
+    const float outerRadius = maxRadius + 64.f;
+
+    sf::VertexArray mask(sf::PrimitiveType::TriangleStrip, (segments + 1) * 2);
+    for (std::size_t i = 0; i <= segments; ++i)
+    {
+        const float angle = twoPi * static_cast<float>(i) / static_cast<float>(segments);
+        const float cosA = std::cos(angle);
+        const float sinA = std::sin(angle);
+
+        const std::size_t idx = i * 2;
+        mask[idx].position = {
+            irisTransition.center.x + cosA * holeRadius,
+            irisTransition.center.y + sinA * holeRadius
+        };
+        mask[idx].color = sf::Color::Black;
+
+        mask[idx + 1].position = {
+            irisTransition.center.x + cosA * outerRadius,
+            irisTransition.center.y + sinA * outerRadius
+        };
+        mask[idx + 1].color = sf::Color::Black;
+    }
+
+    window->draw(mask);
+}
+void Game::run()
 {
     sf::Clock clock;
-    while (window->isOpen()) 
+    while (window->isOpen())
     {
         float deltaTime = clock.restart().asSeconds();
 
-        // 1. Procesar eventos (solo para el estado superior)
-        while (auto event = window->pollEvent()) {
-            if (!states.is_empty()) {
-                states.top()->handleEvent(*event);
+        while (auto event = window->pollEvent())
+        {
+            if (event->is<sf::Event::Closed>())
+            {
+                window->close();
+                continue;
             }
 
-            if (event->is<sf::Event::Closed>()) {
-                window->close();
+            if (!states.is_empty() &&
+                irisTransition.phase != IrisTransition::Phase::Closing)
+            {
+                states.top()->handleEvent(*event);
             }
         }
 
-        // 2. Actualizar (solo el estado superior)
-        if (!states.is_empty()) 
+        if (!states.is_empty() &&
+            irisTransition.phase != IrisTransition::Phase::Closing)
         {
             states.top()->update(deltaTime);
         }
 
-        // 3. Renderizar solo el estado superior
+        updateIrisTransition(deltaTime);
+
         window->clear(sf::Color::Black);
 
         if (!states.is_empty())
@@ -701,6 +830,8 @@ void Game::run()
             window->setView(window->getDefaultView());
             states.top()->draw();
         }
+
+        drawIrisTransition();
 
         window->display();
         if (pendingTransition)
