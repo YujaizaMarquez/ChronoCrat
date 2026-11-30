@@ -114,6 +114,11 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
         bounds.maximum - bounds.minimum);
 
     const float scale = getWorldScale(window);
+    for (const GameConfig::MapPoint& coin :
+         GameConfig::FutureLevel2::CoinPositions)
+    {
+        addWorldCoin({coin.x * scale, coin.y * scale});
+    }
     player.setPosition({
         GameConfig::FutureLevel2::PlayerStartMapX * scale,
         GameConfig::FutureLevel2::PlayerStartMapY * scale
@@ -547,7 +552,9 @@ void FutureLevel2::updatePlayerWeapon(float deltaTime)
         direction,
         GameConfig::FutureLevel2::PlayerBulletSpeed,
         bulletDamage,
-        GameConfig::FutureLevel2::PlayerBulletColor));
+        GameConfig::FutureLevel2::PlayerBulletColor,
+        GameConfig::Bullet::Radius,
+        weapon->getRangeMultiplier()));
     playerBulletTrackers.append(BulletTracker{
         spawnPos,
         direction,
@@ -679,9 +686,7 @@ void FutureLevel2::detonateBarrel(std::size_t barrelIndex)
         const float dist = std::sqrt(diff.x * diff.x + diff.y * diff.y);
         if (dist <= radius * 0.75f)
         {
-            player.setHp(std::max(
-                0,
-                player.getHp() - GameConfig::FutureLevel2::BarrelPlayerDamage));
+            player.takeHazardDamage(GameConfig::FutureLevel2::BarrelPlayerDamage);
         }
     }
 
@@ -754,9 +759,7 @@ void FutureLevel2::updateElectricHazards(float deltaTime)
             const float normY = diff.y / radiusY;
             if (normX * normX + normY * normY <= 1.f)
             {
-                player.setHp(std::max(
-                    0,
-                    player.getHp() - GameConfig::FutureLevel2::ElectricPlayerDamage));
+                player.takeHazardDamage(GameConfig::FutureLevel2::ElectricPlayerDamage);
                 hazard.playerDamageTimer = GameConfig::FutureLevel2::ElectricDamageInterval;
             }
         }
@@ -1046,7 +1049,7 @@ void FutureLevel2::drawAmmoCounter(int ammo)
         drawSegment(segments[digit][6], GameConfig::Level1::AmmoSegmentMiddle);
     };
 
-    const int clampedAmmo = std::clamp(ammo, 0, GameConfig::Weapon::MagazineCapacity);
+    const int clampedAmmo = std::clamp(ammo, 0, 99);
     drawDigit(
         clampedAmmo / 10,
         {GameConfig::Level1::AmmoFirstDigitX, GameConfig::Level1::AmmoDigitY});

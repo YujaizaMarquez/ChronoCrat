@@ -609,6 +609,11 @@ inline constexpr std::array<MapPoint, 2> ElectricHazardPositions{{
     {MapImageWidth * 0.515f, MapImageHeight * 0.905f},
     {MapImageWidth * 0.840f, MapImageHeight * 0.895f}
 }};
+inline constexpr std::array<GameConfig::MapPoint, 10> CoinPositions{{
+    {300.f, 605.f}, {780.f, 575.f}, {1250.f, 635.f}, {1950.f, 585.f},
+    {2650.f, 635.f}, {3550.f, 580.f}, {4100.f, 640.f}, {4750.f, 575.f},
+    {5650.f, 645.f}, {6180.f, 600.f}
+}};
 inline constexpr float ElectricRadiusXMap = MapImageWidth * 0.015f;
 inline constexpr float ElectricRadiusYMap = MapImageHeight * 0.036f;
 inline constexpr float ElectricOffDuration = 2.6f;
