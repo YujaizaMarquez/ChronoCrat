@@ -4,6 +4,7 @@
 #include "Player.hpp"
 #include "item/InventoryHud.hpp"
 #include "States/LevelResultState.hpp"
+#include "States/UpgradeShopState.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -55,6 +56,11 @@ void LevelState::update(float deltaTime)
         getPlayer().setAccumulatedCoins(game->getAccumulatedCoins());
         playerCoinCountInitialized = true;
     }
+    if (!playerShopUpgradesApplied && game != nullptr)
+    {
+        game->applyShopUpgrades(getPlayer());
+        playerShopUpgradesApplied = true;
+    }
 
     updateLevel(
         deltaTime,
@@ -100,6 +106,33 @@ void LevelState::draw()
         player.getInventory(),
         player.getSelectedInventorySlot());
     drawCoinCounter();
+}
+
+void LevelState::applyShopUpgrades()
+{
+    if (game == nullptr)
+    {
+        return;
+    }
+
+    game->applyShopUpgrades(getPlayer());
+    getPlayer().setAccumulatedCoins(game->getAccumulatedCoins());
+    playerShopUpgradesApplied = true;
+}
+
+void LevelState::applyImmediateShopUpgrade(const std::string& upgradeId)
+{
+    getPlayer().applyImmediateShopUpgrade(upgradeId);
+}
+
+bool LevelState::canApplyImmediateShopUpgrade(
+    const std::string& upgradeId)
+{
+    if (upgradeId == ShopUpgradeIds::RestoreHealth)
+    {
+        return getPlayer().getHp() < getPlayer().getMaxHp();
+    }
+    return true;
 }
 
 void LevelState::addWorldCoin(const sf::Vector2f& position)
@@ -259,11 +292,10 @@ void LevelState::triggerVictory()
 
     completeLevelProgress();
     resultShown = true;
-    game->pushState(std::make_unique<LevelResultState>(
+    game->pushState(std::make_unique<UpgradeShopState>(
         window,
         game,
-        *this,
-        LevelResultState::Result::Victory));
+        *this));
 }
 
 void LevelState::triggerDefeat()

@@ -53,9 +53,10 @@ public:
     void setPosition(const sf::Vector2f& pos);
     const sf::Vector2f& getPosition() const;
 
-    void setHp(int newHp);
+    virtual void setHp(int newHp);
     int getHp() const;
     int getMaxHp() const;
+    void setMaxHp(int newMaxHp);
     const std::string& getId() const;
     SaveData exportSaveData(const std::string& currentEra, int levelId) const;
     void importSaveData(const SaveData& data);

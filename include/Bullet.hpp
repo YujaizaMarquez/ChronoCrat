@@ -13,7 +13,8 @@ public:
         float speed,
         int damage,
         sf::Color color = GameConfig::Bullet::DefaultColor,
-        float radius = GameConfig::Bullet::Radius);
+        float radius = GameConfig::Bullet::Radius,
+        float rangeMultiplier = 1.f);
 
     bool update(
         float deltaTime,

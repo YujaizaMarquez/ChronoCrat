@@ -41,7 +41,7 @@ void Player::handleInput(float deltaTime)
         dir /= length;
     }
 
-    move(dir * movementSpeedMultiplier, deltaTime);
+    move(dir * (movementSpeedMultiplier * shopMovementSpeedMultiplier), deltaTime);
 
 }
 
@@ -170,7 +170,7 @@ bool Player::beginFirePotionShot()
 
 void Player::applyGrayPotionEffect(float duration, float speedMultiplier)
 {
-    grayPotionRemaining = std::max(0.f, duration);
+    grayPotionRemaining = std::max(0.f, duration * specialDurationMultiplier);
     movementSpeedMultiplier = grayPotionRemaining > 0.f
         ? std::clamp(speedMultiplier, 0.f, 1.f)
         : 1.f;
@@ -385,6 +385,146 @@ void Player::setCombatStats(int damage, float range, float cooldown)
     attackCooldown = cooldown;
 }
 
+void Player::applyShopUpgrades(
+    const ShopUpgradeLevels& levels,
+    const WeaponUpgradeLevels& weaponLevels)
+{
+    appliedWeaponUpgradeLevels = weaponLevels;
+    const auto getLevel = [&levels](
+                              const char* category,
+                              const char* upgradeId)
+    {
+        const auto categoryEntry = levels.find(category);
+        if (categoryEntry == levels.end())
+        {
+            return 0;
+        }
+        const auto upgradeEntry = categoryEntry->second.find(upgradeId);
+        return upgradeEntry == categoryEntry->second.end()
+            ? 0
+            : upgradeEntry->second;
+    };
+
+    if (!shopBaseStatsInitialized)
+    {
+        shopBaseStatsInitialized = true;
+        shopBaseMaximumHealth = getMaxHp();
+        shopBaseAttackDamage = attackDamage;
+        shopBaseAttackCooldown = attackCooldown;
+    }
+
+    const int maximumHealthLevel =
+        getLevel(ShopUpgradeIds::Health, ShopUpgradeIds::MaximumHealth);
+    const int damageResistanceLevel =
+        getLevel(ShopUpgradeIds::Health, ShopUpgradeIds::DamageResistance);
+    const int shieldLevel =
+        getLevel(ShopUpgradeIds::Health, ShopUpgradeIds::TemporaryShield);
+    const int movementLevel =
+        getLevel(ShopUpgradeIds::Skills, ShopUpgradeIds::MovementSpeed);
+    const int cooldownLevel =
+        getLevel(ShopUpgradeIds::Skills, ShopUpgradeIds::AttackCooldown);
+    const int durationLevel =
+        getLevel(ShopUpgradeIds::Skills, ShopUpgradeIds::SpecialDuration);
+    const int hazardResistanceLevel =
+        getLevel(ShopUpgradeIds::Skills, ShopUpgradeIds::HazardResistance);
+
+    const int newMaximumHealth = shopBaseMaximumHealth + maximumHealthLevel * 25;
+    const int oldMaximumHealth = getMaxHp();
+    setMaxHp(newMaximumHealth);
+    if (newMaximumHealth > oldMaximumHealth)
+    {
+        Entity::setHp(getHp() + newMaximumHealth - oldMaximumHealth);
+    }
+
+    attackDamage = shopBaseAttackDamage;
+    attackCooldown = std::max(
+        0.1f,
+        shopBaseAttackCooldown *
+            static_cast<float>(std::pow(0.9f, cooldownLevel)));
+    shopMovementSpeedMultiplier = 1.f + 0.1f * movementLevel;
+    damageResistance = std::min(0.5f, 0.05f * damageResistanceLevel);
+    hazardResistance = std::min(0.6f, 0.08f * hazardResistanceLevel);
+    specialDurationMultiplier = 1.f + 0.15f * durationLevel;
+    const int newShieldPoints = shieldLevel * 20;
+    temporaryShieldPoints = std::max(
+        0,
+        temporaryShieldPoints + newShieldPoints - appliedTemporaryShieldPoints);
+    appliedTemporaryShieldPoints = newShieldPoints;
+
+    for (std::size_t index = 0; index < inventory.capacity(); ++index)
+    {
+        if (Weapon* weapon = dynamic_cast<Weapon*>(inventory.get(index)))
+        {
+            applyWeaponUpgrades(*weapon);
+        }
+    }
+}
+
+void Player::applyWeaponUpgrades(Weapon& weapon)
+{
+    const auto weaponEntry =
+        appliedWeaponUpgradeLevels.find(weapon.getWeaponId());
+    if (weaponEntry == appliedWeaponUpgradeLevels.end())
+    {
+        weapon.applyUpgrades(0, 1.f, 0, 1.f);
+        return;
+    }
+
+    const auto getLevel = [&weaponEntry](const char* upgradeId)
+    {
+        const auto upgrade = weaponEntry->second.find(upgradeId);
+        return upgrade == weaponEntry->second.end() ? 0 : upgrade->second;
+    };
+
+    const int damageLevel = getLevel(ShopUpgradeIds::WeaponDamage);
+    const int fireRateLevel = getLevel(ShopUpgradeIds::FireRate);
+    const int magazineLevel = getLevel(ShopUpgradeIds::MagazineCapacity);
+    const int rangeLevel = getLevel(ShopUpgradeIds::WeaponRange);
+    weapon.applyUpgrades(
+        damageLevel * 5,
+        static_cast<float>(std::pow(0.9f, fireRateLevel)),
+        magazineLevel * 5,
+        1.f + 0.15f * rangeLevel);
+}
+
+void Player::applyImmediateShopUpgrade(const std::string& upgradeId)
+{
+    if (upgradeId == ShopUpgradeIds::RestoreHealth)
+    {
+        Entity::setHp(std::min(getMaxHp(), getHp() + 45));
+    }
+}
+
+void Player::setHp(int newHp)
+{
+    const int currentHp = getHp();
+    if (newHp >= currentHp)
+    {
+        Entity::setHp(newHp);
+        return;
+    }
+
+    int incomingDamage = currentHp - newHp;
+    const int absorbedDamage = std::min(temporaryShieldPoints, incomingDamage);
+    temporaryShieldPoints -= absorbedDamage;
+    incomingDamage -= absorbedDamage;
+    const int mitigatedDamage = static_cast<int>(
+        std::ceil(static_cast<float>(incomingDamage) * (1.f - damageResistance)));
+    Entity::setHp(currentHp - mitigatedDamage);
+}
+
+void Player::takeHazardDamage(int damage)
+{
+    if (damage <= 0)
+    {
+        return;
+    }
+
+    const int mitigatedDamage = static_cast<int>(
+        std::ceil(static_cast<float>(damage) * (1.f - hazardResistance)));
+    setHp(getHp() - mitigatedDamage);
+}
+
 bool Player::attackTarget(Entity& target)
 {
     if (!attackingThisFrame || target.getHp() <= 0) return false;
@@ -427,9 +567,15 @@ bool Player::addItem(std::unique_ptr<Item>&& item)
         return false;
     }
 
+    Weapon* weapon = dynamic_cast<Weapon*>(item.get());
     if (!inventory.addItem(std::move(item)))
     {
         return false;
+    }
+
+    if (weapon != nullptr && shopBaseStatsInitialized)
+    {
+        applyWeaponUpgrades(*weapon);
     }
 
     updateEquippedInventoryItem();
@@ -526,6 +672,20 @@ bool Player::hasItem(const std::string& item) const
 {
     for (size_t i = 0; i < savedInventoryIds.size(); ++i) {
         if (savedInventoryIds[i] == item) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Player::hasWeapon(const std::string& weaponId) const
+{
+    for (std::size_t index = 0; index < inventory.capacity(); ++index)
+    {
+        const Weapon* weapon =
+            dynamic_cast<const Weapon*>(inventory.get(index));
+        if (weapon != nullptr && weapon->getWeaponId() == weaponId)
+        {
             return true;
         }
     }

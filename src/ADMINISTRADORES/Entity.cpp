@@ -1,4 +1,5 @@
 #include "Entity.hpp"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 
@@ -147,6 +148,11 @@ int Entity::getHp() const {
 
 int Entity::getMaxHp() const {
     return maxHp;
+}
+
+void Entity::setMaxHp(int newMaxHp) {
+    maxHp = std::max(1, newMaxHp);
+    hp = std::min(hp, maxHp);
 }
 
 const std::string& Entity::getId() const {

@@ -347,9 +347,7 @@ void Level2::updateVirusTubeHazard(float deltaTime)
 
         if (normalizedX * normalizedX + normalizedY * normalizedY <= 1.f)
         {
-            player.setHp(std::max(
-                0,
-                player.getHp() - GameConfig::Level2::VirusTubeDamage));
+            player.takeHazardDamage(GameConfig::Level2::VirusTubeDamage);
             tuboVirusDamageTimer =
                 GameConfig::Level2::VirusTubeDamageInterval;
             return;
@@ -895,7 +893,9 @@ void Level2::updatePlayerWeapon(float deltaTime)
         direction,
         GameConfig::Level2::PlayerBulletSpeed,
         static_cast<int>(weapon->getDamage()),
-        GameConfig::Level2::PlayerBulletColor
+        GameConfig::Level2::PlayerBulletColor,
+        GameConfig::Bullet::Radius,
+        weapon->getRangeMultiplier()
     ));
 
     if (weapon->getAmmo() == 0)

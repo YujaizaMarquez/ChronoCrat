@@ -389,7 +389,9 @@ void Level1::updatePlayerWeapon(float deltaTime)
         direction,
         GameConfig::Level1::PlayerBulletSpeed,
         static_cast<int>(weapon->getDamage()),
-        GameConfig::Level1::PlayerBulletColor));
+        GameConfig::Level1::PlayerBulletColor,
+        GameConfig::Bullet::Radius,
+        weapon->getRangeMultiplier()));
 
     if (weapon->getAmmo() == 0)
     {
@@ -516,7 +518,7 @@ void Level1::drawAmmoCounter(int ammo)
     };
 
     const int clampedAmmo =
-        std::clamp(ammo, 0, GameConfig::Weapon::MagazineCapacity);
+        std::clamp(ammo, 0, 99);
     drawDigit(
         clampedAmmo / 10,
         {GameConfig::Level1::AmmoFirstDigitX, GameConfig::Level1::AmmoDigitY});

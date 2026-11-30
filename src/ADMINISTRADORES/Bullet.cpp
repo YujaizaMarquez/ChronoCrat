@@ -8,8 +8,10 @@ Bullet::Bullet(
     float speed,
     int damage,
     sf::Color color,
-    float radius)
+    float radius,
+    float rangeMultiplier)
     : horizontalSpeed((horizontalDirection < 0.f ? -1.f : 1.f) * std::abs(speed)),
+      lifetime(GameConfig::Bullet::Lifetime * std::max(0.1f, rangeMultiplier)),
       damage(damage),
       radius(std::max(0.f, radius)),
       shape(this->radius)

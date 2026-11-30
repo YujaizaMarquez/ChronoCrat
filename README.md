@@ -31,6 +31,22 @@ siguen teniendo prioridad para las entidades que los cargan.
 
 ## Controles de inventario
 
+- Al completar un nivel se abre la tienda de mejoras antes de continuar.
+- Usa `1`–`3` para cambiar entre armas, salud y habilidades; `W`/`S` o las
+  flechas para seleccionar una opción; `Enter` para comprar o abrir las mejoras
+  del arma seleccionada.
+- Las mejoras de daño, cadencia, cargador y alcance/duración del proyectil se
+  guardan por separado para cada arma; el panel muestra el valor actual y el
+  resultado de la siguiente mejora.
+- Pulsa `Backspace` para volver a la lista de armas; `C`, `Escape` o el botón
+  **CONTINUAR NIVEL** para avanzar.
+- El saldo y los niveles de mejora se conservan durante la partida. Los costes
+  y límites de cada mejora están definidos en
+  `Game::initializeShopUpgradeCatalog` (`src/ADMINISTRADORES/Game.cpp`).
+- La tienda muestra pistola, rifle, escopeta y ametralladora, junto con sus
+  imágenes y precios; salud y habilidades también usan sus iconos de `assets`.
+- Cada opción muestra su precio en la lista y en el panel de compra. El diseño
+  adapta tamaños y espacios a la resolución de la ventana.
 - Usa las teclas `1`–`5` (también el teclado numérico) para
   seleccionar un espacio del inventario mostrado en el HUD.
 - Si el espacio seleccionado está vacío, el jugador no sostiene ningún objeto.

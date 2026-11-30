@@ -1,6 +1,7 @@
 #pragma once
 #include "Entity.hpp"
 #include "GameConfig.hpp"
+#include "ShopUpgrade.hpp"
 #include "item/Inventory.hpp"
 #include <array.hpp>
 #include <cstdint>
@@ -34,6 +35,17 @@ private:
     float fireReadyAnimationTimer = 0.f;
     int fireReadyFrame = 0;
     float fireAnimationScale = 1.f;
+    bool shopBaseStatsInitialized = false;
+    int shopBaseMaximumHealth = 0;
+    int shopBaseAttackDamage = 0;
+    float shopBaseAttackCooldown = 0.f;
+    float shopMovementSpeedMultiplier = 1.f;
+    float damageResistance = 0.f;
+    float hazardResistance = 0.f;
+    float specialDurationMultiplier = 1.f;
+    int temporaryShieldPoints = 0;
+    int appliedTemporaryShieldPoints = 0;
+    WeaponUpgradeLevels appliedWeaponUpgradeLevels;
     sf::Texture fireAnimationTexture;
     std::optional<sf::Sprite> fireAnimationSprite;
     float movementSpeedMultiplier = 1.f;
@@ -85,6 +97,12 @@ public:
     int getAttackDamage() const;
     float getAttackRange() const;
     void setCombatStats(int damage, float range, float cooldown);
+    void applyShopUpgrades(
+        const ShopUpgradeLevels& levels,
+        const WeaponUpgradeLevels& weaponLevels);
+    void applyImmediateShopUpgrade(const std::string& upgradeId);
+    void takeHazardDamage(int damage);
+    void setHp(int newHp) override;
     bool attackTarget(Entity& target);
 
     void addExp(int amount);
@@ -98,6 +116,7 @@ public:
     void addItem(const std::string& item);
     bool hasItem(ItemType type) const;
     bool hasItem(const std::string& item) const;
+    bool hasWeapon(const std::string& weaponId) const;
     void clearInventory();
     Inventory& getInventory();
     const Inventory& getInventory() const;
@@ -116,4 +135,5 @@ public:
 private:
     void setFireAnimationFrame(int frame);
     void updateFirePotionAnimation(float deltaTime);
+    void applyWeaponUpgrades(Weapon& weapon);
 };

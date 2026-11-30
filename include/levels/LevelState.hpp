@@ -65,6 +65,9 @@ public:
     void update(float deltaTime) final;
     void handleEvent(sf::Event& event) final;
     void draw() final;
+    void applyShopUpgrades();
+    bool canApplyImmediateShopUpgrade(const std::string& upgradeId);
+    void applyImmediateShopUpgrade(const std::string& upgradeId);
 
 protected:
     virtual Player& getPlayer() = 0;
@@ -105,6 +108,7 @@ private:
     sf::Sprite backgroundSprite;
     std::vector<std::unique_ptr<CoinItem>> worldCoins;
     bool playerCoinCountInitialized = false;
+    bool playerShopUpgradesApplied = false;
     bool levelCompleted = false;
     bool resultShown = false;
 

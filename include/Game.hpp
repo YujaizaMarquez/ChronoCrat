@@ -3,9 +3,12 @@
 #include <memory>
 #include <functional>
 #include <cstdint>
+#include "ShopUpgrade.hpp"
 #include "State.hpp"
 #include "stack.hpp"
 #include "levels/LevelTree.hpp"
+
+class Player;
 
 class Game
 {
@@ -18,7 +21,11 @@ class Game
         LevelEra lastPlayedEra = LevelEra::Past;
         int lastPlayedLevelNumber = 1;
         std::uint64_t accumulatedCoins = 0;
+        ShopUpgradeCatalog shopUpgradeCatalog;
+        ShopUpgradeLevels shopUpgradeLevels;
+        WeaponUpgradeLevels weaponUpgradeLevels;
         std::function<void()> pendingTransition;
+        void initializeShopUpgradeCatalog();
 
     public:
     Game();
@@ -42,6 +49,22 @@ class Game
     bool completeFinalBoss();
     void addAccumulatedCoins(std::uint64_t amount);
     std::uint64_t getAccumulatedCoins() const;
+    const ShopUpgradeCatalog& getShopUpgradeCatalog() const;
+    int getShopUpgradeLevel(
+        const std::string& category,
+        const std::string& upgradeId) const;
+    int getWeaponUpgradeLevel(
+        const std::string& weaponId,
+        const std::string& upgradeId) const;
+    std::uint64_t getShopUpgradePrice(
+        const std::string& category,
+        const std::string& upgradeId,
+        const std::string& weaponId = "") const;
+    bool purchaseShopUpgrade(
+        const std::string& category,
+        const std::string& upgradeId,
+        const std::string& weaponId = "");
+    void applyShopUpgrades(Player& player) const;
     const LevelTree& getLevelTree() const;
     void run();
 };
