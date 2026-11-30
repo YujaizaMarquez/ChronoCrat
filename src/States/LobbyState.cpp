@@ -287,8 +287,9 @@ bool LobbyState::isDoorCompleted(const DoorZone& door) const
     }
     if (door.kind == PortalKind::FinalBoss)
     {
-        const auto* root = tree.get_root();
-        return root != nullptr && root->get_key().completed;
+        const auto* finalBoss =
+            tree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
+        return finalBoss != nullptr && finalBoss->get_key().completed;
     }
     return false;
 }
@@ -399,8 +400,9 @@ void LobbyState::interactWithDoor(const DoorZone& door)
             setFeedback("COMPLETA LAS 3 ERAS PRIMERO", sf::Color(240, 110, 95));
             return;
         }
-        const auto* root = tree.get_root();
-        if (root == nullptr || !root->get_key().has_state())
+        const auto* finalBoss =
+            tree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
+        if (finalBoss == nullptr || !finalBoss->get_key().has_state())
         {
             setFeedback("JEFE FINAL EN DESARROLLO", sf::Color(245, 200, 85));
             return;
@@ -417,39 +419,19 @@ void LobbyState::interactWithDoor(const DoorZone& door)
         return;
     }
 
-    if (const auto* nextLevel = tree.get_next_level(door.era))
+    if (tree.get_next_level(door.era) != nullptr ||
+        tree.can_fight_mini_boss(door.era))
     {
-        const int number = nextLevel->get_key().number;
-        if (!nextLevel->get_key().has_state())
-        {
-            setFeedback(
-                "NIVEL " + std::to_string(number) + " EN DESARROLLO",
-                sf::Color(245, 200, 85));
-            return;
-        }
-
         Game* g = game;
+        sf::RenderWindow* win = window;
         const LevelEra era = door.era;
         game->startIrisTransition(
             irisCenter,
-            [g, era, number]() { g->startLevel(era, number); });
-        return;
-    }
-
-    if (tree.can_fight_mini_boss(door.era))
-    {
-        const auto* boss = tree.get_mini_boss(door.era);
-        if (boss == nullptr || !boss->get_key().has_state())
-        {
-            setFeedback("MINIJEFE EN DESARROLLO", sf::Color(245, 200, 85));
-            return;
-        }
-
-        Game* g = game;
-        const LevelEra era = door.era;
-        game->startIrisTransition(
-            irisCenter,
-            [g, era]() { g->startMiniBoss(era); });
+            [g, win, era]()
+            {
+                g->pushState(
+                    std::make_shared<LevelSelectionMenu>(win, g, era));
+            });
         return;
     }
 

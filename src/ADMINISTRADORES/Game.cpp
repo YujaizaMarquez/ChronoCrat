@@ -140,6 +140,10 @@ void Game::startNextLevel()
         {
             startLevel(lastPlayedEra, nextLevel->get_key().number);
         }
+        else if (levelTree.can_fight_mini_boss(lastPlayedEra))
+        {
+            startMiniBoss(lastPlayedEra);
+        }
     };
 }
 
@@ -247,9 +251,11 @@ bool Game::startFinalBoss()
 
 bool Game::selectEra(LevelEra era)
 {
+    const auto* finalBoss =
+        levelTree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
     if (hasActiveEra || levelTree.get_mini_boss(era) == nullptr ||
         levelTree.is_era_completed(era) ||
-        levelTree.get_root()->get_key().completed)
+        (finalBoss != nullptr && finalBoss->get_key().completed))
     {
         return false;
     }
@@ -295,7 +301,10 @@ bool Game::completeCurrentMiniBoss()
 
 bool Game::canFightFinalBoss() const
 {
-    return !hasActiveEra && !levelTree.get_root()->get_key().completed &&
+    const auto* finalBoss =
+        levelTree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
+    return !hasActiveEra && finalBoss != nullptr &&
+           !finalBoss->get_key().completed &&
            levelTree.can_fight_final_boss();
 }
 

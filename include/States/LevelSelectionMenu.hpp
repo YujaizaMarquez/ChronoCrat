@@ -1,51 +1,47 @@
-
 #pragma once
 
 #include "State.hpp"
+#include "levels/LevelTree.hpp"
 #include <array>
+#include <optional>
 #include <SFML/Graphics.hpp>
+#include <string>
 
 class LevelSelectionMenu : public State
 {
 private:
     sf::Texture backgroundTexture;
     sf::Sprite backgroundSprite;
+    std::optional<LevelEra> focusedEra;
     float animationTimer = 0.f;
     float pulseTimer = 0.f;
     int currentFrame = 0;
 
-    // Raíz: jefe final.
     sf::CircleShape root;
-
-    // Hijos: jefes de las tres eras.
-    std::array<sf::CircleShape, 3> eras;
-
-    // Nietos: niveles 1 y 2 de cada era.
-    std::array<sf::CircleShape, 3> selectableLevels;
-    std::array<sf::CircleShape, 3> lockedLevels;
-
+    std::array<sf::RectangleShape, 3> eraLabels;
+    std::array<std::array<sf::CircleShape, 3>, 3> levels;
     std::array<sf::Vector2f, 3> eraPositions;
-    std::array<sf::Vector2f, 3> selectablePositions;
-    std::array<sf::Vector2f, 3> lockedPositions;
-
-    int hoveredLevel = -1;
+    std::array<std::array<sf::Vector2f, 3>, 3> levelPositions;
 
     void updateBackgroundScale();
     void updateNodePulse();
     void initializeTree();
     void updateHover();
     void updateNodeColors();
+    void drawPixelText(
+        const std::string& text,
+        const sf::Vector2f& center,
+        float pixelSize,
+        const sf::Color& color);
 
-    // Devuelve el identificador del círculo seleccionado.
     int getSelectedNode(sf::Vector2f mousePosition) const;
-
-    void drawConnection(
-        sf::Vector2f start,
-        sf::Vector2f end
-    );
+    void drawConnection(sf::Vector2f start, sf::Vector2f end);
 
 public:
-    LevelSelectionMenu(sf::RenderWindow* window, Game* game);
+    LevelSelectionMenu(
+        sf::RenderWindow* window,
+        Game* game,
+        std::optional<LevelEra> focusedEra = std::nullopt);
 
     void update(float deltaTime) override;
     void handleEvent(sf::Event& event) override;

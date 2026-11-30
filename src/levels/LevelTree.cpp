@@ -16,6 +16,13 @@ LevelTree::LevelTree(int levelsPerEra) : levelsPerEra(levelsPerEra)
     };
     std::unique_ptr<Designar::MTreeNode<LevelInfo>, decltype(destroyTree)> tree(
         new Designar::MTreeNode<LevelInfo>(LevelInfo{
+            LevelInfo::Type::Lobby,
+            LevelEra::None,
+            0
+        }),
+        destroyTree);
+    std::unique_ptr<Designar::MTreeNode<LevelInfo>, decltype(destroyTree)> boss(
+        new Designar::MTreeNode<LevelInfo>(LevelInfo{
             LevelInfo::Type::FinalBoss,
             LevelEra::None,
             0
@@ -25,30 +32,42 @@ LevelTree::LevelTree(int levelsPerEra) : levelsPerEra(levelsPerEra)
     const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
     for (LevelEra era : eras)
     {
-        Designar::MTreeNode<LevelInfo>* miniBoss =
+        Designar::MTreeNode<LevelInfo>* eraNode =
             new Designar::MTreeNode<LevelInfo>(LevelInfo{
-                LevelInfo::Type::MiniBoss,
+                LevelInfo::Type::Era,
                 era,
                 0
             });
-        tree->append_child(miniBoss);
+        tree->append_child(eraNode);
 
+        Designar::MTreeNode<LevelInfo>* parent = eraNode;
         for (int number = 1; number <= levelsPerEra; ++number)
         {
-            miniBoss->append_child(new Designar::MTreeNode<LevelInfo>(LevelInfo{
+            Designar::MTreeNode<LevelInfo>* level =
+                new Designar::MTreeNode<LevelInfo>(LevelInfo{
                 LevelInfo::Type::Level,
                 era,
                 number
-            }));
+            });
+            parent->append_child(level);
+            parent = level;
         }
+
+        parent->append_child(new Designar::MTreeNode<LevelInfo>(LevelInfo{
+            LevelInfo::Type::MiniBoss,
+            era,
+            0
+        }));
     }
 
     root = tree.release();
+    finalBoss = boss.release();
 }
 
 LevelTree::~LevelTree()
 {
     Designar::MTreeNode<LevelInfo>::destroy_tree(root);
+    Designar::MTreeNode<LevelInfo>::destroy_tree(finalBoss);
 }
 
 const Designar::MTreeNode<LevelInfo>* LevelTree::get_root() const
@@ -56,7 +75,7 @@ const Designar::MTreeNode<LevelInfo>* LevelTree::get_root() const
     return root;
 }
 
-Designar::MTreeNode<LevelInfo>* LevelTree::find_mini_boss(LevelEra era) const
+Designar::MTreeNode<LevelInfo>* LevelTree::find_era(LevelEra era) const
 {
     if (root == nullptr)
     {
@@ -66,12 +85,33 @@ Designar::MTreeNode<LevelInfo>* LevelTree::find_mini_boss(LevelEra era) const
     for (Designar::MTreeNode<LevelInfo>* node = root->get_first_child();
          node != nullptr; node = node->get_right_sibling())
     {
-        if (node->get_key().era == era)
+        if (node->get_key().type == LevelInfo::Type::Era &&
+            node->get_key().era == era)
         {
             return node;
         }
     }
 
+    return nullptr;
+}
+
+Designar::MTreeNode<LevelInfo>* LevelTree::find_mini_boss(LevelEra era) const
+{
+    Designar::MTreeNode<LevelInfo>* eraNode = find_era(era);
+    if (eraNode == nullptr)
+    {
+        return nullptr;
+    }
+
+    Designar::MTreeNode<LevelInfo>* node = eraNode;
+    while (node->get_first_child() != nullptr)
+    {
+        node = node->get_first_child();
+        if (node->get_key().type == LevelInfo::Type::MiniBoss)
+        {
+            return node;
+        }
+    }
     return nullptr;
 }
 
@@ -82,16 +122,16 @@ const Designar::MTreeNode<LevelInfo>* LevelTree::get_mini_boss(LevelEra era) con
 
 Designar::MTreeNode<LevelInfo>* LevelTree::find_next_level(LevelEra era) const
 {
-    Designar::MTreeNode<LevelInfo>* miniBoss = find_mini_boss(era);
-    if (miniBoss == nullptr || miniBoss->get_key().completed)
+    if (find_era(era) == nullptr)
     {
         return nullptr;
     }
 
-    for (Designar::MTreeNode<LevelInfo>* node = miniBoss->get_first_child();
-         node != nullptr; node = node->get_right_sibling())
+    for (int number = 1; number <= levelsPerEra; ++number)
     {
-        if (!node->get_key().completed)
+        Designar::MTreeNode<LevelInfo>* node =
+            find_node(LevelInfo::Type::Level, era, number);
+        if (node != nullptr && !node->get_key().completed)
         {
             return node;
         }
@@ -112,25 +152,46 @@ Designar::MTreeNode<LevelInfo>* LevelTree::find_node(
 {
     if (type == LevelInfo::Type::FinalBoss)
     {
+        return finalBoss;
+    }
+    if (type == LevelInfo::Type::Lobby)
+    {
         return root;
     }
 
-    Designar::MTreeNode<LevelInfo>* miniBoss = find_mini_boss(era);
-    if (type == LevelInfo::Type::MiniBoss || miniBoss == nullptr)
+    if (type == LevelInfo::Type::MiniBoss)
     {
-        return miniBoss;
+        return find_mini_boss(era);
     }
 
-    for (Designar::MTreeNode<LevelInfo>* node = miniBoss->get_first_child();
-         node != nullptr; node = node->get_right_sibling())
+    Designar::MTreeNode<LevelInfo>* eraNode = find_era(era);
+    if (type == LevelInfo::Type::Era || eraNode == nullptr)
     {
-        if (node->get_key().number == number)
+        return eraNode;
+    }
+
+    const auto findLevel = [number](
+        Designar::MTreeNode<LevelInfo>* parent,
+        const auto& self) -> Designar::MTreeNode<LevelInfo>*
+    {
+        for (Designar::MTreeNode<LevelInfo>* node = parent->get_first_child();
+             node != nullptr; node = node->get_right_sibling())
         {
-            return node;
-        }
-    }
+            if (node->get_key().type == LevelInfo::Type::Level &&
+                node->get_key().number == number)
+            {
+                return node;
+            }
 
-    return nullptr;
+            if (Designar::MTreeNode<LevelInfo>* found = self(node, self))
+            {
+                return found;
+            }
+        }
+        return nullptr;
+    };
+
+    return findLevel(eraNode, findLevel);
 }
 
 const Designar::MTreeNode<LevelInfo>* LevelTree::get_node(
@@ -192,16 +253,19 @@ void LevelTree::release_all_states()
         return;
     }
 
-    root->get_key().release_state();
-    for (Designar::MTreeNode<LevelInfo>* miniBoss = root->get_first_child();
-         miniBoss != nullptr; miniBoss = miniBoss->get_right_sibling())
+    const auto releaseSubtree = [](Designar::MTreeNode<LevelInfo>* node, const auto& self) -> void
     {
-        miniBoss->get_key().release_state();
-        for (Designar::MTreeNode<LevelInfo>* level = miniBoss->get_first_child();
-             level != nullptr; level = level->get_right_sibling())
+        node->get_key().release_state();
+        for (Designar::MTreeNode<LevelInfo>* child = node->get_first_child();
+             child != nullptr; child = child->get_right_sibling())
         {
-            level->get_key().release_state();
+            self(child, self);
         }
+    };
+    releaseSubtree(root, releaseSubtree);
+    if (finalBoss != nullptr)
+    {
+        finalBoss->get_key().release_state();
     }
 }
 
@@ -219,16 +283,17 @@ bool LevelTree::complete_next_level(LevelEra era)
 
 bool LevelTree::can_fight_mini_boss(LevelEra era) const
 {
-    Designar::MTreeNode<LevelInfo>* miniBoss = find_mini_boss(era);
+    const Designar::MTreeNode<LevelInfo>* miniBoss = find_mini_boss(era);
     if (miniBoss == nullptr || miniBoss->get_key().completed)
     {
         return false;
     }
 
-    for (Designar::MTreeNode<LevelInfo>* level = miniBoss->get_first_child();
-         level != nullptr; level = level->get_right_sibling())
+    for (int number = 1; number <= levelsPerEra; ++number)
     {
-        if (!level->get_key().completed)
+        const Designar::MTreeNode<LevelInfo>* level =
+            find_node(LevelInfo::Type::Level, era, number);
+        if (level == nullptr || !level->get_key().completed)
         {
             return false;
         }
@@ -250,21 +315,23 @@ bool LevelTree::complete_mini_boss(LevelEra era)
 
 bool LevelTree::is_era_completed(LevelEra era) const
 {
-    Designar::MTreeNode<LevelInfo>* miniBoss = find_mini_boss(era);
+    const Designar::MTreeNode<LevelInfo>* miniBoss = find_mini_boss(era);
     return miniBoss != nullptr && miniBoss->get_key().completed;
 }
 
 bool LevelTree::can_fight_final_boss() const
 {
-    if (root->get_key().completed)
+    if (finalBoss == nullptr || finalBoss->get_key().completed)
     {
         return false;
     }
 
-    for (Designar::MTreeNode<LevelInfo>* miniBoss = root->get_first_child();
-         miniBoss != nullptr; miniBoss = miniBoss->get_right_sibling())
+    for (Designar::MTreeNode<LevelInfo>* eraNode = root->get_first_child();
+         eraNode != nullptr; eraNode = eraNode->get_right_sibling())
     {
-        if (!miniBoss->get_key().completed)
+        const Designar::MTreeNode<LevelInfo>* miniBoss =
+            find_mini_boss(eraNode->get_key().era);
+        if (miniBoss == nullptr || !miniBoss->get_key().completed)
         {
             return false;
         }
@@ -275,11 +342,11 @@ bool LevelTree::can_fight_final_boss() const
 
 bool LevelTree::complete_final_boss()
 {
-    if (!can_fight_final_boss() || root->get_key().completed)
+    if (!can_fight_final_boss())
     {
         return false;
     }
 
-    root->get_key().completed = true;
+    finalBoss->get_key().completed = true;
     return true;
 }

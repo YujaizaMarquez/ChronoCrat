@@ -1,7 +1,8 @@
-
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "States/LevelSelectionMenu.hpp"
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <stdexcept>
@@ -11,6 +12,7 @@ namespace
 {
 const sf::Color UnavailableNodeColor(255, 105, 180);
 const sf::Color AvailableNodeColor(255, 220, 75);
+const sf::Color CompletedNodeColor(95, 220, 145);
 
 void drawNodeGlow(sf::RenderWindow& window, const sf::CircleShape& node)
 {
@@ -33,24 +35,76 @@ void drawNodeGlow(sf::RenderWindow& window, const sf::CircleShape& node)
         window.draw(glow);
     }
 }
-}
 
-// ---------------------------------
-// Constructor
-// ---------------------------------
+const std::uint8_t* getTreeGlyph(char rawChar)
+{
+    const char c = static_cast<char>(
+        std::toupper(static_cast<unsigned char>(rawChar)));
+    static constexpr std::uint8_t A[7] = {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11};
+    static constexpr std::uint8_t B[7] = {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E};
+    static constexpr std::uint8_t D[7] = {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E};
+    static constexpr std::uint8_t E[7] = {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F};
+    static constexpr std::uint8_t F[7] = {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10};
+    static constexpr std::uint8_t I[7] = {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E};
+    static constexpr std::uint8_t J[7] = {0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0C};
+    static constexpr std::uint8_t L[7] = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F};
+    static constexpr std::uint8_t M[7] = {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11};
+    static constexpr std::uint8_t N[7] = {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11};
+    static constexpr std::uint8_t O[7] = {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E};
+    static constexpr std::uint8_t P[7] = {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10};
+    static constexpr std::uint8_t R[7] = {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11};
+    static constexpr std::uint8_t S[7] = {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E};
+    static constexpr std::uint8_t T[7] = {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04};
+    static constexpr std::uint8_t U[7] = {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E};
+    static constexpr std::uint8_t V[7] = {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04};
+    static constexpr std::uint8_t Y[7] = {0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04};
+    static constexpr std::uint8_t ONE[7] = {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E};
+    static constexpr std::uint8_t TWO[7] = {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F};
+    static constexpr std::uint8_t THREE[7] = {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E};
+    static constexpr std::uint8_t SPACE[7] = {0, 0, 0, 0, 0, 0, 0};
+    static constexpr std::uint8_t HYPHEN[7] = {0, 0, 0, 0x1F, 0, 0, 0};
+
+    switch (c)
+    {
+        case '1': return ONE;
+        case '2': return TWO;
+        case '3': return THREE;
+        case '-': return HYPHEN;
+        case 'A': return A;
+        case 'B': return B;
+        case 'D': return D;
+        case 'E': return E;
+        case 'F': return F;
+        case 'I': return I;
+        case 'J': return J;
+        case 'L': return L;
+        case 'M': return M;
+        case 'N': return N;
+        case 'O': return O;
+        case 'P': return P;
+        case 'R': return R;
+        case 'S': return S;
+        case 'T': return T;
+        case 'U': return U;
+        case 'V': return V;
+        case 'Y': return Y;
+        default: return SPACE;
+    }
+}
+}
 
 LevelSelectionMenu::LevelSelectionMenu(
     sf::RenderWindow* window,
-    Game* game
-)
+    Game* game,
+    std::optional<LevelEra> focusedEra)
     : State(window, game),
+      focusedEra(focusedEra),
       backgroundSprite(backgroundTexture)
 {
     if (!backgroundTexture.loadFromFile(GameConfig::LevelMap::BackgroundPath))
     {
         throw std::runtime_error(
-            std::string("No se pudo cargar ") + GameConfig::LevelMap::BackgroundPath
-        );
+            std::string("No se pudo cargar ") + GameConfig::LevelMap::BackgroundPath);
     }
 
     const sf::Vector2u textureSize = backgroundTexture.getSize();
@@ -62,17 +116,14 @@ LevelSelectionMenu::LevelSelectionMenu(
             std::to_string(
                 GameConfig::LevelMap::FrameWidth *
                 GameConfig::LevelMap::FrameCount) +
-            " pixeles"
-        );
+            " pixeles");
     }
 
     backgroundTexture.setSmooth(false);
     backgroundSprite.setTextureRect(
         sf::IntRect(
             {0, 0},
-            {GameConfig::LevelMap::FrameWidth, static_cast<int>(textureSize.y)}
-        )
-    );
+            {GameConfig::LevelMap::FrameWidth, static_cast<int>(textureSize.y)}));
     updateBackgroundScale();
     initializeTree();
     updateNodeColors();
@@ -89,243 +140,221 @@ void LevelSelectionMenu::updateBackgroundScale()
     });
 }
 
-// ---------------------------------
-// Crear y posicionar los círculos
-// ---------------------------------
-
 void LevelSelectionMenu::initializeTree()
 {
     const sf::Vector2u size = window->getSize();
-
     const float width = static_cast<float>(size.x);
     const float height = static_cast<float>(size.y);
-
-    // RAÍZ: jefe final.
-    root.setRadius(35.f);
-    root.setOrigin({35.f, 35.f});
-    root.setPosition({width * 0.5f, height * 0.16f});
-
-    const float positionsX[] = {
-        width * 0.20f,
-        width * 0.50f,
-        width * 0.80f
-    };
-
-    for (int i = 0; i < 3; i++)
-    {
-        eraPositions[i] = {
-            positionsX[i],
-            height * 0.48f
-        };
-
-        selectablePositions[i] = {
-            positionsX[i] - width * 0.055f,
-            height * 0.78f
-        };
-
-        lockedPositions[i] = {
-            positionsX[i] + width * 0.055f,
-            height * 0.78f
-        };
-
-        // Jefe de cada era.
-        eras[i].setRadius(29.f);
-        eras[i].setOrigin({29.f, 29.f});
-        eras[i].setPosition(eraPositions[i]);
-
-        // Nivel 1.
-        selectableLevels[i].setRadius(13.f);
-        selectableLevels[i].setOrigin({13.f, 13.f});
-        selectableLevels[i].setPosition(selectablePositions[i]);
-
-        // Nivel 2.
-        lockedLevels[i].setRadius(13.f);
-        lockedLevels[i].setOrigin({13.f, 13.f});
-        lockedLevels[i].setPosition(lockedPositions[i]);
-    }
-}
-
-// ---------------------------------
-// Actualizar colores según el árbol
-// ---------------------------------
-
-void LevelSelectionMenu::updateNodeColors()
-{
-    if (game == nullptr)
-        return;
-
-    const LevelEra erasList[] = {
+    const LevelEra eraValues[] = {
         LevelEra::Past,
         LevelEra::Present,
         LevelEra::Future
     };
+    const bool zoomed = focusedEra.has_value();
+    const float columnPositions[] = {
+        width * 0.18f,
+        width * 0.50f,
+        width * 0.82f
+    };
+    const float fullLevelY[] = {
+        height * 0.27f,
+        height * 0.44f,
+        height * 0.61f
+    };
+    const float zoomLevelY[] = {
+        height * 0.32f,
+        height * 0.52f,
+        height * 0.72f
+    };
+    const float nodeRadius = zoomed ? 62.f : 48.f;
 
-    // El jefe final se habilita cuando se completan
-    // los tres jefes de las eras.
-    if (game->getLevelTree().can_fight_final_boss())
-        root.setFillColor(AvailableNodeColor);
-    else
-        root.setFillColor(UnavailableNodeColor);
+    root.setRadius(nodeRadius);
+    root.setOrigin({nodeRadius, nodeRadius});
+    root.setPosition({width * 0.50f, height * (zoomed ? 1.15f : 0.85f)});
+    root.setScale({1.f, 1.f});
 
-    for (int i = 0; i < 3; i++)
+    const float labelWidth = std::min(zoomed ? 250.f : 190.f, width * (zoomed ? 0.34f : 0.24f));
+    const float labelHeight = std::min(zoomed ? 64.f : 54.f, height * (zoomed ? 0.09f : 0.08f));
+    for (std::size_t era = 0; era < eraLabels.size(); ++era)
     {
-        LevelEra era = erasList[i];
+        const bool currentEra = zoomed && *focusedEra == eraValues[era];
+        const float columnX = currentEra ? width * 0.50f : columnPositions[era];
+        eraPositions[era] = {
+            columnX,
+            height * (zoomed ? 0.11f : 0.09f)
+        };
+        eraLabels[era].setSize({labelWidth, labelHeight});
+        eraLabels[era].setOrigin({labelWidth * 0.5f, labelHeight * 0.5f});
+        eraLabels[era].setPosition(eraPositions[era]);
 
-        // Consultamos el siguiente nivel pendiente.
-        const auto* nextLevel =
-            game->getLevelTree().get_next_level(era);
+        for (std::size_t level = 0; level < levels[era].size(); ++level)
+        {
+            levelPositions[era][level] = {
+                columnX,
+                zoomed ? zoomLevelY[level] : fullLevelY[level]
+            };
+            levels[era][level].setRadius(nodeRadius);
+            levels[era][level].setOrigin({nodeRadius, nodeRadius});
+            levels[era][level].setPosition(levelPositions[era][level]);
+        }
+    }
+}
 
-        // Nivel 1 disponible.
-        bool level1Unlocked =
-            nextLevel != nullptr &&
-            nextLevel->get_key().number == 1;
+void LevelSelectionMenu::updateNodeColors()
+{
+    if (game == nullptr)
+    {
+        return;
+    }
 
-        // Nivel 2 disponible.
-        bool level2Unlocked =
-            nextLevel != nullptr &&
-            nextLevel->get_key().number == 2;
+    const LevelEra eraValues[] = {
+        LevelEra::Past,
+        LevelEra::Present,
+        LevelEra::Future
+    };
+    const LevelTree& tree = game->getLevelTree();
+    const auto* finalBoss =
+        tree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
+    const bool finalBossCompleted =
+        finalBoss != nullptr && finalBoss->get_key().completed;
+    root.setFillColor(
+        finalBossCompleted
+            ? CompletedNodeColor
+            : (tree.can_fight_final_boss() &&
+                       finalBoss != nullptr && finalBoss->get_key().has_state()
+                   ? AvailableNodeColor
+                   : UnavailableNodeColor));
 
-        // Jefe de era disponible.
-        bool bossUnlocked =
-            game->getLevelTree().can_fight_mini_boss(era);
+    for (std::size_t eraIndex = 0; eraIndex < levels.size(); ++eraIndex)
+    {
+        const LevelEra era = eraValues[eraIndex];
+        const auto* nextLevel = tree.get_next_level(era);
+        const bool eraCompleted = tree.is_era_completed(era);
+        const auto* miniBoss = tree.get_mini_boss(era);
+        const bool miniBossAvailable =
+            tree.can_fight_mini_boss(era) &&
+            miniBoss != nullptr && miniBoss->get_key().has_state();
 
-        selectableLevels[i].setFillColor(
-            level1Unlocked
-                ? AvailableNodeColor
-                : UnavailableNodeColor
-        );
+        eraLabels[eraIndex].setFillColor(
+            eraCompleted
+                ? CompletedNodeColor
+                : ((nextLevel != nullptr && nextLevel->get_key().has_state()) ||
+                           miniBossAvailable
+                       ? AvailableNodeColor
+                       : UnavailableNodeColor));
+        eraLabels[eraIndex].setOutlineColor(sf::Color(235, 235, 245));
+        eraLabels[eraIndex].setOutlineThickness(2.f);
 
-        lockedLevels[i].setFillColor(
-            level2Unlocked
-                ? AvailableNodeColor
-                : UnavailableNodeColor
-        );
+        for (std::size_t levelIndex = 0; levelIndex < levels[eraIndex].size(); ++levelIndex)
+        {
+            const int number = static_cast<int>(levelIndex) + 1;
+            const auto* node = levelIndex < 2
+                ? tree.get_node(LevelInfo::Type::Level, era, number)
+                : miniBoss;
+            const bool completed =
+                node != nullptr && node->get_key().completed;
+            const bool available = levelIndex < 2
+                ? nextLevel != nullptr &&
+                      nextLevel->get_key().number == number &&
+                      nextLevel->get_key().has_state()
+                : miniBossAvailable;
 
-        eras[i].setFillColor(
-            bossUnlocked
-                ? AvailableNodeColor
-                : UnavailableNodeColor
-        );
+            levels[eraIndex][levelIndex].setFillColor(
+                completed
+                    ? CompletedNodeColor
+                    : (available ? AvailableNodeColor : UnavailableNodeColor));
+            levels[eraIndex][levelIndex].setOutlineColor(sf::Color(245, 245, 250));
+            levels[eraIndex][levelIndex].setOutlineThickness(2.f);
+        }
     }
 }
 
 void LevelSelectionMenu::updateNodePulse()
 {
     const float pulseScale = 1.f + 0.1f * std::sin(pulseTimer * 2.f);
-    const sf::Vector2f scale(pulseScale, pulseScale);
+    root.setScale({pulseScale, pulseScale});
 
-    root.setScale(scale);
-    for (int i = 0; i < 3; ++i)
+    for (std::size_t era = 0; era < levels.size(); ++era)
     {
-        eras[i].setScale(scale);
-        selectableLevels[i].setScale(scale);
-        lockedLevels[i].setScale(scale);
+        for (std::size_t level = 0; level < levels[era].size(); ++level)
+        {
+            levels[era][level].setScale({pulseScale, pulseScale});
+        }
     }
 }
 
-// ---------------------------------
-// Dibujar conexiones
-// ---------------------------------
-
 void LevelSelectionMenu::drawConnection(
     sf::Vector2f start,
-    sf::Vector2f end
-)
+    sf::Vector2f end)
 {
     const float dx = end.x - start.x;
     const float dy = end.y - start.y;
-
     const float length = std::sqrt(dx * dx + dy * dy);
-    const float angle =
-        std::atan2(dy, dx) * 180.f / 3.14159265f;
+    const float angle = std::atan2(dy, dx) * 180.f / 3.14159265f;
 
     sf::RectangleShape line({length, 2.f});
-
     line.setOrigin({0.f, 1.f});
     line.setPosition(start);
     line.setRotation(sf::degrees(angle));
     line.setFillColor(sf::Color::White);
-
     window->draw(line);
 }
 
-// ---------------------------------
-// Detectar el nodo seleccionado
-// ---------------------------------
-
-int LevelSelectionMenu::getSelectedNode(
-    sf::Vector2f mousePosition
-) const
+int LevelSelectionMenu::getSelectedNode(sf::Vector2f mousePosition) const
 {
-    // Nodo 9: jefe final.
-    if (root.getGlobalBounds().contains(mousePosition))
-        return 9;
-
-    for (int i = 0; i < 3; i++)
+    if (!focusedEra.has_value() &&
+        root.getGlobalBounds().contains(mousePosition))
     {
-        // Nodos 6, 7 y 8: jefes de las eras.
-        if (eras[i].getGlobalBounds().contains(mousePosition))
-            return 6 + i;
+        return 0;
+    }
 
-        // Nodos 0, 1 y 2: primeros niveles.
-        if (selectableLevels[i].getGlobalBounds().contains(mousePosition))
-            return i;
-
-        // Nodos 3, 4 y 5: segundos niveles.
-        if (lockedLevels[i].getGlobalBounds().contains(mousePosition))
-            return 3 + i;
+    for (std::size_t era = 0; era < levels.size(); ++era)
+    {
+        for (std::size_t level = 0; level < levels[era].size(); ++level)
+        {
+            if (levels[era][level].getGlobalBounds().contains(mousePosition))
+            {
+                return 1 + static_cast<int>(era * levels[era].size() + level);
+            }
+        }
     }
 
     return -1;
 }
 
-// ---------------------------------
-// Actualizar efecto hover
-// ---------------------------------
-
 void LevelSelectionMenu::updateHover()
 {
-    const sf::Vector2i mouse =
-        sf::Mouse::getPosition(*window);
-
-    const sf::Vector2f mousePosition(
+    const sf::Vector2i mouse = sf::Mouse::getPosition(*window);
+    const int selected = getSelectedNode({
         static_cast<float>(mouse.x),
         static_cast<float>(mouse.y)
-    );
+    });
 
-    int selected = getSelectedNode(mousePosition);
+    const float baseRadius = focusedEra.has_value() ? 62.f : 48.f;
+    const float rootRadius = selected == 0 ? baseRadius + 6.f : baseRadius;
+    root.setRadius(rootRadius);
+    root.setOrigin({rootRadius, rootRadius});
+    root.setPosition({
+        static_cast<float>(window->getSize().x) * 0.50f,
+        static_cast<float>(window->getSize().y) *
+            (focusedEra.has_value() ? 1.15f : 0.85f)
+    });
 
-    for (int i = 0; i < 3; i++)
+    for (std::size_t era = 0; era < levels.size(); ++era)
     {
-        // Efecto para los primeros niveles.
-        if (selected == i)
+        for (std::size_t level = 0; level < levels[era].size(); ++level)
         {
-            selectableLevels[i].setRadius(19.f);
-            selectableLevels[i].setOrigin({19.f, 19.f});
-        }
-        else
-        {
-            selectableLevels[i].setRadius(13.f);
-            selectableLevels[i].setOrigin({13.f, 13.f});
-        }
-
-        // Efecto para los segundos niveles.
-        if (selected == 3 + i)
-        {
-            lockedLevels[i].setRadius(19.f);
-            lockedLevels[i].setOrigin({19.f, 19.f});
-        }
-        else
-        {
-            lockedLevels[i].setRadius(13.f);
-            lockedLevels[i].setOrigin({13.f, 13.f});
+            sf::CircleShape& node = levels[era][level];
+            const int nodeId =
+                1 + static_cast<int>(era * levels[era].size() + level);
+            const float radius =
+                selected == nodeId ? baseRadius + 6.f : baseRadius;
+            node.setRadius(radius);
+            node.setOrigin({radius, radius});
+            node.setPosition(levelPositions[era][level]);
         }
     }
 }
-
-// ---------------------------------
-// Actualizar
-// ---------------------------------
 
 void LevelSelectionMenu::update(float deltaTime)
 {
@@ -343,9 +372,7 @@ void LevelSelectionMenu::update(float deltaTime)
                 {
                     GameConfig::LevelMap::FrameWidth,
                     static_cast<int>(textureSize.y)
-                }
-            )
-        );
+                }));
     }
 
     updateNodeColors();
@@ -353,10 +380,6 @@ void LevelSelectionMenu::update(float deltaTime)
     pulseTimer += deltaTime;
     updateNodePulse();
 }
-
-// ---------------------------------
-// Eventos del mouse
-// ---------------------------------
 
 void LevelSelectionMenu::handleEvent(sf::Event& event)
 {
@@ -379,107 +402,190 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
         }
     }
 
-    if (const auto* mouseEvent =
-        event.getIf<sf::Event::MouseButtonPressed>())
+    const auto* mouseEvent = event.getIf<sf::Event::MouseButtonPressed>();
+    if (mouseEvent == nullptr ||
+        mouseEvent->button != sf::Mouse::Button::Left ||
+        game == nullptr)
     {
-        if (mouseEvent->button == sf::Mouse::Button::Left)
+        return;
+    }
+
+    const sf::Vector2f mousePosition(
+        static_cast<float>(mouseEvent->position.x),
+        static_cast<float>(mouseEvent->position.y));
+    const int selected = getSelectedNode(mousePosition);
+    if (selected == 0 && !focusedEra.has_value())
+    {
+        const auto* finalBoss = game->getLevelTree().get_node(
+            LevelInfo::Type::FinalBoss,
+            LevelEra::None);
+        if (game->canFightFinalBoss() &&
+            finalBoss != nullptr && finalBoss->get_key().has_state())
         {
-            sf::Vector2f mousePosition(
-                static_cast<float>(mouseEvent->position.x),
-                static_cast<float>(mouseEvent->position.y)
-            );
+            game->popState();
+            game->startFinalBoss();
+        }
+        return;
+    }
+    if (selected < 1)
+    {
+        return;
+    }
 
-            int selected = getSelectedNode(mousePosition);
+    const int eraIndex = focusedEra.has_value()
+        ? (focusedEra == LevelEra::Past ? 0
+           : focusedEra == LevelEra::Present ? 1
+           : 2)
+        : (selected - 1) / 3;
+    const int stageIndex = (selected - 1) % 3;
+    const LevelEra eraValues[] = {
+        LevelEra::Past,
+        LevelEra::Present,
+        LevelEra::Future
+    };
+    const LevelEra era = eraValues[eraIndex];
+    if (stageIndex < 2)
+    {
+        const int levelNumber = stageIndex + 1;
+        const auto* nextLevel = game->getLevelTree().get_next_level(era);
+        if (nextLevel == nullptr ||
+            nextLevel->get_key().number != levelNumber ||
+            !nextLevel->get_key().has_state())
+        {
+            return;
+        }
 
-            if (game == nullptr)
-                return;
+        game->popState();
+        game->startLevel(era, levelNumber);
+        return;
+    }
 
-            const LevelEra erasList[] = {
-                LevelEra::Past,
-                LevelEra::Present,
-                LevelEra::Future
-            };
+    const auto* miniBoss = game->getLevelTree().get_mini_boss(era);
+    if (game->getLevelTree().can_fight_mini_boss(era) &&
+        miniBoss != nullptr && miniBoss->get_key().has_state())
+    {
+        game->popState();
+        game->startMiniBoss(era);
+    }
+}
 
-            // Nodos 0, 1 y 2: nivel 1.
-            if (selected >= 0 && selected <= 2)
+void LevelSelectionMenu::drawPixelText(
+    const std::string& text,
+    const sf::Vector2f& center,
+    float pixelSize,
+    const sf::Color& color)
+{
+    if (text.empty())
+    {
+        return;
+    }
+
+    const float charAdvance = 6.f * pixelSize;
+    const float totalWidth =
+        static_cast<float>(text.size()) * charAdvance - pixelSize;
+    const float startX = center.x - totalWidth * 0.5f;
+    const float startY = center.y - 3.5f * pixelSize;
+    sf::RectangleShape pixel({pixelSize, pixelSize});
+    pixel.setFillColor(color);
+
+    for (std::size_t index = 0; index < text.size(); ++index)
+    {
+        const std::uint8_t* glyph = getTreeGlyph(text[index]);
+        for (int row = 0; row < 7; ++row)
+        {
+            for (int column = 0; column < 5; ++column)
             {
-                game->startLevel(
-                    erasList[selected],
-                    1
-                );
-            }
+                if ((glyph[row] & (1 << (4 - column))) == 0)
+                {
+                    continue;
+                }
 
-            // Nodos 3, 4 y 5: nivel 2.
-            else if (selected >= 3 && selected <= 5)
-            {
-                game->startLevel(
-                    erasList[selected - 3],
-                    2
-                );
-            }
-
-            // Nodos 6, 7 y 8: jefes de era.
-            else if (selected >= 6 && selected <= 8)
-            {
-                game->startMiniBoss(
-                    erasList[selected - 6]
-                );
-            }
-
-            // Nodo 9: jefe final.
-            else if (selected == 9)
-            {
-                game->startFinalBoss();
+                pixel.setPosition({
+                    startX + static_cast<float>(index) * charAdvance +
+                        static_cast<float>(column) * pixelSize,
+                    startY + static_cast<float>(row) * pixelSize
+                });
+                window->draw(pixel);
             }
         }
     }
 }
 
-// ---------------------------------
-// Dibujar árbol
-// ---------------------------------
-
 void LevelSelectionMenu::draw()
 {
     window->draw(backgroundSprite);
 
-    // Conexiones de la raíz con los jefes.
-    for (int i = 0; i < 3; i++)
+    const std::size_t focusedIndex = focusedEra.has_value()
+        ? (*focusedEra == LevelEra::Past ? 0
+           : *focusedEra == LevelEra::Present ? 1
+           : 2)
+        : levels.size();
+    const sf::Vector2f rootPosition = root.getPosition();
+    for (std::size_t era = 0; era < eraPositions.size(); ++era)
     {
-        drawConnection(
-            root.getPosition(),
-            eraPositions[i]
-        );
-    }
-
-    // Conexiones de cada jefe con sus niveles.
-    for (int i = 0; i < 3; i++)
-    {
-        drawConnection(
-            eraPositions[i],
-            selectablePositions[i]
-        );
+        if (focusedEra.has_value() && era != focusedIndex)
+        {
+            continue;
+        }
 
         drawConnection(
-            eraPositions[i],
-            lockedPositions[i]
-        );
+            {eraPositions[era].x, eraPositions[era].y + eraLabels[era].getSize().y * 0.5f},
+            levelPositions[era][0]);
+        drawConnection(levelPositions[era][0], levelPositions[era][1]);
+        drawConnection(levelPositions[era][1], levelPositions[era][2]);
+        if (!focusedEra.has_value())
+        {
+            drawConnection(levelPositions[era][2], rootPosition);
+        }
     }
 
-    drawNodeGlow(*window, root);
-    for (int i = 0; i < 3; i++)
+    if (!focusedEra.has_value())
     {
-        drawNodeGlow(*window, eras[i]);
-        drawNodeGlow(*window, selectableLevels[i]);
-        drawNodeGlow(*window, lockedLevels[i]);
+        drawNodeGlow(*window, root);
+    }
+    for (std::size_t era = 0; era < levels.size(); ++era)
+    {
+        if (focusedEra.has_value() && era != focusedIndex)
+        {
+            continue;
+        }
+        for (const sf::CircleShape& node : levels[era])
+        {
+            drawNodeGlow(*window, node);
+        }
     }
 
-    window->draw(root);
-
-    for (int i = 0; i < 3; i++)
+    if (!focusedEra.has_value())
     {
-        window->draw(eras[i]);
-        window->draw(selectableLevels[i]);
-        window->draw(lockedLevels[i]);
+        window->draw(root);
+        drawPixelText("JEFE", root.getPosition(), 3.f, sf::Color(25, 28, 38));
+    }
+
+    const std::string eraNames[] = {"PASADO", "PRESENTE", "FUTURO"};
+    for (std::size_t era = 0; era < levels.size(); ++era)
+    {
+        if (focusedEra.has_value() && era != focusedIndex)
+        {
+            continue;
+        }
+
+        window->draw(eraLabels[era]);
+        drawPixelText(
+            eraNames[era],
+            eraPositions[era],
+            era == 1 ? 2.2f : 2.7f,
+            sf::Color(25, 28, 38));
+
+        for (std::size_t level = 0; level < levels[era].size(); ++level)
+        {
+            window->draw(levels[era][level]);
+            drawPixelText(
+                level < 2
+                    ? "NIVEL " + std::to_string(level + 1)
+                    : "MINI-JEFE",
+                levelPositions[era][level],
+                level < 2 ? 1.8f : 1.55f,
+                sf::Color(25, 28, 38));
+        }
     }
 }

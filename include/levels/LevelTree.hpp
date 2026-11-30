@@ -20,6 +20,8 @@ struct LevelInfo
 {
     enum class Type
     {
+        Lobby,
+        Era,
         FinalBoss,
         MiniBoss,
         Level
@@ -99,8 +101,10 @@ public:
 
 private:
     Designar::MTreeNode<LevelInfo>* root = nullptr;
+    Designar::MTreeNode<LevelInfo>* finalBoss = nullptr;
     int levelsPerEra;
 
+    Designar::MTreeNode<LevelInfo>* find_era(LevelEra era) const;
     Designar::MTreeNode<LevelInfo>* find_mini_boss(LevelEra era) const;
     Designar::MTreeNode<LevelInfo>* find_next_level(LevelEra era) const;
     Designar::MTreeNode<LevelInfo>* find_node(
