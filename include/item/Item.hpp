@@ -9,6 +9,7 @@ enum class ItemType
     HealthPotion,
     StaminaPotion,
     Weapon,
+    MeleeWeapon,
     Mask,
     GrayPotion,
     OrangePotion,

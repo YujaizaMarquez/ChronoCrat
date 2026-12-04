@@ -2,9 +2,11 @@
 #include "Player.hpp"
 #include "item/Weapon.hpp"
 #include "States/LevelSelectionMenu.hpp"
-#include "levels/Level1.hpp"
+#include "levels/level_past/Level1.hpp"
+#include "levels/level_past/PastLevel2.hpp"
 #include "levels/Level_present/level2.hpp"
-#include "levels/FutureLevel1.hpp"
+#include "levels/Level_Future/FutureLevel1.hpp"
+#include "levels/Level_Future/FutureLevel2.hpp"
 #include "States/UpgradeShopState.hpp"
 #include "State.hpp"
 #include "States/Menu.hpp"
@@ -52,6 +54,15 @@ void Game::initializeLevelTreeStates()
 
     levelTree.bind_state(
         LevelInfo::Type::Level,
+        LevelEra::Past,
+        2,
+        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+        {
+            return std::make_shared<PastLevel2>(win, g);
+        });
+
+    levelTree.bind_state(
+        LevelInfo::Type::Level,
         LevelEra::Present,
         1,
         [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
@@ -68,8 +79,14 @@ void Game::initializeLevelTreeStates()
             return std::make_shared<FutureLevel1>(win, g);
         });
 
-    // Cuando se integren FutureLevel2, PastLevel2, PresentLevel2 y los jefes,
-    // solo se registran aqui con una llamada a levelTree.bind_state(...).
+    levelTree.bind_state(
+        LevelInfo::Type::Level,
+        LevelEra::Future,
+        2,
+        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+        {
+            return std::make_shared<FutureLevel2>(win, g);
+        });
 }
 
 void Game::pushState(std::shared_ptr<State> state)
@@ -92,6 +109,7 @@ void Game::returnToMainMenu()
         states.clear();
         levelTree.release_all_states();
         hasActiveEra = false;
+        unlockAllLevels = false;
         pushState(std::make_unique<Menu>(window.get(), this));
     };
 }
@@ -135,6 +153,11 @@ void Game::startNextLevel()
             lastPlayedLevelNumber);
         hasActiveEra = false;
 
+        if (unlockAllLevels)
+        {
+            return;
+        }
+
         const auto* nextLevel = levelTree.get_next_level(lastPlayedEra);
         if (nextLevel != nullptr)
         {
@@ -162,13 +185,26 @@ bool Game::startNewGame()
     return true;
 }
 
+void Game::enableUnlockAllLevels()
+{
+    unlockAllLevels = true;
+}
+
+bool Game::areAllLevelsUnlocked() const
+{
+    return unlockAllLevels;
+}
+
 bool Game::startLevel(LevelEra era, int number)
 {
-    const auto* nextLevel = levelTree.get_next_level(era);
-    if (nextLevel == nullptr ||
-        nextLevel->get_key().number != number)
+    if (!unlockAllLevels)
     {
-        return false;
+        const auto* nextLevel = levelTree.get_next_level(era);
+        if (nextLevel == nullptr ||
+            nextLevel->get_key().number != number)
+        {
+            return false;
+        }
     }
 
     if (!selectEra(era))
@@ -273,13 +309,19 @@ const Designar::MTreeNode<LevelInfo>* Game::getCurrentLevel() const
 bool Game::completeCurrentLevel()
 {
     if (!hasActiveEra)
+    {
         return false;
+    }
 
-    if (!levelTree.complete_next_level(activeEra))
-        return false;
+    if (!unlockAllLevels)
+    {
+        if (!levelTree.complete_next_level(activeEra))
+        {
+            return false;
+        }
+    }
 
     hasActiveEra = false;
-
     return true;
 }
 

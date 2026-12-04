@@ -17,6 +17,7 @@ class Game
         Designar::DynStack<std::shared_ptr<State>> states;
         LevelTree levelTree;
         bool hasActiveEra = false;
+        bool unlockAllLevels = false;
         LevelEra activeEra = LevelEra::Past;
         LevelInfo::Type lastPlayedType = LevelInfo::Type::Level;
         LevelEra lastPlayedEra = LevelEra::Past;
@@ -60,6 +61,8 @@ class Game
     void retryCurrentLevel();
     void startNextLevel();
     bool startNewGame();
+    void enableUnlockAllLevels();
+    bool areAllLevelsUnlocked() const;
     bool startLevel(LevelEra era, int number);
     bool startMiniBoss(LevelEra era);
     bool startFinalBoss();

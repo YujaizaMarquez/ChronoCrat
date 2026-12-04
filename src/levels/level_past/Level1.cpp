@@ -1,4 +1,4 @@
-#include "levels/Level1.hpp"
+#include "levels/level_past/Level1.hpp"
 #include "GameConfig.hpp"
 #include "Soldier.hpp"
 #include "item/Weapon.hpp"

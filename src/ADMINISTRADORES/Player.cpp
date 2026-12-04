@@ -1,4 +1,5 @@
 #include "Player.hpp"
+#include "item/BoneItem.hpp"
 #include "item/Weapon.hpp"
 #include "item/Medkit.hpp"
 #include <algorithm>
@@ -531,9 +532,17 @@ bool Player::attackTarget(Entity& target)
 
     sf::Vector2f diff = target.getPosition() - getPosition();
     float dist = std::sqrt(diff.x * diff.x + diff.y * diff.y);
+    int damage = attackDamage;
+    float range = attackRange;
+    if (const auto* bone = dynamic_cast<const BoneItem*>(
+            inventory.get(selectedInventorySlot)))
+    {
+        damage = bone->getMeleeDamage();
+        range = bone->getMeleeRange();
+    }
 
-    if (dist <= attackRange) {
-        target.setHp(target.getHp() - attackDamage);
+    if (dist <= range) {
+        target.setHp(target.getHp() - damage);
         return true;
     }
     return false;

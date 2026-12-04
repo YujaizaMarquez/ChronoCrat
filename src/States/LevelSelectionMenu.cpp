@@ -207,6 +207,7 @@ void LevelSelectionMenu::updateNodeColors()
         return;
     }
 
+    const bool allUnlocked = game->areAllLevelsUnlocked();
     const LevelEra eraValues[] = {
         LevelEra::Past,
         LevelEra::Present,
@@ -254,16 +255,20 @@ void LevelSelectionMenu::updateNodeColors()
             const bool completed =
                 node != nullptr && node->get_key().completed;
             const bool available = levelIndex < 2
-                ? nextLevel != nullptr &&
-                      nextLevel->get_key().number == number &&
-                      nextLevel->get_key().has_state()
+                ? (allUnlocked && node != nullptr && node->get_key().has_state()) ||
+                      (nextLevel != nullptr &&
+                       nextLevel->get_key().number == number &&
+                       nextLevel->get_key().has_state())
                 : miniBossAvailable;
 
             levels[eraIndex][levelIndex].setFillColor(
                 completed
                     ? CompletedNodeColor
                     : (available ? AvailableNodeColor : UnavailableNodeColor));
-            levels[eraIndex][levelIndex].setOutlineColor(sf::Color(245, 245, 250));
+            levels[eraIndex][levelIndex].setOutlineColor(
+                allUnlocked && levelIndex < 2
+                    ? sf::Color(255, 215, 60)
+                    : sf::Color(245, 245, 250));
             levels[eraIndex][levelIndex].setOutlineThickness(2.f);
         }
     }
@@ -383,6 +388,17 @@ void LevelSelectionMenu::update(float deltaTime)
 
 void LevelSelectionMenu::handleEvent(sf::Event& event)
 {
+    if (event.getIf<sf::Event::KeyPressed>() != nullptr &&
+        game != nullptr &&
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y) &&
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::G) &&
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::K))
+    {
+        game->enableUnlockAllLevels();
+        updateNodeColors();
+        return;
+    }
+
     if (event.is<sf::Event::Resized>())
     {
         updateBackgroundScale();
@@ -447,10 +463,21 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
     if (stageIndex < 2)
     {
         const int levelNumber = stageIndex + 1;
-        const auto* nextLevel = game->getLevelTree().get_next_level(era);
-        if (nextLevel == nullptr ||
-            nextLevel->get_key().number != levelNumber ||
-            !nextLevel->get_key().has_state())
+        const LevelTree& tree = game->getLevelTree();
+        const auto* selectedLevel = tree.get_node(
+            LevelInfo::Type::Level,
+            era,
+            levelNumber);
+        const auto* nextLevel = tree.get_next_level(era);
+        const bool unlockedByCheat =
+            game->areAllLevelsUnlocked() &&
+            selectedLevel != nullptr &&
+            selectedLevel->get_key().has_state();
+        const bool normallyAvailable =
+            nextLevel != nullptr &&
+            nextLevel->get_key().number == levelNumber &&
+            nextLevel->get_key().has_state();
+        if (!unlockedByCheat && !normallyAvailable)
         {
             return;
         }
@@ -587,5 +614,15 @@ void LevelSelectionMenu::draw()
                 level < 2 ? 1.8f : 1.55f,
                 sf::Color(25, 28, 38));
         }
+    }
+
+    if (game != nullptr && game->areAllLevelsUnlocked())
+    {
+        sf::CircleShape cheatIndicator(10.f);
+        cheatIndicator.setPosition({18.f, 18.f});
+        cheatIndicator.setFillColor(sf::Color(255, 215, 60));
+        cheatIndicator.setOutlineThickness(2.f);
+        cheatIndicator.setOutlineColor(sf::Color::Black);
+        window->draw(cheatIndicator);
     }
 }
