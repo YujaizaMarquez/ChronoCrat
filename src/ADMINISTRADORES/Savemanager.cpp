@@ -1,105 +1,239 @@
 #include "Savemanager.hpp"
-#include <fstream>
+#include <ctime>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 
-bool SaveManager::saveGame(const SaveData& data, const std::string& filepath) {
-    try {
-        std::filesystem::path path(filepath);
-        if (path.has_parent_path()) {
+namespace
+{
+std::string buildTimestamp()
+{
+    const std::time_t now = std::time(nullptr);
+    std::tm localTime{};
+#ifdef _WIN32
+    localtime_s(&localTime, &now);
+#else
+    localtime_r(&now, &localTime);
+#endif
+    char buffer[32];
+    if (std::strftime(buffer, sizeof(buffer), "%d/%m/%Y %H:%M", &localTime) > 0)
+    {
+        return std::string(buffer);
+    }
+    return "GUARDADO";
+}
+}
+
+std::string SaveManager::getSlotFilepath(int slot)
+{
+    return "saves/slot" + std::to_string(slot) + ".json";
+}
+
+bool SaveManager::saveSlot(int slot, const SaveData& data)
+{
+    if (slot < 1 || slot > SlotCount)
+    {
+        return false;
+    }
+    return saveGame(data, getSlotFilepath(slot));
+}
+
+bool SaveManager::loadSlot(int slot, SaveData& outData)
+{
+    if (slot < 1 || slot > SlotCount)
+    {
+        return false;
+    }
+    return loadGame(outData, getSlotFilepath(slot));
+}
+
+bool SaveManager::hasSlot(int slot)
+{
+    if (slot < 1 || slot > SlotCount)
+    {
+        return false;
+    }
+    return hasSaveFile(getSlotFilepath(slot));
+}
+
+bool SaveManager::saveGame(const SaveData& data, const std::string& filepath)
+{
+    try
+    {
+        const std::filesystem::path path(filepath);
+        if (path.has_parent_path())
+        {
             std::filesystem::create_directories(path.parent_path());
         }
 
         nlohmann::json j;
+        j["savedAt"] = data.savedAt.empty() ? buildTimestamp() : data.savedAt;
         j["currentEra"] = data.currentEra;
         j["levelId"] = data.levelId;
-        j["characterId"] = data.characterId;
-        j["stats"] = {
-            {"currentHp", data.currentHp},
-            {"maxHp", data.maxHp},
-            {"playerLevel", data.playerLevel},
-            {"exp", data.exp}
-        };
-        j["position"] = {
-            {"x", data.position.x},
-            {"y", data.position.y}
-        };
+        j["accumulatedCoins"] = data.accumulatedCoins;
+        j["weaponInventoryOrder"] = data.weaponInventoryOrder;
 
-        nlohmann::json bossesJson = nlohmann::json::array();
-        for (size_t i = 0; i < data.defeatedBosses.size(); ++i) {
-            bossesJson.push_back(data.defeatedBosses[i]);
+        nlohmann::json ownedWeaponsJson = nlohmann::json::array();
+        for (std::size_t i = 0; i < data.ownedWeaponIds.size(); ++i)
+        {
+            ownedWeaponsJson.push_back(data.ownedWeaponIds[i]);
         }
-        j["defeatedBosses"] = bossesJson;
+        j["ownedWeaponIds"] = ownedWeaponsJson;
 
-        nlohmann::json invJson = nlohmann::json::array();
-        for (size_t i = 0; i < data.inventory.size(); ++i) {
-            invJson.push_back(data.inventory[i]);
+        nlohmann::json completedJson = nlohmann::json::array();
+        for (std::size_t i = 0; i < data.completedNodes.size(); ++i)
+        {
+            completedJson.push_back(data.completedNodes[i]);
         }
-        j["inventory"] = invJson;
+        j["completedNodes"] = completedJson;
+
+        nlohmann::json shopJson = nlohmann::json::object();
+        for (const auto& categoryPair : data.shopUpgradeLevels)
+        {
+            nlohmann::json categoryObj = nlohmann::json::object();
+            for (const auto& upgradePair : categoryPair.second)
+            {
+                categoryObj[upgradePair.first] = upgradePair.second;
+            }
+            shopJson[categoryPair.first] = categoryObj;
+        }
+        j["shopUpgradeLevels"] = shopJson;
+
+        nlohmann::json weaponJson = nlohmann::json::object();
+        for (const auto& weaponPair : data.weaponUpgradeLevels)
+        {
+            nlohmann::json weaponObj = nlohmann::json::object();
+            for (const auto& upgradePair : weaponPair.second)
+            {
+                weaponObj[upgradePair.first] = upgradePair.second;
+            }
+            weaponJson[weaponPair.first] = weaponObj;
+        }
+        j["weaponUpgradeLevels"] = weaponJson;
 
         std::ofstream file(filepath);
-        if (!file.is_open()) return false;
+        if (!file.is_open())
+        {
+            return false;
+        }
 
         file << j.dump(4);
-        std::cout << "[SaveManager] Partida guardada con DeSiGNAR en " << filepath << "\n";
         return true;
-    } catch (const std::exception& e) {
+    }
+    catch (const std::exception& e)
+    {
         std::cerr << "[SaveManager] Error al guardar: " << e.what() << "\n";
         return false;
     }
 }
 
-bool SaveManager::loadGame(SaveData& outData, const std::string& filepath) {
-    try {
+bool SaveManager::loadGame(SaveData& outData, const std::string& filepath)
+{
+    try
+    {
         std::ifstream file(filepath);
-        if (!file.is_open()) {
-            std::cerr << "[SaveManager] No existe partida guardada en " << filepath << "\n";
+        if (!file.is_open())
+        {
             return false;
         }
 
         nlohmann::json j;
         file >> j;
 
-        outData.currentEra = j.value("currentEra", "Edad_Media");
+        outData = SaveData{};
+        outData.savedAt = j.value("savedAt", std::string("GUARDADO"));
+        outData.currentEra = j.value("currentEra", std::string("PASADO"));
         outData.levelId = j.value("levelId", 1);
-        outData.characterId = j.value("characterId", "heroe");
-
-        if (j.contains("stats")) {
-            outData.currentHp = j["stats"].value("currentHp", 250);
-            outData.maxHp = j["stats"].value("maxHp", 250);
-            outData.playerLevel = j["stats"].value("playerLevel", 1);
-            outData.exp = j["stats"].value("exp", 0);
-        }
-
-        if (j.contains("position")) {
-            outData.position.x = j["position"].value("x", 200.f);
-            outData.position.y = j["position"].value("y", 500.f);
-        }
-
-        outData.defeatedBosses.clear();
-        if (j.contains("defeatedBosses") && j["defeatedBosses"].is_array()) {
-            for (const auto& item : j["defeatedBosses"]) {
-                outData.defeatedBosses.append(item.get<std::string>());
+        outData.accumulatedCoins = j.value("accumulatedCoins", std::uint64_t{0});
+        outData.weaponInventoryOrder =
+            j.value("weaponInventoryOrder", 0);
+        outData.hasOwnedWeaponData =
+            j.contains("ownedWeaponIds") &&
+            j["ownedWeaponIds"].is_array();
+        outData.ownedWeaponIds.clear();
+        if (outData.hasOwnedWeaponData)
+        {
+            for (const auto& weaponId : j["ownedWeaponIds"])
+            {
+                if (weaponId.is_string())
+                {
+                    outData.ownedWeaponIds.append(
+                        weaponId.get<std::string>());
+                }
             }
         }
 
-        outData.inventory.clear();
-        if (j.contains("inventory") && j["inventory"].is_array()) {
-            for (const auto& item : j["inventory"]) {
-                outData.inventory.append(item.get<std::string>());
+        outData.completedNodes.clear();
+        if (j.contains("completedNodes") && j["completedNodes"].is_array())
+        {
+            for (const auto& item : j["completedNodes"])
+            {
+                if (item.is_string())
+                {
+                    outData.completedNodes.append(item.get<std::string>());
+                }
             }
         }
 
-        std::cout << "[SaveManager] Partida cargada con DeSiGNAR: Era " << outData.currentEra
-                  << " | HP: " << outData.currentHp << "/" << outData.maxHp
-                  << " | Items en inventario: " << outData.inventory.size() << "\n";
+        outData.shopUpgradeLevels.clear();
+        if (j.contains("shopUpgradeLevels") && j["shopUpgradeLevels"].is_object())
+        {
+            for (auto catIt = j["shopUpgradeLevels"].begin();
+                 catIt != j["shopUpgradeLevels"].end();
+                 ++catIt)
+            {
+                if (!catIt.value().is_object())
+                {
+                    continue;
+                }
+                for (auto upgIt = catIt.value().begin();
+                     upgIt != catIt.value().end();
+                     ++upgIt)
+                {
+                    if (upgIt.value().is_number_integer())
+                    {
+                        outData.shopUpgradeLevels[catIt.key()][upgIt.key()] =
+                            upgIt.value().get<int>();
+                    }
+                }
+            }
+        }
+
+        outData.weaponUpgradeLevels.clear();
+        if (j.contains("weaponUpgradeLevels") &&
+            j["weaponUpgradeLevels"].is_object())
+        {
+            for (auto wepIt = j["weaponUpgradeLevels"].begin();
+                 wepIt != j["weaponUpgradeLevels"].end();
+                 ++wepIt)
+            {
+                if (!wepIt.value().is_object())
+                {
+                    continue;
+                }
+                for (auto upgIt = wepIt.value().begin();
+                     upgIt != wepIt.value().end();
+                     ++upgIt)
+                {
+                    if (upgIt.value().is_number_integer())
+                    {
+                        outData.weaponUpgradeLevels[wepIt.key()][upgIt.key()] =
+                            upgIt.value().get<int>();
+                    }
+                }
+            }
+        }
+
         return true;
-    } catch (const std::exception& e) {
+    }
+    catch (const std::exception& e)
+    {
         std::cerr << "[SaveManager] Error al cargar JSON: " << e.what() << "\n";
         return false;
     }
 }
 
-bool SaveManager::hasSaveFile(const std::string& filepath) {
+bool SaveManager::hasSaveFile(const std::string& filepath)
+{
     return std::filesystem::exists(filepath);
 }

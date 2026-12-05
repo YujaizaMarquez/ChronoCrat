@@ -476,18 +476,14 @@ void FutureLevel1::updatePlayerWeapon(float deltaTime)
         GameConfig::Bullet::Radius,
         weapon->getRangeMultiplier()));
 
-    if (weapon->getAmmo() == 0)
+    Inventory& inventory = player.getInventory();
+    const bool weaponDepleted = weapon->getAmmo() == 0;
+    inventory.refreshPriorities();
+    if (weaponDepleted)
     {
-        Inventory& inventory = player.getInventory();
-        for (std::size_t index = 0; index < inventory.capacity(); ++index)
-        {
-            if (inventory.get(index) == weapon)
-            {
-                std::unique_ptr<Item> depletedWeapon = inventory.removeAt(index);
-                break;
-            }
-        }
+        inventory.removeItem(weapon);
     }
+    player.selectInventorySlot(0);
 }
 
 void FutureLevel1::updatePlayerBullets(float deltaTime)

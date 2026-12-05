@@ -5,6 +5,7 @@
 #include "item/BoneItem.hpp"
 #include "item/Medkit.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 #include <utility>
@@ -79,6 +80,30 @@ LevelEncounter createCavemanArena(
     return encounter;
 }
 
+LevelEncounter createShelterEncounter(
+    float triggerMapX,
+    const std::array<GameConfig::MapPoint, 2>& spawnPositions,
+    float scale)
+{
+    LevelEncounter encounter{
+        LevelEncounter::Type::LooseEnemies,
+        LevelEncounter::Trigger::AtPosition,
+        triggerMapX * scale,
+        Designar::DynArray<LevelEnemySpawn>()
+    };
+
+    for (std::size_t index = 0; index < spawnPositions.size(); ++index)
+    {
+        const GameConfig::MapPoint& position = spawnPositions[index];
+        encounter.enemies.append({
+            index == 0 ? "caveman_melee" : "caveman_spear",
+            {position.x * scale, position.y * scale}
+        });
+    }
+
+    return encounter;
+}
+
 Designar::DynArray<LevelEncounter> createPastLevel2Encounters(
     const sf::RenderWindow* window)
 {
@@ -90,6 +115,18 @@ Designar::DynArray<LevelEncounter> createPastLevel2Encounters(
         createCavemanArena(GameConfig::PastLevel2::SecondArena, scale));
     encounters.append(
         createCavemanArena(GameConfig::PastLevel2::ThirdArena, scale));
+    encounters.append(createShelterEncounter(
+        GameConfig::PastLevel2::WestCaveSpawnTriggerMapX,
+        GameConfig::PastLevel2::WestCaveEnemyPositions,
+        scale));
+    encounters.append(createShelterEncounter(
+        GameConfig::PastLevel2::TentCampSpawnTriggerMapX,
+        GameConfig::PastLevel2::TentCampEnemyPositions,
+        scale));
+    encounters.append(createShelterEncounter(
+        GameConfig::PastLevel2::EastCaveSpawnTriggerMapX,
+        GameConfig::PastLevel2::EastCaveEnemyPositions,
+        scale));
     return encounters;
 }
 }
@@ -177,6 +214,28 @@ void PastLevel2::updateLevel(
     player.update(deltaTime, !playerDefeated);
     resolveMovement(player, previousPosition, activeArenaBounds);
 
+    const float dt = std::max(0.f, deltaTime);
+    campfireAnimationTimer += dt;
+    campfireDamageTimer = std::max(0.f, campfireDamageTimer - dt);
+    mistTimer += dt;
+    const float scale = getWorldScale(window);
+    const sf::Vector2f campfirePosition(
+        GameConfig::PastLevel2::CampfireMapX * scale,
+        GameConfig::PastLevel2::CampfireMapY * scale);
+    const sf::Vector2f fireDistance =
+        player.getPosition() - campfirePosition;
+    const float fireRadius =
+        GameConfig::PastLevel2::CampfireDamageRadius * scale;
+    if (!playerDefeated &&
+        fireDistance.x * fireDistance.x + fireDistance.y * fireDistance.y <=
+            fireRadius * fireRadius &&
+        campfireDamageTimer <= 0.f)
+    {
+        player.takeHazardDamage(GameConfig::PastLevel2::CampfireDamage);
+        campfireDamageTimer =
+            GameConfig::PastLevel2::CampfireDamageInterval;
+    }
+
     if (player.isDead() && !playerDefeated)
     {
         playerDefeated = true;
@@ -242,6 +301,25 @@ void PastLevel2::updateLevel(
         }
     }
 
+    for (std::size_t index = 0; index < looseEnemies.size();)
+    {
+        Enemy& enemy = *looseEnemies[index];
+        const sf::Vector2f previousEnemyPosition = enemy.getPosition();
+        player.attackTarget(enemy);
+        enemy.updateAI(deltaTime, player);
+        resolveMovement(enemy, previousEnemyPosition, std::nullopt);
+
+        if (enemy.isDead())
+        {
+            spawnEnemyDrop(enemy.getPosition());
+            looseEnemies.remove_pos_closing_breach(index);
+        }
+        else
+        {
+            ++index;
+        }
+    }
+
     if (activeEncounterIndex >= 0 && enemies.is_empty())
     {
         completeEncounter(activeEncounterIndex);
@@ -256,6 +334,9 @@ void PastLevel2::updateLevel(
 
 void PastLevel2::drawWorld()
 {
+    drawCampfire();
+    drawWalkableMist();
+
     for (std::size_t index = 0; index < worldItems.size(); ++index)
     {
         worldItems[index]->draw(*window);
@@ -278,6 +359,97 @@ void PastLevel2::drawWorld()
     for (std::size_t index = 0; index < enemies.size(); ++index)
     {
         enemies[index]->draw(*window);
+    }
+    for (std::size_t index = 0; index < looseEnemies.size(); ++index)
+    {
+        looseEnemies[index]->draw(*window);
+    }
+}
+
+void PastLevel2::drawCampfire()
+{
+    const float scale = getWorldScale(window);
+    const sf::Vector2f position(
+        GameConfig::PastLevel2::CampfireMapX * scale,
+        (GameConfig::PastLevel2::CampfireMapY +
+         GameConfig::PastLevel2::CampfireVisualOffsetMapY) * scale);
+    const float flicker = std::sin(campfireAnimationTimer * 12.f);
+
+    sf::CircleShape embers(18.f * scale);
+    embers.setOrigin({18.f * scale, 18.f * scale});
+    embers.setScale({1.8f, 0.45f});
+    embers.setPosition({position.x, position.y + 5.f * scale});
+    embers.setFillColor(sf::Color(53, 28, 12, 210));
+    window->draw(embers);
+
+    for (int flameIndex = 0; flameIndex < 3; ++flameIndex)
+    {
+        const float height =
+            (22.f + static_cast<float>(flameIndex) * 4.f +
+             flicker * 3.f) * scale;
+        const float radius = height * 0.42f;
+        sf::CircleShape flame(radius);
+        flame.setOrigin({radius, radius});
+        flame.setScale({0.62f, 1.45f});
+        flame.setPosition({
+            position.x + (static_cast<float>(flameIndex) - 1.f) *
+                9.f * scale,
+            position.y - height * 0.38f
+        });
+        flame.setFillColor(
+            flameIndex == 1
+                ? sf::Color(255, 190, 65, 245)
+                : sf::Color(232, 78, 28, 230));
+        window->draw(flame);
+    }
+}
+
+void PastLevel2::drawWalkableMist()
+{
+    const float scale = getWorldScale(window);
+    const sf::View& camera = getCameraView();
+    const sf::Vector2f cameraCenter = camera.getCenter();
+    const sf::Vector2f cameraSize = camera.getSize();
+    const float left = std::max(
+        worldBounds.position.x,
+        cameraCenter.x - cameraSize.x * 0.5f);
+    const float right = std::min(
+        worldBounds.position.x + worldBounds.size.x,
+        cameraCenter.x + cameraSize.x * 0.5f);
+    const float top =
+        (GameConfig::PastLevel2::WalkableMinimumMapY - 55.f) * scale;
+    const float bottom =
+        (GameConfig::PastLevel2::WalkableMinimumMapY + 55.f) * scale;
+
+    sf::VertexArray mistBand(sf::PrimitiveType::TriangleStrip, 4);
+    mistBand[0].position = {left, top};
+    mistBand[0].color = sf::Color(145, 165, 165, 0);
+    mistBand[1].position = {left, bottom};
+    mistBand[1].color = sf::Color(145, 165, 165, 70);
+    mistBand[2].position = {right, top};
+    mistBand[2].color = sf::Color(145, 165, 165, 0);
+    mistBand[3].position = {right, bottom};
+    mistBand[3].color = sf::Color(145, 165, 165, 70);
+    window->draw(mistBand);
+
+    const float spacing = 210.f * scale;
+    const float drift = std::fmod(mistTimer * 18.f, spacing);
+    const float firstCloud =
+        std::floor((left - drift) / spacing) * spacing + drift;
+    for (float x = firstCloud; x < right + spacing; x += spacing)
+    {
+        const float phase = mistTimer * 0.6f + x * 0.003f;
+        const float radius = 68.f * scale;
+        sf::CircleShape cloud(radius);
+        cloud.setOrigin({radius, radius});
+        cloud.setScale({2.2f, 0.8f});
+        cloud.setPosition({
+            x,
+            (GameConfig::PastLevel2::WalkableMinimumMapY + 5.f +
+             std::sin(phase) * 12.f) * scale
+        });
+        cloud.setFillColor(sf::Color(163, 177, 175, 78));
+        window->draw(cloud);
     }
 }
 
@@ -361,13 +533,20 @@ void PastLevel2::spawnEncounter(
     int encounterIndex,
     const LevelEncounter& encounter)
 {
-    if (activeEncounterIndex >= 0 || !enemies.is_empty())
+    const bool isLooseEncounter =
+        encounter.type == LevelEncounter::Type::LooseEnemies;
+    if (!isLooseEncounter &&
+        (activeEncounterIndex >= 0 || !enemies.is_empty()))
     {
         throw std::logic_error(
             "No se puede iniciar otro encuentro mientras haya cavernicolas activos");
     }
 
-    activeEncounterIndex = encounterIndex;
+    if (!isLooseEncounter)
+    {
+        activeEncounterIndex = encounterIndex;
+    }
+
     std::size_t spawnIndex = 0;
     while (spawnIndex < encounter.enemies.size())
     {
@@ -388,6 +567,20 @@ void PastLevel2::spawnEncounter(
             const sf::Vector2f target =
                 encounter.enemies[spawnIndex + index].position;
             const float scale = getWorldScale(window);
+            enemy->setVisualScale(GameConfig::PastLevel2::EnemyVisualScale);
+
+            if (Caveman* caveman = dynamic_cast<Caveman*>(enemy.get()))
+            {
+                caveman->setCollisionGeometry(movementCollisionAreas, worldBounds);
+            }
+
+            if (isLooseEncounter)
+            {
+                enemy->setPosition(target);
+                looseEnemies.append(std::move(enemy));
+                continue;
+            }
+
             float entryX =
                 target.x + GameConfig::PastLevel2::EnemyEntryOffsetMapX * scale;
             if (encounter.arenaBounds.has_value())
@@ -398,18 +591,17 @@ void PastLevel2::spawnEncounter(
                         GameConfig::PastLevel2::BodyHalfWidth);
             }
             enemy->setPosition({entryX, target.y});
-            enemy->setVisualScale(GameConfig::PastLevel2::EnemyVisualScale);
-
-            if (Caveman* caveman = dynamic_cast<Caveman*>(enemy.get()))
-            {
-                caveman->setCollisionGeometry(movementCollisionAreas, worldBounds);
-            }
 
             enteringEnemies.append({enemy.get(), target});
             enemies.append(std::move(enemy));
         }
 
         spawnIndex = groupEnd;
+    }
+
+    if (isLooseEncounter)
+    {
+        completeEncounter(encounterIndex);
     }
 }
 

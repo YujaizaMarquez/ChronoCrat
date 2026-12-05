@@ -2,6 +2,8 @@
 #include "States/Menu.hpp"
 #include <stdexcept>
 #include <string>
+#include "States/SaveSlotState.hpp"
+#include <memory>
 
 Menu::Menu(sf::RenderWindow* window, Game* game)
     : State(window, game),
@@ -189,13 +191,8 @@ void Menu::update(float deltaTime)
 void Menu::handleEvent(sf::Event& event)
 {
 
-    if (event.getIf<sf::Event::KeyPressed>() != nullptr &&
-        game != nullptr &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y) &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::G) &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::K))
+    if (game != nullptr && game->processCheatEvent(event))
     {
-        game->enableUnlockAllLevels();
         return;
     }
 
@@ -223,9 +220,22 @@ void Menu::handleEvent(sf::Event& event)
                 return;
             }
 
-            if (getSelectedButton(mousePosition) == 0 && game != nullptr)
+            const int selected = getSelectedButton(mousePosition);
+            if (selected == 0 && game != nullptr)
             {
                 game->startNewGame();
+            }
+            else if (selected == 1 && game != nullptr)
+            {
+                game->pushState(std::make_shared<SaveSlotState>(
+                    window,
+                    game,
+                    *this,
+                    SaveSlotState::Mode::Load));
+            }
+            else if (selected == 2)
+            {
+                window->close();
             }
         }
     }

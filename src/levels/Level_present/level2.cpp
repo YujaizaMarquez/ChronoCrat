@@ -466,26 +466,8 @@ void Level2::handleLevelEvent(sf::Event& event)
     }
 
     if (keyPressed->code == sf::Keyboard::Key::E &&
-        !worldWeapons.is_empty() &&
-        player.getInventory().hasSpace())
+        !worldWeapons.is_empty())
     {
-        Inventory& inventory = player.getInventory();
-        std::size_t pendingPickups = 0;
-        for (std::size_t index = 0;
-             index < worldWeapons.size();
-             ++index)
-        {
-            if (worldWeapons[index]->isBeingPickedUp())
-            {
-                ++pendingPickups;
-            }
-        }
-
-        if (pendingPickups >= inventory.capacity() - inventory.size())
-        {
-            return;
-        }
-
         for (std::size_t index = 0;
              index < worldWeapons.size();
              ++index)
@@ -935,21 +917,14 @@ void Level2::updatePlayerWeapon(float deltaTime)
         weapon->getRangeMultiplier()
     ));
 
-    if (weapon->getAmmo() == 0)
+    Inventory& inventory = player.getInventory();
+    const bool weaponDepleted = weapon->getAmmo() == 0;
+    inventory.refreshPriorities();
+    if (weaponDepleted)
     {
-        Inventory& inventory = player.getInventory();
-        for (std::size_t index = 0;
-             index < inventory.capacity();
-             ++index)
-        {
-            if (inventory.get(index) == weapon)
-            {
-                inventory.removeAt(index);
-                player.selectInventorySlot(0);
-                break;
-            }
-        }
+        inventory.removeItem(weapon);
     }
+    player.selectInventorySlot(0);
 }
 
 void Level2::spawnFireProjectile()

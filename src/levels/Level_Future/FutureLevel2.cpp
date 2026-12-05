@@ -199,16 +199,7 @@ void FutureLevel2::handleLevelEvent(sf::Event& event)
     {
         const auto countInventoryItems = [this]() -> std::size_t
         {
-            Inventory& inv = player.getInventory();
-            std::size_t count = 0;
-            for (std::size_t i = 0; i < inv.capacity(); ++i)
-            {
-                if (inv.get(i) != nullptr)
-                {
-                    ++count;
-                }
-            }
-            return count;
+            return player.getInventory().size();
         };
 
         const std::size_t itemsBefore = countInventoryItems();
@@ -569,18 +560,14 @@ void FutureLevel2::updatePlayerWeapon(float deltaTime)
         bulletDamage
     });
 
-    if (weapon->getAmmo() == 0)
+    Inventory& inventory = player.getInventory();
+    const bool weaponDepleted = weapon->getAmmo() == 0;
+    inventory.refreshPriorities();
+    if (weaponDepleted)
     {
-        Inventory& inventory = player.getInventory();
-        for (std::size_t index = 0; index < inventory.capacity(); ++index)
-        {
-            if (inventory.get(index) == weapon)
-            {
-                std::unique_ptr<Item> depletedWeapon = inventory.removeAt(index);
-                break;
-            }
-        }
+        inventory.removeItem(weapon);
     }
+    player.selectInventorySlot(0);
 }
 
 void FutureLevel2::updatePlayerBullets(float deltaTime)

@@ -2,6 +2,7 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "levels/LevelState.hpp"
+#include "item/Weapon.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -10,6 +11,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <unordered_map>
+#include <cmath>
 
 namespace
 {
@@ -81,8 +83,22 @@ UpgradeShopState::UpgradeShopState(
     sf::RenderWindow* window,
     Game* game,
     LevelState& backgroundLevel)
+    : UpgradeShopState(
+          window,
+          game,
+          static_cast<State&>(backgroundLevel),
+          &backgroundLevel)
+{
+}
+
+UpgradeShopState::UpgradeShopState(
+    sf::RenderWindow* window,
+    Game* game,
+    State& backgroundState,
+    LevelState* activeLevel)
     : State(window, game),
-      backgroundLevel(backgroundLevel),
+      backgroundState(backgroundState),
+      activeLevel(activeLevel),
       panel({100.f, 100.f})
 {
     for (const auto& category : game->getShopUpgradeCatalog())
@@ -128,7 +144,7 @@ void UpgradeShopState::updateLayout()
 
     const float margin = std::max(12.f, 40.f * interfaceScale);
     const float gap = 14.f * interfaceScale;
-    const float tabWidth = (width - 2.f * margin - 2.f * gap) / 3.f;
+    const float tabWidth = (width - 2.f * margin - 3.f * gap) / 4.f;
     for (std::size_t index = 0; index < categoryButtons.size(); ++index)
     {
         categoryButtons[index].setSize({tabWidth, 58.f * interfaceScale});
@@ -143,6 +159,30 @@ void UpgradeShopState::updateLayout()
     const float contentHeight = std::max(
         36.f,
         footerTop - contentTop - 14.f * interfaceScale);
+    const float footerButtonWidth =
+        (width - 2.f * margin - 2.f * gap) / 3.f;
+    buyButton.setSize({footerButtonWidth, 60.f * interfaceScale});
+    buyButton.setPosition({left + margin, footerTop});
+    swapButton.setSize({footerButtonWidth, 60.f * interfaceScale});
+    swapButton.setPosition({
+        left + margin + footerButtonWidth + gap,
+        footerTop
+    });
+    continueButton.setSize({footerButtonWidth, 60.f * interfaceScale});
+    continueButton.setPosition({
+        left + margin + 2.f * (footerButtonWidth + gap),
+        footerTop
+    });
+
+    if (viewingInventory)
+    {
+        itemRows.clear();
+        detailsBounds = sf::FloatRect(
+            {left + margin, contentTop},
+            {width - 2.f * margin, contentHeight});
+        return;
+    }
+
     const float listWidth = width * 0.43f;
     const std::vector<std::string>& visibleUpgradeIds =
         getVisibleUpgradeIds();
@@ -175,16 +215,6 @@ void UpgradeShopState::updateLayout()
     weaponBackButton.setPosition({
         left + margin,
         top + 28.f * interfaceScale
-    });
-    buyButton.setSize({detailsWidth * 0.53f, 60.f * interfaceScale});
-    buyButton.setPosition({
-        detailsLeft,
-        footerTop
-    });
-    continueButton.setSize({width * 0.34f, 60.f * interfaceScale});
-    continueButton.setPosition({
-        left + width - margin - continueButton.getSize().x,
-        footerTop
     });
 }
 
@@ -231,9 +261,33 @@ void UpgradeShopState::handleEvent(sf::Event& event)
             selectCategory(2);
             return;
         }
+        if (key->code == sf::Keyboard::Key::Num4)
+        {
+            selectCategory(3);
+            return;
+        }
+        if (viewingInventory &&
+            (key->code == sf::Keyboard::Key::R ||
+             key->code == sf::Keyboard::Key::Enter ||
+             key->code == sf::Keyboard::Key::Space))
+        {
+            toggleWeaponOrder();
+            return;
+        }
+        if (!viewingInventory &&
+            key->code == sf::Keyboard::Key::X &&
+            canSwapSelectedWeapon())
+        {
+            swapSelectedWeapon();
+            return;
+        }
         if (key->code == sf::Keyboard::Key::Up ||
             key->code == sf::Keyboard::Key::W)
         {
+            if (viewingInventory)
+            {
+                return;
+            }
             const int count = static_cast<int>(getVisibleUpgradeIds().size());
             selectedItem = (selectedItem + count - 1) % count;
             return;
@@ -241,6 +295,10 @@ void UpgradeShopState::handleEvent(sf::Event& event)
         if (key->code == sf::Keyboard::Key::Down ||
             key->code == sf::Keyboard::Key::S)
         {
+            if (viewingInventory)
+            {
+                return;
+            }
             selectedItem =
                 (selectedItem + 1) %
                 static_cast<int>(getVisibleUpgradeIds().size());
@@ -252,11 +310,18 @@ void UpgradeShopState::handleEvent(sf::Event& event)
             purchaseSelectedUpgrade();
             return;
         }
-        if (key->code == sf::Keyboard::Key::Backspace ||
+        if ((key->code == sf::Keyboard::Key::Backspace &&
+             viewingWeaponUpgrades) ||
             (key->code == sf::Keyboard::Key::Escape &&
              viewingWeaponUpgrades))
         {
             returnToWeaponList();
+            return;
+        }
+        if (key->code == sf::Keyboard::Key::Backspace && viewingInventory)
+        {
+            viewingInventory = false;
+            updateLayout();
             return;
         }
         if (key->code == sf::Keyboard::Key::Escape ||
@@ -290,9 +355,8 @@ void UpgradeShopState::handleEvent(sf::Event& event)
             selectedItem = item;
             if (selectedCategory == 0 &&
                 !viewingWeaponUpgrades &&
-                game->getShopUpgradeLevel(
-                    ShopUpgradeIds::Weapons,
-                    categoryUpgradeIds[0][selectedItem]) > 0)
+                game->ownsWeapon(
+                    categoryUpgradeIds[0][selectedItem]))
             {
                 openSelectedWeaponUpgrades();
             }
@@ -300,7 +364,20 @@ void UpgradeShopState::handleEvent(sf::Event& event)
         }
         if (isHovered(buyButton, position))
         {
-            purchaseSelectedUpgrade();
+            if (viewingInventory)
+            {
+                toggleWeaponOrder();
+            }
+            else
+            {
+                purchaseSelectedUpgrade();
+            }
+        }
+        else if (!viewingInventory &&
+                 isHovered(swapButton, position) &&
+                 canSwapSelectedWeapon())
+        {
+            swapSelectedWeapon();
         }
         else if (isHovered(continueButton, position))
         {
@@ -311,7 +388,7 @@ void UpgradeShopState::handleEvent(sf::Event& event)
 
 void UpgradeShopState::draw()
 {
-    backgroundLevel.draw();
+    backgroundState.draw();
     window->setView(window->getDefaultView());
     const sf::Vector2u size = window->getSize();
     sf::RectangleShape overlay({
@@ -324,13 +401,16 @@ void UpgradeShopState::draw()
 
     const sf::Vector2f panelPosition = panel.getPosition();
     const sf::Vector2f panelSize = panel.getSize();
+    const std::string shopRootTitle = viewingInventory
+        ? "INVENTARIO"
+        : (activeLevel == nullptr ? "TIENDA" : "INVENTARIO");
     const std::string inventoryTitle = viewingWeaponUpgrades
-        ? "INVENTARIO > " +
-              game->getShopUpgradeCatalog()
-                  .at(ShopUpgradeIds::Weapons)
-                  .at(selectedWeaponId)
-                  .name
-        : "INVENTARIO";
+        ? shopRootTitle + " > " +
+          game->getShopUpgradeCatalog()
+              .at(ShopUpgradeIds::Weapons)
+              .at(selectedWeaponId)
+              .name
+        : shopRootTitle;
     drawPixelText(
         inventoryTitle,
         {
@@ -350,18 +430,208 @@ void UpgradeShopState::draw()
 
     for (std::size_t index = 0; index < categoryButtons.size(); ++index)
     {
-        const bool active = static_cast<int>(index) == selectedCategory;
+        const bool active = index == 3
+            ? viewingInventory
+            : (!viewingInventory &&
+               static_cast<int>(index) == selectedCategory);
         categoryButtons[index].setFillColor(
             active ? sf::Color(62, 57, 42) : sf::Color(34, 39, 50));
         categoryButtons[index].setOutlineColor(colorFor(active));
         categoryButtons[index].setOutlineThickness(active ? 3.f : 1.f);
         window->draw(categoryButtons[index]);
         drawPixelText(
-            categories[index],
+            index < categories.size()
+                ? categories[index]
+                : "INVENTARIO",
             categoryButtons[index].getPosition() +
                 categoryButtons[index].getSize() / 2.f,
             2.6f * interfaceScale,
             active ? sf::Color::White : sf::Color(195, 202, 213));
+    }
+
+    if (viewingInventory)
+    {
+        sf::RectangleShape inventoryPanel({
+            detailsBounds.size.x,
+            detailsBounds.size.y
+        });
+        inventoryPanel.setPosition(detailsBounds.position);
+        inventoryPanel.setFillColor(sf::Color(29, 34, 45));
+        inventoryPanel.setOutlineColor(sf::Color(83, 94, 110));
+        inventoryPanel.setOutlineThickness(2.f);
+        window->draw(inventoryPanel);
+        drawPixelText(
+            "CADA POSICION MANTIENE SU PROPIA COLA DE PRIORIDAD",
+            {
+                detailsBounds.position.x + detailsBounds.size.x * 0.5f,
+                detailsBounds.position.y + 36.f * interfaceScale
+            },
+            1.5f * interfaceScale,
+            sf::Color(210, 216, 225));
+
+        static constexpr std::array<const char*, 5> slotNames{
+            "ARMAS", "SALUD", "POCIONES", "MELEE", "EQUIPO"
+        };
+        Inventory* inventory = activeLevel == nullptr
+            ? nullptr
+            : &activeLevel->getPlayerInventory();
+        const float gap = 10.f * interfaceScale;
+        const float cardWidth =
+            (detailsBounds.size.x - gap * 4.f) / 5.f;
+        const float cardHeight = 210.f * interfaceScale;
+        const float cardTop =
+            detailsBounds.position.y + 72.f * interfaceScale;
+
+        for (std::size_t slot = 0; slot < slotNames.size(); ++slot)
+        {
+            const float cardLeft =
+                detailsBounds.position.x +
+                static_cast<float>(slot) * (cardWidth + gap);
+            sf::RectangleShape card({
+                cardWidth,
+                cardHeight
+            });
+            card.setPosition({cardLeft, cardTop});
+            card.setFillColor(sf::Color(22, 27, 38));
+            card.setOutlineColor(sf::Color(125, 137, 153));
+            card.setOutlineThickness(2.f);
+            window->draw(card);
+
+            drawPixelText(
+                std::to_string(slot + 1) + " " + slotNames[slot],
+                {cardLeft + cardWidth * 0.5f,
+                 cardTop + 26.f * interfaceScale},
+                1.4f * interfaceScale,
+                sf::Color(245, 220, 155));
+
+            std::size_t itemCount = inventory == nullptr
+                ? (slot == 0 ? game->getOwnedWeaponIds().size() : 0)
+                : inventory->countAt(slot);
+            const Item* topItem =
+                inventory == nullptr ? nullptr : inventory->get(slot);
+            std::string itemName = "VACIO";
+
+            if (slot == 0 && inventory == nullptr)
+            {
+                const std::string topWeaponId =
+                    game->getTopOwnedWeaponIdExcept();
+                if (!topWeaponId.empty())
+                {
+                    const auto& weapons =
+                        game->getShopUpgradeCatalog().at(
+                            ShopUpgradeIds::Weapons);
+                    itemName = weapons.at(topWeaponId).name;
+                }
+            }
+            else if (topItem != nullptr)
+            {
+                switch (topItem->getType())
+                {
+                case ItemType::Weapon:
+                    if (const auto* weapon =
+                            dynamic_cast<const Weapon*>(topItem))
+                    {
+                        const auto& weapons =
+                            game->getShopUpgradeCatalog().at(
+                                ShopUpgradeIds::Weapons);
+                        const auto definition =
+                            weapons.find(weapon->getWeaponId());
+                        itemName = definition == weapons.end()
+                            ? weapon->getWeaponId()
+                            : definition->second.name;
+                    }
+                    break;
+                case ItemType::HealthPotion:
+                    itemName = "BOTIQUIN";
+                    break;
+                case ItemType::StaminaPotion:
+                    itemName = "ENERGIA";
+                    break;
+                case ItemType::GrayPotion:
+                case ItemType::OrangePotion:
+                    itemName = "POTION";
+                    break;
+                case ItemType::MeleeWeapon:
+                    itemName = "ARMA MELEE";
+                    break;
+                case ItemType::Mask:
+                    itemName = "MASCARA";
+                    break;
+                case ItemType::None:
+                case ItemType::Coin:
+                    break;
+                }
+            }
+
+            drawPixelText(
+                "OBJETOS: " + std::to_string(itemCount),
+                {cardLeft + cardWidth * 0.5f,
+                 cardTop + 72.f * interfaceScale},
+                1.25f * interfaceScale,
+                sf::Color(205, 212, 224));
+            drawPixelText(
+                itemName,
+                {cardLeft + cardWidth * 0.5f,
+                 cardTop + 112.f * interfaceScale},
+                1.25f * interfaceScale,
+                itemCount == 0
+                    ? sf::Color(145, 155, 170)
+                    : sf::Color(255, 230, 160));
+
+            if (const auto* weapon = dynamic_cast<const Weapon*>(topItem))
+            {
+                drawPixelText(
+                    "DANO " +
+                        std::to_string(static_cast<int>(weapon->getDamage())),
+                    {cardLeft + cardWidth * 0.5f,
+                     cardTop + 150.f * interfaceScale},
+                    1.15f * interfaceScale,
+                    sf::Color(220, 225, 233));
+                drawPixelText(
+                    "BALAS " + std::to_string(weapon->getAmmo()),
+                    {cardLeft + cardWidth * 0.5f,
+                     cardTop + 178.f * interfaceScale},
+                    1.15f * interfaceScale,
+                    sf::Color(220, 225, 233));
+            }
+        }
+
+        const bool ammunitionOrder =
+            game->getWeaponInventoryOrder() ==
+            WeaponInventoryOrder::Ammunition;
+        buyButton.setFillColor(sf::Color(57, 83, 62));
+        buyButton.setOutlineColor(sf::Color(115, 205, 130));
+        buyButton.setOutlineThickness(2.f);
+        continueButton.setFillColor(sf::Color(45, 59, 78));
+        continueButton.setOutlineColor(sf::Color(130, 170, 210));
+        continueButton.setOutlineThickness(2.f);
+        window->draw(buyButton);
+        window->draw(continueButton);
+        drawPixelText(
+            ammunitionOrder ? "ORDENAR: MUNICION" : "ORDENAR: POTENCIA",
+            buyButton.getPosition() + buyButton.getSize() / 2.f,
+            1.7f * interfaceScale,
+            sf::Color::White);
+        drawPixelText(
+            activeLevel != nullptr ? "CONTINUAR NIVEL" : "CERRAR TIENDA",
+            continueButton.getPosition() + continueButton.getSize() / 2.f,
+            1.7f * interfaceScale,
+            sf::Color::White);
+        if (!statusMessage.empty())
+        {
+            drawPixelText(
+                statusMessage,
+                {
+                    detailsBounds.position.x + detailsBounds.size.x * 0.5f,
+                    detailsBounds.position.y + detailsBounds.size.y -
+                        20.f * interfaceScale
+                },
+                1.4f * interfaceScale,
+                statusIsError
+                    ? sf::Color(240, 130, 120)
+                    : sf::Color(130, 220, 150));
+        }
+        return;
     }
 
     const ShopUpgradeCategory& upgrades =
@@ -411,8 +681,12 @@ void UpgradeShopState::draw()
             window->draw(icon);
             labelLeft = itemRows[index].getPosition().x + 58.f;
         }
+        const bool weaponOwned =
+            upgrade.unlocksWeapon && game->ownsWeapon(id);
         std::string rowStatus = upgrade.unlocksWeapon
-            ? (level > 0 ? "DESBLOQUEADA" : "BLOQUEADA")
+            ? (level > 0
+                   ? (weaponOwned ? "EN INVENTARIO" : "INTERCAMBIADA")
+                   : "BLOQUEADA")
             : (level >= upgrade.maximumLevel
                    ? "MAXIMO"
                    : "NIVEL " + std::to_string(level));
@@ -439,7 +713,7 @@ void UpgradeShopState::draw()
                 itemRows[index].getPosition().y + rowSize.y * 0.75f
             },
             1.1f * interfaceScale,
-            upgrade.unlocksWeapon && level > 0
+            weaponOwned
                 ? sf::Color(115, 225, 145)
                 : sf::Color(170, 180, 193));
     }
@@ -619,15 +893,21 @@ void UpgradeShopState::draw()
             sf::Color(255, 201, 111));
     }
 
+    const bool restoreBlockedInLobby =
+        activeLevel == nullptr && selectedId == ShopUpgradeIds::RestoreHealth;
     const bool weaponList = selectedCategory == 0 && !viewingWeaponUpgrades;
     const bool weaponAlreadyUnlocked =
         weaponList &&
         game->getShopUpgradeLevel(ShopUpgradeIds::Weapons, selectedId) > 0;
+    const bool weaponOwned =
+        weaponList && game->ownsWeapon(selectedId);
     const bool maxed = currentLevel >= selectedUpgrade.maximumLevel;
     const bool affordable = game->getAccumulatedCoins() >= price;
-    const bool canBuy = weaponList
-        ? (weaponAlreadyUnlocked || affordable)
-        : (!maxed && affordable);
+    const bool canBuy = restoreBlockedInLobby
+        ? false
+        : (weaponList
+               ? (weaponAlreadyUnlocked || affordable)
+               : (!maxed && affordable));
     buyButton.setFillColor(
         canBuy ? sf::Color(57, 83, 62) : sf::Color(65, 53, 54));
     buyButton.setOutlineColor(
@@ -640,9 +920,13 @@ void UpgradeShopState::draw()
     window->draw(continueButton);
 
     std::string buyLabel = weaponList && weaponAlreadyUnlocked
-        ? "MEJORAS DEL ARMA"
+        ? (weaponOwned ? "MEJORAS DEL ARMA" : "RECUPERAR ARMA")
         : "COMPRAR - " + std::to_string(price);
-    if (!weaponList && maxed)
+    if (restoreBlockedInLobby)
+    {
+        buyLabel = "SOLO EN COMBATE";
+    }
+    else if (!weaponList && maxed)
     {
         buyLabel = "NIVEL MAXIMO";
     }
@@ -659,8 +943,36 @@ void UpgradeShopState::draw()
         buyButton.getPosition() + buyButton.getSize() / 2.f,
         2.f * interfaceScale,
         canBuy ? sf::Color::White : sf::Color(190, 170, 170));
+
+    if (selectedCategory == 0)
+    {
+        const bool canSwap = canSwapSelectedWeapon();
+        swapButton.setFillColor(
+            canSwap ? sf::Color(83, 64, 38) : sf::Color(55, 53, 52));
+        swapButton.setOutlineColor(
+            canSwap ? sf::Color(225, 180, 75) : sf::Color(105, 100, 95));
+        swapButton.setOutlineThickness(2.f);
+        window->draw(swapButton);
+
+        const std::string targetWeaponId = viewingWeaponUpgrades
+            ? selectedWeaponId
+            : selectedId;
+        const bool targetUnlocked =
+            game->getShopUpgradeLevel(
+                ShopUpgradeIds::Weapons,
+                targetWeaponId) > 0;
+        const bool targetOwned = game->ownsWeapon(targetWeaponId);
+        const std::string swapLabel = !targetUnlocked
+            ? "COMPRAR Y CAMBIAR"
+            : (targetOwned ? "INTERCAMBIAR" : "RECUPERAR Y CAMBIAR");
+        drawPixelText(
+            swapLabel,
+            swapButton.getPosition() + swapButton.getSize() / 2.f,
+            1.6f * interfaceScale,
+            canSwap ? sf::Color::White : sf::Color(170, 165, 160));
+    }
     drawPixelText(
-        "CONTINUAR NIVEL",
+        activeLevel != nullptr ? "CONTINUAR NIVEL" : "CERRAR TIENDA",
         continueButton.getPosition() + continueButton.getSize() / 2.f,
         2.f * interfaceScale,
         sf::Color::White);
@@ -768,15 +1080,31 @@ bool UpgradeShopState::isHovered(
 
 void UpgradeShopState::selectCategory(int index)
 {
+    if (index == 3)
+    {
+        if (!viewingInventory)
+        {
+            viewingInventory = true;
+            statusMessage.clear();
+            updateLayout();
+        }
+        return;
+    }
     if (index < 0 || index >= static_cast<int>(categories.size()))
     {
         return;
     }
+    const bool wasViewingInventory = viewingInventory;
+    viewingInventory = false;
     if (selectedCategory == index)
     {
         if (index == 0 && viewingWeaponUpgrades)
         {
             returnToWeaponList();
+        }
+        else if (wasViewingInventory)
+        {
+            updateLayout();
         }
         return;
     }
@@ -791,6 +1119,12 @@ void UpgradeShopState::selectCategory(int index)
 
 const std::vector<std::string>& UpgradeShopState::getVisibleUpgradeIds() const
 {
+    static const std::vector<std::string> empty;
+    if (viewingInventory)
+    {
+        return empty;
+    }
+
     return selectedCategory == 0 && viewingWeaponUpgrades
         ? weaponUpgradeIds
         : categoryUpgradeIds[selectedCategory];
@@ -805,11 +1139,9 @@ void UpgradeShopState::openSelectedWeaponUpgrades()
     }
 
     selectedWeaponId = categoryUpgradeIds[0][selectedItem];
-    if (game->getShopUpgradeLevel(
-            ShopUpgradeIds::Weapons,
-            selectedWeaponId) == 0)
+    if (!game->ownsWeapon(selectedWeaponId))
     {
-        statusMessage = "DESBLOQUEA EL ARMA PRIMERO";
+        statusMessage = "ARMA NO DISPONIBLE EN EL INVENTARIO";
         statusIsError = true;
         return;
     }
@@ -840,6 +1172,11 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     {
         return;
     }
+    if (viewingInventory)
+    {
+        toggleWeaponOrder();
+        return;
+    }
     const std::string& category = categories[selectedCategory];
     const std::string& upgradeId = getVisibleUpgradeIds()[selectedItem];
 
@@ -848,6 +1185,22 @@ void UpgradeShopState::purchaseSelectedUpgrade()
         const int weaponLevel = game->getShopUpgradeLevel(category, upgradeId);
         if (weaponLevel > 0)
         {
+            if (!game->ownsWeapon(upgradeId))
+            {
+                if (!game->addOwnedWeapon(upgradeId))
+                {
+                    statusMessage = "NO SE PUDO RECUPERAR EL ARMA";
+                    statusIsError = true;
+                    return;
+                }
+                if (activeLevel != nullptr)
+                {
+                    activeLevel->applyShopUpgrades();
+                }
+                statusMessage = "ARMA RECUPERADA";
+                statusIsError = false;
+                return;
+            }
             openSelectedWeaponUpgrades();
             return;
         }
@@ -857,19 +1210,31 @@ void UpgradeShopState::purchaseSelectedUpgrade()
             statusIsError = true;
             return;
         }
-        backgroundLevel.applyShopUpgrades();
+        if (activeLevel != nullptr)
+        {
+            activeLevel->applyShopUpgrades();
+        }
         openSelectedWeaponUpgrades();
         statusMessage = "ARMA DESBLOQUEADA";
         statusIsError = false;
         return;
     }
 
-    if (!backgroundLevel.canApplyImmediateShopUpgrade(upgradeId))
+    if (upgradeId == ShopUpgradeIds::RestoreHealth && activeLevel == nullptr)
+    {
+        statusMessage = "SOLO EN COMBATE";
+        statusIsError = true;
+        return;
+    }
+
+    if (activeLevel != nullptr &&
+        !activeLevel->canApplyImmediateShopUpgrade(upgradeId))
     {
         statusMessage = "SALUD COMPLETA";
         statusIsError = true;
         return;
     }
+
     const std::string weaponId =
         viewingWeaponUpgrades ? selectedWeaponId : "";
     if (!game->purchaseShopUpgrade(category, upgradeId, weaponId))
@@ -882,19 +1247,156 @@ void UpgradeShopState::purchaseSelectedUpgrade()
         return;
     }
 
-    backgroundLevel.applyShopUpgrades();
-    if (upgradeId == ShopUpgradeIds::RestoreHealth)
+    if (activeLevel != nullptr)
     {
-        backgroundLevel.applyImmediateShopUpgrade(upgradeId);
+        activeLevel->applyShopUpgrades();
+        if (upgradeId == ShopUpgradeIds::RestoreHealth)
+        {
+            activeLevel->applyImmediateShopUpgrade(upgradeId);
+        }
     }
     statusMessage = "MEJORA COMPRADA";
     statusIsError = false;
 }
 
+void UpgradeShopState::swapSelectedWeapon()
+{
+    if (!canSwapSelectedWeapon() || game == nullptr)
+    {
+        return;
+    }
+
+    const bool weaponAlreadyUnlocked = viewingWeaponUpgrades
+        ? game->getShopUpgradeLevel(
+              ShopUpgradeIds::Weapons,
+              selectedWeaponId) > 0
+        : game->getShopUpgradeLevel(
+              ShopUpgradeIds::Weapons,
+              categoryUpgradeIds[0][selectedItem]) > 0;
+    const std::string weaponId = viewingWeaponUpgrades
+        ? selectedWeaponId
+        : categoryUpgradeIds[0][selectedItem];
+    const bool weaponOwned = game->ownsWeapon(weaponId);
+    const std::string weaponToReplace = activeLevel != nullptr
+        ? activeLevel->getTopWeaponIdExcept(
+              weaponOwned ? weaponId : "")
+        : game->getTopOwnedWeaponIdExcept(
+              weaponOwned ? weaponId : "");
+
+    if (weaponToReplace.empty() || weaponToReplace == weaponId)
+    {
+        statusMessage = "NO HAY OTRA ARMA PARA CAMBIAR";
+        statusIsError = true;
+        return;
+    }
+
+    if (!weaponAlreadyUnlocked &&
+        !game->purchaseShopUpgrade(ShopUpgradeIds::Weapons, weaponId))
+    {
+        statusMessage = "MONEDAS INSUFICIENTES";
+        statusIsError = true;
+        return;
+    }
+
+    if (weaponAlreadyUnlocked && !weaponOwned &&
+        !game->addOwnedWeapon(weaponId))
+    {
+        statusMessage = "NO SE PUDO RECUPERAR EL ARMA";
+        statusIsError = true;
+        return;
+    }
+
+    game->discardOwnedWeapon(weaponToReplace);
+    if (activeLevel != nullptr)
+    {
+        activeLevel->discardWeaponFromPlayer(weaponToReplace);
+        activeLevel->applyShopUpgrades();
+    }
+
+    statusMessage = "ARMA INTERCAMBIADA";
+    statusIsError = false;
+}
+
+void UpgradeShopState::toggleWeaponOrder()
+{
+    if (game == nullptr)
+    {
+        return;
+    }
+
+    const WeaponInventoryOrder nextOrder =
+        game->getWeaponInventoryOrder() == WeaponInventoryOrder::Damage
+        ? WeaponInventoryOrder::Ammunition
+        : WeaponInventoryOrder::Damage;
+    game->setWeaponInventoryOrder(nextOrder);
+    if (activeLevel != nullptr)
+    {
+        activeLevel->applyShopUpgrades();
+    }
+    statusMessage = nextOrder == WeaponInventoryOrder::Ammunition
+        ? "ARMAS ORDENADAS POR MUNICION"
+        : "ARMAS ORDENADAS POR POTENCIA";
+    statusIsError = false;
+}
+
+bool UpgradeShopState::canSwapSelectedWeapon() const
+{
+    if (game == nullptr || selectedCategory != 0 || viewingInventory)
+    {
+        return false;
+    }
+
+    const bool weaponAlreadyUnlocked = viewingWeaponUpgrades
+        ? game->getShopUpgradeLevel(
+              ShopUpgradeIds::Weapons,
+              selectedWeaponId) > 0
+        : (selectedItem >= 0 &&
+           selectedItem < static_cast<int>(categoryUpgradeIds[0].size()) &&
+           game->getShopUpgradeLevel(
+               ShopUpgradeIds::Weapons,
+               categoryUpgradeIds[0][selectedItem]) > 0);
+    const std::string weaponId = viewingWeaponUpgrades
+        ? selectedWeaponId
+        : (selectedItem >= 0 &&
+           selectedItem < static_cast<int>(categoryUpgradeIds[0].size())
+               ? categoryUpgradeIds[0][selectedItem]
+               : "");
+    if (weaponId.empty())
+    {
+        return false;
+    }
+
+    const std::string currentWeaponId = activeLevel != nullptr
+        ? activeLevel->getTopWeaponIdExcept(
+              weaponAlreadyUnlocked ? weaponId : "")
+        : game->getTopOwnedWeaponIdExcept(
+              weaponAlreadyUnlocked ? weaponId : "");
+    if (currentWeaponId.empty() || currentWeaponId == weaponId)
+    {
+        return false;
+    }
+
+    if (!weaponAlreadyUnlocked)
+    {
+        return game->getAccumulatedCoins() >=
+            game->getShopUpgradePrice(ShopUpgradeIds::Weapons, weaponId);
+    }
+    return true;
+}
+
 void UpgradeShopState::continueToNextLevel()
 {
-    if (game != nullptr)
+    if (game == nullptr)
+    {
+        return;
+    }
+
+    if (activeLevel != nullptr)
     {
         game->startNextLevel();
+    }
+    else
+    {
+        game->requestPopState();
     }
 }

@@ -68,6 +68,7 @@ void LevelState::update(float deltaTime)
         isPlayerMovementBlocked(),
         getActiveArenaBounds());
     updateWorldCoins(deltaTime);
+    updateCoinPickupNotices(deltaTime);
     updateWorldItems(deltaTime);
     processEncounterTriggers();
     updateCamera(deltaTime);
@@ -106,6 +107,7 @@ void LevelState::draw()
     drawWorldCoins();
     drawWorldItems();
     drawWorld();
+    drawCoinPickupNotices();
     window->setView(window->getDefaultView());
     drawHud();
     const Player& player = getPlayer();
@@ -128,6 +130,33 @@ void LevelState::applyShopUpgrades()
     playerShopUpgradesApplied = true;
 }
 
+Inventory& LevelState::getPlayerInventory()
+{
+    return getPlayer().getInventory();
+}
+
+std::string LevelState::getTopWeaponIdExcept(
+    const std::string& excludedWeaponId)
+{
+    return getPlayer()
+        .getInventory()
+        .getBestWeaponIdExcept(excludedWeaponId);
+}
+
+bool LevelState::discardWeaponFromPlayer(const std::string& weaponId)
+{
+    Player& player = getPlayer();
+    std::unique_ptr<Item> removed =
+        player.getInventory().removeWeaponById(weaponId);
+    if (!removed)
+    {
+        return false;
+    }
+
+    player.selectInventorySlot(player.getSelectedInventorySlot());
+    return true;
+}
+
 void LevelState::applyImmediateShopUpgrade(const std::string& upgradeId)
 {
     getPlayer().applyImmediateShopUpgrade(upgradeId);
@@ -143,11 +172,13 @@ bool LevelState::canApplyImmediateShopUpgrade(
     return true;
 }
 
-void LevelState::addWorldCoin(const sf::Vector2f& position)
+void LevelState::addWorldCoin(
+    const sf::Vector2f& position,
+    unsigned int value)
 {
     auto coin = std::make_unique<CoinItem>();
     coin->setPosition(position);
-    worldCoins.push_back(std::move(coin));
+    worldCoins.push_back({std::move(coin), value});
 }
 
 void LevelState::updateWorldCoins(float deltaTime)
@@ -155,7 +186,8 @@ void LevelState::updateWorldCoins(float deltaTime)
     const sf::Vector2f playerPosition = getPlayerPosition();
     for (std::size_t index = 0; index < worldCoins.size();)
     {
-        CoinItem& coin = *worldCoins[index];
+        WorldCoinDrop& drop = worldCoins[index];
+        CoinItem& coin = *drop.coin;
         coin.tryPickup(playerPosition, GameConfig::Coin::PickupRadius);
         coin.update(deltaTime, playerPosition);
 
@@ -167,8 +199,13 @@ void LevelState::updateWorldCoins(float deltaTime)
                     "No se puede registrar una moneda sin una partida activa");
             }
 
-            getPlayer().addCoins(GameConfig::Coin::Value);
-            game->addAccumulatedCoins(GameConfig::Coin::Value);
+            getPlayer().addCoins(drop.value);
+            game->addAccumulatedCoins(drop.value);
+            coinPickupNotices.push_back({
+                drop.value,
+                playerPosition,
+                GameConfig::Coin::PickupNoticeDuration
+            });
             worldCoins.erase(worldCoins.begin() + index);
         }
         else
@@ -210,29 +247,36 @@ void LevelState::addWorldItem(std::unique_ptr<Item> item)
 
 void LevelState::spawnEnemyDrop(const sf::Vector2f& position)
 {
-    if (enemyDropRules.is_empty())
+    static std::mt19937 rng(std::random_device{}());
+    if (!enemyDropRules.is_empty())
     {
-        return;
+        std::uniform_int_distribution<int> rollDist(1, 100);
+        const int roll = rollDist(rng);
+
+        int accumulatedChance = 0;
+        for (std::size_t index = 0; index < enemyDropRules.size(); ++index)
+        {
+            const EnemyDropRule& rule = enemyDropRules[index];
+            accumulatedChance += rule.chancePercent;
+            if (roll <= accumulatedChance)
+            {
+                if (std::unique_ptr<Item> droppedItem = rule.factory())
+                {
+                    droppedItem->setPosition(position);
+                    worldItems.append(std::move(droppedItem));
+                }
+                break;
+            }
+        }
     }
 
-    static std::mt19937 rng(std::random_device{}());
-    std::uniform_int_distribution<int> rollDist(1, 100);
-    const int roll = rollDist(rng);
-
-    int accumulatedChance = 0;
-    for (std::size_t index = 0; index < enemyDropRules.size(); ++index)
+    std::uniform_int_distribution<int> coinRoll(1, 100);
+    if (coinRoll(rng) <= GameConfig::Coin::EnemyDropChancePercent)
     {
-        const EnemyDropRule& rule = enemyDropRules[index];
-        accumulatedChance += rule.chancePercent;
-        if (roll <= accumulatedChance)
-        {
-            if (std::unique_ptr<Item> droppedItem = rule.factory())
-            {
-                droppedItem->setPosition(position);
-                worldItems.append(std::move(droppedItem));
-            }
-            return;
-        }
+        std::uniform_int_distribution<unsigned int> coinValue(
+            GameConfig::Coin::EnemyDropMinimumValue,
+            GameConfig::Coin::EnemyDropMaximumValue);
+        addWorldCoin(position, coinValue(rng));
     }
 }
 
@@ -286,9 +330,91 @@ void LevelState::drawWorldItems()
 
 void LevelState::drawWorldCoins()
 {
-    for (const std::unique_ptr<CoinItem>& coin : worldCoins)
+    for (const WorldCoinDrop& drop : worldCoins)
     {
-        coin->draw(*window);
+        drop.coin->draw(*window);
+    }
+}
+
+void LevelState::updateCoinPickupNotices(float deltaTime)
+{
+    const float dt = std::max(0.f, deltaTime);
+    for (std::size_t index = 0; index < coinPickupNotices.size();)
+    {
+        CoinPickupNotice& notice = coinPickupNotices[index];
+        notice.remainingTime -= dt;
+        notice.position.y -= GameConfig::Coin::PickupNoticeRiseSpeed * dt;
+        if (notice.remainingTime <= 0.f)
+        {
+            coinPickupNotices.erase(coinPickupNotices.begin() + index);
+        }
+        else
+        {
+            ++index;
+        }
+    }
+}
+
+void LevelState::drawCoinPickupNotices()
+{
+    static constexpr bool segments[10][7] = {
+        {true, true, true, true, true, true, false},
+        {false, true, true, false, false, false, false},
+        {true, true, false, true, true, false, true},
+        {true, true, true, true, false, false, true},
+        {false, true, true, false, false, true, true},
+        {true, false, true, true, false, true, true},
+        {true, false, true, true, true, true, true},
+        {true, true, true, false, false, false, false},
+        {true, true, true, true, true, true, true},
+        {true, true, true, true, false, true, true}
+    };
+    constexpr float pixel = 2.f;
+    const auto drawBlock = [this](const sf::Vector2f& position,
+                                  const sf::Vector2f& size)
+    {
+        sf::RectangleShape block(size);
+        block.setPosition(position);
+        block.setFillColor(sf::Color(255, 222, 112));
+        window->draw(block);
+    };
+
+    for (const CoinPickupNotice& notice : coinPickupNotices)
+    {
+        const std::string amount = std::to_string(notice.value);
+        const float contentWidth =
+            8.f + static_cast<float>(amount.size()) * 14.f;
+        const sf::Vector2f panelPosition(
+            notice.position.x - contentWidth * pixel * 0.5f,
+            notice.position.y - 42.f);
+        sf::RectangleShape panel({
+            contentWidth * pixel,
+            15.f * pixel
+        });
+        panel.setPosition(panelPosition);
+        panel.setFillColor(sf::Color(20, 24, 30, 210));
+        panel.setOutlineColor(sf::Color(245, 194, 55, 230));
+        panel.setOutlineThickness(1.f);
+        window->draw(panel);
+
+        const float plusX = panelPosition.x + 5.f;
+        const float digitY = panelPosition.y + 4.f;
+        drawBlock({plusX, panelPosition.y + 12.f}, {6.f, pixel});
+        drawBlock({plusX + 2.f, panelPosition.y + 10.f}, {pixel, 6.f});
+
+        float digitX = panelPosition.x + 18.f;
+        for (const char digitChar : amount)
+        {
+            const bool* enabled = segments[digitChar - '0'];
+            if (enabled[0]) drawBlock({digitX + 2.f, digitY}, {7.f, pixel});
+            if (enabled[1]) drawBlock({digitX + 9.f, digitY + 2.f}, {pixel, 6.f});
+            if (enabled[2]) drawBlock({digitX + 9.f, digitY + 10.f}, {pixel, 6.f});
+            if (enabled[3]) drawBlock({digitX + 2.f, digitY + 16.f}, {7.f, pixel});
+            if (enabled[4]) drawBlock({digitX, digitY + 10.f}, {pixel, 6.f});
+            if (enabled[5]) drawBlock({digitX, digitY + 2.f}, {pixel, 6.f});
+            if (enabled[6]) drawBlock({digitX + 2.f, digitY + 8.f}, {7.f, pixel});
+            digitX += 14.f;
+        }
     }
 }
 
@@ -406,10 +532,12 @@ void LevelState::triggerVictory()
 
     completeLevelProgress();
     resultShown = true;
-    game->pushState(std::make_unique<UpgradeShopState>(
-        window,
-        game,
-        *this));
+    game->pushState(
+        std::make_shared<LevelResultState>(
+            window,
+            game,
+            *this,
+            LevelResultState::Result::Victory));
 }
 
 void LevelState::triggerDefeat()

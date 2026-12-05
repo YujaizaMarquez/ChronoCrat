@@ -452,13 +452,15 @@ void Player::applyShopUpgrades(
         temporaryShieldPoints + newShieldPoints - appliedTemporaryShieldPoints);
     appliedTemporaryShieldPoints = newShieldPoints;
 
-    for (std::size_t index = 0; index < inventory.capacity(); ++index)
+    for (const std::unique_ptr<Item>& item : inventory.getItems())
     {
-        if (Weapon* weapon = dynamic_cast<Weapon*>(inventory.get(index)))
+        if (Weapon* weapon = dynamic_cast<Weapon*>(item.get()))
         {
             applyWeaponUpgrades(*weapon);
         }
     }
+    inventory.refreshPriorities();
+    updateEquippedInventoryItem();
 }
 
 void Player::applyWeaponUpgrades(Weapon& weapon)
@@ -655,12 +657,22 @@ std::size_t Player::getSelectedInventorySlot() const
 
 void Player::updateEquippedInventoryItem()
 {
-    for (std::size_t index = 0; index < inventory.capacity(); ++index)
+    for (const std::unique_ptr<Item>& item : inventory.getItems())
     {
-        Weapon* weapon = dynamic_cast<Weapon*>(inventory.get(index));
+        Weapon* weapon = dynamic_cast<Weapon*>(item.get());
         if (weapon != nullptr)
         {
-            weapon->setEquipped(index == selectedInventorySlot);
+            weapon->setEquipped(false);
+        }
+    }
+
+    if (selectedInventorySlot == 0)
+    {
+        Weapon* selectedWeapon =
+            dynamic_cast<Weapon*>(inventory.get(selectedInventorySlot));
+        if (selectedWeapon != nullptr)
+        {
+            selectedWeapon->setEquipped(true);
         }
     }
 }
@@ -689,16 +701,7 @@ bool Player::hasItem(const std::string& item) const
 
 bool Player::hasWeapon(const std::string& weaponId) const
 {
-    for (std::size_t index = 0; index < inventory.capacity(); ++index)
-    {
-        const Weapon* weapon =
-            dynamic_cast<const Weapon*>(inventory.get(index));
-        if (weapon != nullptr && weapon->getWeaponId() == weaponId)
-        {
-            return true;
-        }
-    }
-    return false;
+    return inventory.containsWeaponId(weaponId);
 }
 
 void Player::clearInventory()

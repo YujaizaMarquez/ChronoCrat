@@ -350,3 +350,57 @@ bool LevelTree::complete_final_boss()
     finalBoss->get_key().completed = true;
     return true;
 }
+
+int LevelTree::get_levels_per_era() const
+{
+    return levelsPerEra;
+}
+
+void LevelTree::reset_progress()
+{
+    if (root != nullptr)
+    {
+        const auto resetSubtree =
+            [](Designar::MTreeNode<LevelInfo>* node, const auto& self) -> void
+        {
+            node->get_key().completed = false;
+            for (Designar::MTreeNode<LevelInfo>* child = node->get_first_child();
+                 child != nullptr;
+                 child = child->get_right_sibling())
+            {
+                self(child, self);
+            }
+        };
+        resetSubtree(root, resetSubtree);
+    }
+
+    if (finalBoss != nullptr)
+    {
+        finalBoss->get_key().completed = false;
+    }
+}
+
+bool LevelTree::is_node_completed(
+    LevelInfo::Type type,
+    LevelEra era,
+    int number) const
+{
+    const Designar::MTreeNode<LevelInfo>* node = find_node(type, era, number);
+    return node != nullptr && node->get_key().completed;
+}
+
+bool LevelTree::set_node_completed(
+    LevelInfo::Type type,
+    LevelEra era,
+    int number,
+    bool completed)
+{
+    Designar::MTreeNode<LevelInfo>* node = find_node(type, era, number);
+    if (node == nullptr)
+    {
+        return false;
+    }
+
+    node->get_key().completed = completed;
+    return true;
+}
