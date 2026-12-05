@@ -44,6 +44,7 @@ private:
     float wallFloorY = 0.f;
     int activeDoorIndex = -1;
     float pulseTimer = 0.f;
+    float mapDoorRevealTimer = 0.f;
 
     sf::Texture roomTexture;
     std::optional<sf::Sprite> roomSprite;
@@ -63,9 +64,11 @@ private:
     std::string getDoorSubtitle(const DoorZone& door) const;
     bool isDoorAvailable(const DoorZone& door) const;
     bool isDoorCompleted(const DoorZone& door) const;
+    bool isDoorVisible(const DoorZone& door) const;
 
     void drawRoom();
     void drawDoor(const DoorZone& door, bool isHighlighted);
+    void drawMapDoorRevealEffect(const DoorZone& door);
     void drawHud();
     void drawPixelText(
         const std::string& text,
