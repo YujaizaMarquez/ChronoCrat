@@ -2,7 +2,6 @@
 #include "Caveman.hpp"
 #include "GameConfig.hpp"
 #include "item/BoneItem.hpp"
-#include "item/BoneItem.hpp"
 #include "item/Medkit.hpp"
 #include <algorithm>
 #include <array>
@@ -343,19 +342,6 @@ void PastLevel2::drawWorld()
     }
 
     player.draw(*window);
-    if (auto* bone = dynamic_cast<BoneItem*>(
-            player.getInventory().get(player.getSelectedInventorySlot())))
-    {
-        const sf::Vector2f playerPosition = player.getPosition();
-        const float facing = player.isFacingRight() ? 1.f : -1.f;
-        const sf::Vector2f bonePosition(
-            playerPosition.x + facing * GameConfig::PastLevel2::BoneHeldOffsetX,
-            playerPosition.y + GameConfig::PastLevel2::BoneHeldOffsetY);
-        bone->setPosition(bonePosition);
-        bone->getAnimation().setFacingRight(player.isFacingRight());
-        bone->drawHeld(*window);
-    }
-
     for (std::size_t index = 0; index < enemies.size(); ++index)
     {
         enemies[index]->draw(*window);

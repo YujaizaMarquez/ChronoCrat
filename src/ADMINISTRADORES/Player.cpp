@@ -1,5 +1,5 @@
 #include "Player.hpp"
-#include "item/BoneItem.hpp"
+#include "item/MeleeWeaponItem.hpp"
 #include "item/Weapon.hpp"
 #include "item/Medkit.hpp"
 #include <algorithm>
@@ -353,10 +353,27 @@ void Player::draw(sf::RenderWindow& window)
     {
         fireAnimationSprite->setPosition(getPosition());
         window.draw(*fireAnimationSprite);
-        return;
+    }
+    else
+    {
+        Entity::draw(window);
     }
 
-    Entity::draw(window);
+    if (!isDead())
+    {
+        if (auto* meleeWeapon = dynamic_cast<MeleeWeaponItem*>(
+                inventory.get(selectedInventorySlot)))
+        {
+            const sf::Vector2f playerPosition = getPosition();
+            const float facing = isFacingRight() ? 1.f : -1.f;
+            meleeWeapon->setPosition({
+                playerPosition.x + facing * GameConfig::Item::HeldMeleeOffsetX,
+                playerPosition.y + GameConfig::Item::HeldMeleeOffsetY
+            });
+            meleeWeapon->getAnimation().setFacingRight(isFacingRight());
+            meleeWeapon->drawHeld(window);
+        }
+    }
 }
 
 bool Player::isDead() const
@@ -536,11 +553,11 @@ bool Player::attackTarget(Entity& target)
     float dist = std::sqrt(diff.x * diff.x + diff.y * diff.y);
     int damage = attackDamage;
     float range = attackRange;
-    if (const auto* bone = dynamic_cast<const BoneItem*>(
+    if (const auto* meleeWeapon = dynamic_cast<const MeleeWeaponItem*>(
             inventory.get(selectedInventorySlot)))
     {
-        damage = bone->getMeleeDamage();
-        range = bone->getMeleeRange();
+        damage = meleeWeapon->getMeleeDamage();
+        range = meleeWeapon->getMeleeRange();
     }
 
     if (dist <= range) {
@@ -702,6 +719,22 @@ bool Player::hasItem(const std::string& item) const
 bool Player::hasWeapon(const std::string& weaponId) const
 {
     return inventory.containsWeaponId(weaponId);
+}
+
+bool Player::hasMeleeWeapon(const std::string& weaponId) const
+{
+    for (const std::unique_ptr<Item>& item : inventory.getItems())
+    {
+        const auto* meleeWeapon =
+            dynamic_cast<const MeleeWeaponItem*>(item.get());
+        if (meleeWeapon != nullptr &&
+            meleeWeapon->getMeleeWeaponId() == weaponId)
+        {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void Player::clearInventory()

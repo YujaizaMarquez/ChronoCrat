@@ -1,5 +1,8 @@
 #include "Game.hpp"
 #include "Player.hpp"
+#include "item/BoneItem.hpp"
+#include "item/KnifeItem.hpp"
+#include "item/MeleeWeaponItem.hpp"
 #include "item/Weapon.hpp"
 #include "States/LevelSelectionMenu.hpp"
 #include "levels/level_past/Level1.hpp"
@@ -537,6 +540,31 @@ void Game::initializeShopUpgradeCatalog()
             }
         },
         {
+            ShopUpgradeIds::MeleeWeapons,
+            {
+                {
+                    ShopUpgradeIds::Bone,
+                    {
+                        "HUESO",
+                        "ARMA PREHISTORICA DE GRAN ALCANCE",
+                        "",
+                        18, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
+                        true, 55, 105.f, MeleeEraAffinity::Past, 50
+                    }
+                },
+                {
+                    ShopUpgradeIds::Knife,
+                    {
+                        "CUCHILLO",
+                        "ARMA RAPIDA, POTENCIADA EN LA ERA PRESENTE",
+                        "",
+                        25, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
+                        true, 42, 90.f, MeleeEraAffinity::Present, 50
+                    }
+                }
+            }
+        },
+        {
             ShopUpgradeIds::Health,
             {
                 {
@@ -801,6 +829,56 @@ void Game::applyShopUpgrades(Player& player) const
             break;
         }
     }
+
+    const auto meleeCategory =
+        shopUpgradeCatalog.find(ShopUpgradeIds::MeleeWeapons);
+    if (meleeCategory == shopUpgradeCatalog.end())
+    {
+        return;
+    }
+
+    for (const auto& entry : meleeCategory->second)
+    {
+        if (!entry.second.unlocksMeleeWeapon ||
+            getShopUpgradeLevel(ShopUpgradeIds::MeleeWeapons, entry.first) == 0 ||
+            player.hasMeleeWeapon(entry.first))
+        {
+            continue;
+        }
+
+        std::unique_ptr<Item> meleeWeapon;
+        if (entry.first == ShopUpgradeIds::Bone)
+        {
+            meleeWeapon = std::make_unique<BoneItem>();
+        }
+        else if (entry.first == ShopUpgradeIds::Knife)
+        {
+            meleeWeapon = std::make_unique<KnifeItem>();
+        }
+        if (meleeWeapon != nullptr)
+        {
+            player.addItem(std::move(meleeWeapon));
+        }
+    }
+
+    for (const std::unique_ptr<Item>& item : player.getInventory().getItems())
+    {
+        auto* meleeWeapon = dynamic_cast<MeleeWeaponItem*>(item.get());
+        if (meleeWeapon == nullptr)
+        {
+            continue;
+        }
+
+        const bool matchingEra =
+            (activeEra == LevelEra::Past &&
+             meleeWeapon->getEraAffinity() == MeleeEraAffinity::Past) ||
+            (activeEra == LevelEra::Present &&
+             meleeWeapon->getEraAffinity() == MeleeEraAffinity::Present) ||
+            (activeEra == LevelEra::Future &&
+             meleeWeapon->getEraAffinity() == MeleeEraAffinity::Future);
+        meleeWeapon->setEraBonusActive(matchingEra);
+    }
+    player.getInventory().refreshPriorities();
 }
 
 const std::vector<std::string>& Game::getOwnedWeaponIds() const

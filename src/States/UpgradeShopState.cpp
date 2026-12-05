@@ -2,6 +2,8 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "levels/LevelState.hpp"
+#include "item/BoneItem.hpp"
+#include "item/KnifeItem.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
 #include <array>
@@ -121,6 +123,8 @@ UpgradeShopState::UpgradeShopState(
             iconTextures.emplace(imagePath, std::move(texture));
         }
     }
+    meleeIcons.emplace(ShopUpgradeIds::Bone, std::make_unique<BoneItem>());
+    meleeIcons.emplace(ShopUpgradeIds::Knife, std::make_unique<KnifeItem>());
     updateLayout();
 }
 
@@ -144,7 +148,7 @@ void UpgradeShopState::updateLayout()
 
     const float margin = std::max(12.f, 40.f * interfaceScale);
     const float gap = 14.f * interfaceScale;
-    const float tabWidth = (width - 2.f * margin - 3.f * gap) / 4.f;
+    const float tabWidth = (width - 2.f * margin - 4.f * gap) / 5.f;
     for (std::size_t index = 0; index < categoryButtons.size(); ++index)
     {
         categoryButtons[index].setSize({tabWidth, 58.f * interfaceScale});
@@ -264,6 +268,11 @@ void UpgradeShopState::handleEvent(sf::Event& event)
         if (key->code == sf::Keyboard::Key::Num4)
         {
             selectCategory(3);
+            return;
+        }
+        if (key->code == sf::Keyboard::Key::Num5)
+        {
+            selectCategory(4);
             return;
         }
         if (viewingInventory &&
@@ -430,7 +439,7 @@ void UpgradeShopState::draw()
 
     for (std::size_t index = 0; index < categoryButtons.size(); ++index)
     {
-        const bool active = index == 3
+        const bool active = index == 4
             ? viewingInventory
             : (!viewingInventory &&
                static_cast<int>(index) == selectedCategory);
@@ -681,15 +690,41 @@ void UpgradeShopState::draw()
             window->draw(icon);
             labelLeft = itemRows[index].getPosition().x + 58.f;
         }
+        else
+        {
+            const auto meleeIcon = meleeIcons.find(id);
+            if (meleeIcon != meleeIcons.end())
+            {
+                meleeIcon->second->drawInventoryIcon(
+                    *window,
+                    sf::FloatRect(
+                        {
+                            itemRows[index].getPosition().x + 8.f,
+                            itemRows[index].getPosition().y + 3.f
+                        },
+                        {40.f * interfaceScale, 40.f * interfaceScale}));
+                labelLeft = itemRows[index].getPosition().x + 58.f;
+            }
+        }
         const bool weaponOwned =
             upgrade.unlocksWeapon && game->ownsWeapon(id);
-        std::string rowStatus = upgrade.unlocksWeapon
-            ? (level > 0
-                   ? (weaponOwned ? "EN INVENTARIO" : "INTERCAMBIADA")
-                   : "BLOQUEADA")
-            : (level >= upgrade.maximumLevel
-                   ? "MAXIMO"
-                   : "NIVEL " + std::to_string(level));
+        std::string rowStatus;
+        if (upgrade.unlocksWeapon)
+        {
+            rowStatus = level > 0
+                ? (weaponOwned ? "EN INVENTARIO" : "INTERCAMBIADA")
+                : "BLOQUEADA";
+        }
+        else if (upgrade.unlocksMeleeWeapon)
+        {
+            rowStatus = level > 0 ? "COMPRADA" : "DISPONIBLE";
+        }
+        else
+        {
+            rowStatus = level >= upgrade.maximumLevel
+                ? "MAXIMO"
+                : "NIVEL " + std::to_string(level);
+        }
         if (itemPrice > 0)
         {
             rowStatus += " PRECIO " + std::to_string(itemPrice);
@@ -713,7 +748,7 @@ void UpgradeShopState::draw()
                 itemRows[index].getPosition().y + rowSize.y * 0.75f
             },
             1.1f * interfaceScale,
-            weaponOwned
+            (weaponOwned || (upgrade.unlocksMeleeWeapon && level > 0))
                 ? sf::Color(115, 225, 145)
                 : sf::Color(170, 180, 193));
     }
@@ -769,6 +804,24 @@ void UpgradeShopState::draw()
         });
         window->draw(sprite);
     }
+    else
+    {
+        const auto meleeIcon = meleeIcons.find(selectedId);
+        if (meleeIcon != meleeIcons.end())
+        {
+            meleeIcon->second->drawInventoryIcon(
+                *window,
+                sf::FloatRect(
+                    {
+                        detailsCenterX - 70.f * interfaceScale,
+                        detailsBounds.position.y + 76.f * interfaceScale
+                    },
+                    {
+                        140.f * interfaceScale,
+                        92.f * interfaceScale
+                    }));
+        }
+    }
 
     const float textStartY =
         detailsBounds.position.y + 190.f * interfaceScale;
@@ -806,6 +859,41 @@ void UpgradeShopState::draw()
             {detailsCenterX, textStartY + 120.f * interfaceScale},
             1.8f * interfaceScale,
             sf::Color(255, 201, 111));
+    }
+    if (selectedUpgrade.unlocksMeleeWeapon)
+    {
+        std::string affinityName = "FUTURO";
+        if (selectedUpgrade.meleeEraAffinity == MeleeEraAffinity::Past)
+        {
+            affinityName = "PREHISTORIA";
+        }
+        else if (
+            selectedUpgrade.meleeEraAffinity == MeleeEraAffinity::Present)
+        {
+            affinityName = "PRESENTE";
+        }
+        const int enhancedDamage = static_cast<int>(
+            std::lround(
+                static_cast<float>(selectedUpgrade.meleeDamage) *
+                (1.f +
+                 static_cast<float>(selectedUpgrade.meleeEraBonusPercent) /
+                     100.f)));
+        drawPixelText(
+            "DANO BASE: " +
+                std::to_string(selectedUpgrade.meleeDamage) +
+                "  ALCANCE: " +
+                std::to_string(
+                    static_cast<int>(selectedUpgrade.meleeRange)),
+            {detailsCenterX, textStartY + 82.f * interfaceScale},
+            1.6f * interfaceScale,
+            sf::Color(255, 201, 111));
+        drawPixelText(
+            "ERA AFIN: " + affinityName + "  DANO: " +
+                std::to_string(enhancedDamage) + " (+" +
+                std::to_string(selectedUpgrade.meleeEraBonusPercent) + "%)",
+            {detailsCenterX, textStartY + 120.f * interfaceScale},
+            1.4f * interfaceScale,
+            sf::Color(150, 220, 160));
     }
     if (viewingWeaponUpgrades && selectedWeapon != nullptr)
     {
@@ -928,7 +1016,9 @@ void UpgradeShopState::draw()
     }
     else if (!weaponList && maxed)
     {
-        buyLabel = "NIVEL MAXIMO";
+        buyLabel = selectedUpgrade.unlocksMeleeWeapon
+            ? "YA COMPRADA"
+            : "NIVEL MAXIMO";
     }
     else if (weaponList && !weaponAlreadyUnlocked && !affordable)
     {
@@ -1080,7 +1170,7 @@ bool UpgradeShopState::isHovered(
 
 void UpgradeShopState::selectCategory(int index)
 {
-    if (index == 3)
+    if (index == 4)
     {
         if (!viewingInventory)
         {
@@ -1179,6 +1269,9 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     }
     const std::string& category = categories[selectedCategory];
     const std::string& upgradeId = getVisibleUpgradeIds()[selectedItem];
+    const bool meleeWeaponPurchase =
+        game->getShopUpgradeCatalog().at(category).at(upgradeId)
+            .unlocksMeleeWeapon;
 
     if (selectedCategory == 0 && !viewingWeaponUpgrades)
     {
@@ -1255,7 +1348,9 @@ void UpgradeShopState::purchaseSelectedUpgrade()
             activeLevel->applyImmediateShopUpgrade(upgradeId);
         }
     }
-    statusMessage = "MEJORA COMPRADA";
+    statusMessage = meleeWeaponPurchase
+        ? "ARMA MELEE COMPRADA Y ANADIDA AL INVENTARIO"
+        : "MEJORA COMPRADA";
     statusIsError = false;
 }
 

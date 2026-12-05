@@ -35,7 +35,6 @@ sf::Image createBoneImage()
             image.setPixel({x, y}, boneColor);
         }
     }
-
     drawCircle(6, 5, 4, boneColor);
     drawCircle(6, 11, 4, boneColor);
     drawCircle(25, 5, 4, boneColor);
@@ -45,9 +44,14 @@ sf::Image createBoneImage()
 }
 
 BoneItem::BoneItem()
-    : Item(ItemType::MeleeWeapon, 0.f, 55.f, 32, 16),
-      meleeDamage(55),
-      meleeRange(105.f)
+    : MeleeWeaponItem(
+          ShopUpgradeIds::Bone,
+          55,
+          105.f,
+          MeleeEraAffinity::Past,
+          50,
+          32,
+          16)
 {
     const sf::Image image = createBoneImage();
     if (!loadFromImage(image))
@@ -55,18 +59,4 @@ BoneItem::BoneItem()
         throw std::runtime_error("No se pudo crear el icono del arma de hueso");
     }
     setVisualScale(2.f);
-}
-
-void BoneItem::use()
-{
-}
-
-int BoneItem::getMeleeDamage() const
-{
-    return meleeDamage;
-}
-
-float BoneItem::getMeleeRange() const
-{
-    return meleeRange;
 }

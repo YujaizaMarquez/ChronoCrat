@@ -117,6 +117,7 @@ public:
     bool hasItem(ItemType type) const;
     bool hasItem(const std::string& item) const;
     bool hasWeapon(const std::string& weaponId) const;
+    bool hasMeleeWeapon(const std::string& weaponId) const;
     void clearInventory();
     Inventory& getInventory();
     const Inventory& getInventory() const;

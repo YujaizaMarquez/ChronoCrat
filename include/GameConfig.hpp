@@ -102,6 +102,8 @@ inline constexpr float PickupSpeed = 360.f;
 inline constexpr float BobFrequency = 3.f;
 inline constexpr float BobAmplitude = 4.f;
 inline constexpr unsigned char BlackMaskThreshold = 8;
+inline constexpr float HeldMeleeOffsetX = 34.f;
+inline constexpr float HeldMeleeOffsetY = -44.f;
 }
 
 namespace Coin
@@ -391,8 +393,6 @@ inline constexpr int CampfireDamage = 8;
 inline constexpr float CampfireDamageInterval = 0.8f;
 inline constexpr float BoneSpawnOffsetX = 64.f;
 inline constexpr float BonePickupRadius = 84.f;
-inline constexpr float BoneHeldOffsetX = 34.f;
-inline constexpr float BoneHeldOffsetY = -44.f;
 
 inline constexpr float SpearDetectionRange = 1800.f;
 inline constexpr int SpearAttackDamage = 14;
