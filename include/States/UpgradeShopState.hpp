@@ -18,13 +18,19 @@ public:
         sf::RenderWindow* window,
         Game* game,
         LevelState& backgroundLevel);
+    UpgradeShopState(
+        sf::RenderWindow* window,
+        Game* game,
+        State& backgroundState,
+        LevelState* activeLevel = nullptr);
 
     void update(float deltaTime) override;
     void handleEvent(sf::Event& event) override;
     void draw() override;
 
 private:
-    LevelState& backgroundLevel;
+    State& backgroundState;
+    LevelState* activeLevel = nullptr;
     std::array<std::string, 3> categories{
         ShopUpgradeIds::Weapons,
         ShopUpgradeIds::Health,

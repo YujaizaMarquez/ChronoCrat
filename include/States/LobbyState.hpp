@@ -22,7 +22,8 @@ private:
     {
         Era,
         FinalBoss,
-        MapTerminal
+        MapTerminal,
+        Shop
     };
 
     struct DoorZone

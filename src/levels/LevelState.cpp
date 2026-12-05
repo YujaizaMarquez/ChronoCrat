@@ -406,10 +406,12 @@ void LevelState::triggerVictory()
 
     completeLevelProgress();
     resultShown = true;
-    game->pushState(std::make_unique<UpgradeShopState>(
-        window,
-        game,
-        *this));
+    game->pushState(
+        std::make_shared<LevelResultState>(
+            window,
+            game,
+            *this,
+            LevelResultState::Result::Victory));
 }
 
 void LevelState::triggerDefeat()

@@ -4,6 +4,7 @@
 #include <functional>
 #include <cstdint>
 #include "ShopUpgrade.hpp"
+#include "Savemanager.hpp"
 #include "State.hpp"
 #include "stack.hpp"
 #include "levels/LevelTree.hpp"
@@ -99,5 +100,9 @@ class Game
             float closeDuration = 0.45f,
             float openDuration = 0.45f);
         bool isTransitioning() const;
+    void requestPopState();
+    SaveData buildSaveData() const;
+    bool saveGameToSlot(int slot) const;
+    bool loadGameFromSlot(int slot);
     void run();
 };
