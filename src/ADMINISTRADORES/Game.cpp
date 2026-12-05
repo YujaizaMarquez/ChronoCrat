@@ -1,6 +1,7 @@
 #include "Game.hpp"
 #include "Player.hpp"
 #include "item/BoneItem.hpp"
+#include "item/DefensiveEquipmentItem.hpp"
 #include "item/KnifeItem.hpp"
 #include "item/MeleeWeaponItem.hpp"
 #include "item/Weapon.hpp"
@@ -38,6 +39,17 @@ std::string eraToKey(LevelEra era)
         case LevelEra::Present: return "present";
         case LevelEra::Future: return "future";
         default: return "none";
+    }
+}
+
+EquipmentEra levelEraToEquipmentEra(LevelEra era)
+{
+    switch (era)
+    {
+    case LevelEra::Past: return EquipmentEra::Past;
+    case LevelEra::Present: return EquipmentEra::Present;
+    case LevelEra::Future: return EquipmentEra::Future;
+    default: return EquipmentEra::None;
     }
 }
 
@@ -565,6 +577,59 @@ void Game::initializeShopUpgradeCatalog()
             }
         },
         {
+            ShopUpgradeIds::Equipment,
+            {
+                {
+                    ShopUpgradeIds::WoodShield,
+                    {
+                        "ESCUDO DE MADERA",
+                        "LIGERO Y EFECTIVO EN LA PREHISTORIA; MAS DEBIL EN EL PRESENTE",
+                        "",
+                        24, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
+                        false, 0, 0.f, MeleeEraAffinity::Past, 50,
+                        ShopEquipmentKind::WoodShield, 120.f, 0.25f, 0.5f,
+                        EquipmentEra::Past, 2
+                    }
+                },
+                {
+                    ShopUpgradeIds::MetalShield,
+                    {
+                        "ESCUDO DE METAL",
+                        "PROTECCION RESISTENTE, CON AFINIDAD AL NIVEL MEDIEVAL",
+                        "",
+                        55, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
+                        false, 0, 0.f, MeleeEraAffinity::Past, 50,
+                        ShopEquipmentKind::MetalShield, 220.f, 0.45f, 0.5f,
+                        EquipmentEra::Past, 3
+                    }
+                },
+                {
+                    ShopUpgradeIds::Mask,
+                    {
+                        "TAPABOCAS",
+                        "BLOQUEA LOS TUBOS DE VIRUS DEL PRIMER NIVEL PRESENTE",
+                        GameConfig::Level2::TapabocasImagePath,
+                        20, 0, 1, false, 0.f, 0, 0.f, 1.f, 20, 20, 1.f,
+                        false, 0, 0.f, MeleeEraAffinity::Present, 50,
+                        ShopEquipmentKind::Mask, 100.f, 0.f, 1.f,
+                        EquipmentEra::Present, 1
+                    }
+                },
+                {
+                    ShopUpgradeIds::Armor,
+                    {
+                        "ARMADURA",
+                        "PROTECCION GENERAL, REFORZADA PARA LA GUERRA DEL PASADO 1",
+                        "",
+                        40, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
+                        false, 0, 0.f, MeleeEraAffinity::Past, 50,
+                        ShopEquipmentKind::Armor, 180.f, 0.3f, 0.4f,
+                        EquipmentEra::Past, 1
+                    }
+                }
+            }
+        },
+        {
             ShopUpgradeIds::Health,
             {
                 {
@@ -796,6 +861,9 @@ void Game::applyShopUpgrades(Player& player) const
 {
     player.getInventory().setWeaponOrder(weaponInventoryOrder);
     player.applyShopUpgrades(shopUpgradeLevels, weaponUpgradeLevels);
+    player.applyEquipmentLevel(
+        levelEraToEquipmentEra(lastPlayedEra),
+        lastPlayedLevelNumber);
 
     const auto category = shopUpgradeCatalog.find(ShopUpgradeIds::Weapons);
     if (category == shopUpgradeCatalog.end())
@@ -832,32 +900,74 @@ void Game::applyShopUpgrades(Player& player) const
 
     const auto meleeCategory =
         shopUpgradeCatalog.find(ShopUpgradeIds::MeleeWeapons);
-    if (meleeCategory == shopUpgradeCatalog.end())
+    if (meleeCategory != shopUpgradeCatalog.end())
     {
-        return;
+        for (const auto& entry : meleeCategory->second)
+        {
+            if (!entry.second.unlocksMeleeWeapon ||
+                getShopUpgradeLevel(ShopUpgradeIds::MeleeWeapons, entry.first) == 0 ||
+                player.hasMeleeWeapon(entry.first))
+            {
+                continue;
+            }
+
+            std::unique_ptr<Item> meleeWeapon;
+            if (entry.first == ShopUpgradeIds::Bone)
+            {
+                meleeWeapon = std::make_unique<BoneItem>();
+            }
+            else if (entry.first == ShopUpgradeIds::Knife)
+            {
+                meleeWeapon = std::make_unique<KnifeItem>();
+            }
+            if (meleeWeapon != nullptr)
+            {
+                player.addItem(std::move(meleeWeapon));
+            }
+        }
     }
 
-    for (const auto& entry : meleeCategory->second)
+    const auto equipmentCategory =
+        shopUpgradeCatalog.find(ShopUpgradeIds::Equipment);
+    if (equipmentCategory != shopUpgradeCatalog.end())
     {
-        if (!entry.second.unlocksMeleeWeapon ||
-            getShopUpgradeLevel(ShopUpgradeIds::MeleeWeapons, entry.first) == 0 ||
-            player.hasMeleeWeapon(entry.first))
+        for (const auto& entry : equipmentCategory->second)
         {
-            continue;
-        }
+            if (entry.second.equipmentKind == ShopEquipmentKind::None ||
+                getShopUpgradeLevel(
+                    ShopUpgradeIds::Equipment,
+                    entry.first) == 0 ||
+                player.hasGrantedEquipment(entry.first))
+            {
+                continue;
+            }
 
-        std::unique_ptr<Item> meleeWeapon;
-        if (entry.first == ShopUpgradeIds::Bone)
-        {
-            meleeWeapon = std::make_unique<BoneItem>();
-        }
-        else if (entry.first == ShopUpgradeIds::Knife)
-        {
-            meleeWeapon = std::make_unique<KnifeItem>();
-        }
-        if (meleeWeapon != nullptr)
-        {
-            player.addItem(std::move(meleeWeapon));
+            bool alreadyOwned = false;
+            for (const std::unique_ptr<Item>& item :
+                 player.getInventory().getItems())
+            {
+                const auto* equipment =
+                    dynamic_cast<const DefensiveEquipmentItem*>(item.get());
+                if (equipment != nullptr &&
+                    equipment->getEquipmentId() == entry.first)
+                {
+                    alreadyOwned = true;
+                    break;
+                }
+            }
+            if (!alreadyOwned)
+            {
+                if (player.addItem(createDefensiveEquipmentItem(
+                        entry.first,
+                        entry.second)))
+                {
+                    player.markEquipmentGranted(entry.first);
+                }
+            }
+            else
+            {
+                player.markEquipmentGranted(entry.first);
+            }
         }
     }
 
@@ -879,6 +989,9 @@ void Game::applyShopUpgrades(Player& player) const
         meleeWeapon->setEraBonusActive(matchingEra);
     }
     player.getInventory().refreshPriorities();
+    player.applyEquipmentLevel(
+        levelEraToEquipmentEra(lastPlayedEra),
+        lastPlayedLevelNumber);
 }
 
 const std::vector<std::string>& Game::getOwnedWeaponIds() const

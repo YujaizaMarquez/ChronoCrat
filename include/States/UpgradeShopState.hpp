@@ -32,13 +32,14 @@ public:
 private:
     State& backgroundState;
     LevelState* activeLevel = nullptr;
-    std::array<std::string, 4> categories{
+    std::array<std::string, 5> categories{
         ShopUpgradeIds::Weapons,
         ShopUpgradeIds::MeleeWeapons,
+        ShopUpgradeIds::Equipment,
         ShopUpgradeIds::Health,
         ShopUpgradeIds::Skills
     };
-    std::array<std::vector<std::string>, 4> categoryUpgradeIds{
+    std::array<std::vector<std::string>, 5> categoryUpgradeIds{
         std::vector<std::string>{
             ShopUpgradeIds::Pistol,
             ShopUpgradeIds::Rifle,
@@ -48,6 +49,12 @@ private:
         std::vector<std::string>{
             ShopUpgradeIds::Bone,
             ShopUpgradeIds::Knife
+        },
+        std::vector<std::string>{
+            ShopUpgradeIds::WoodShield,
+            ShopUpgradeIds::MetalShield,
+            ShopUpgradeIds::Mask,
+            ShopUpgradeIds::Armor
         },
         std::vector<std::string>{
             ShopUpgradeIds::MaximumHealth,
@@ -68,7 +75,7 @@ private:
         ShopUpgradeIds::MagazineCapacity,
         ShopUpgradeIds::WeaponRange
     };
-    std::array<sf::RectangleShape, 5> categoryButtons;
+    std::array<sf::RectangleShape, 6> categoryButtons;
     sf::RectangleShape panel;
     sf::RectangleShape weaponBackButton;
     sf::RectangleShape buyButton;
@@ -76,7 +83,7 @@ private:
     sf::RectangleShape continueButton;
     std::vector<sf::RectangleShape> itemRows;
     std::unordered_map<std::string, std::unique_ptr<sf::Texture>> iconTextures;
-    std::unordered_map<std::string, std::unique_ptr<Item>> meleeIcons;
+    std::unordered_map<std::string, std::unique_ptr<Item>> itemIcons;
     sf::FloatRect detailsBounds;
     int selectedCategory = 0;
     int selectedItem = 0;

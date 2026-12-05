@@ -10,6 +10,7 @@
 #include <vector>
 
 class Weapon;
+class DefensiveEquipmentItem;
 
 enum class WeaponInventoryOrder
 {

@@ -11,6 +11,8 @@ enum class ItemType
     Weapon,
     MeleeWeapon,
     Mask,
+    Shield,
+    Armor,
     GrayPotion,
     OrangePotion,
     Coin

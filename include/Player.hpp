@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_set>
 
 class Weapon;
 
@@ -42,6 +43,8 @@ private:
     float shopMovementSpeedMultiplier = 1.f;
     float damageResistance = 0.f;
     float hazardResistance = 0.f;
+    EquipmentEra equipmentEra = EquipmentEra::None;
+    int equipmentLevel = 0;
     float specialDurationMultiplier = 1.f;
     int temporaryShieldPoints = 0;
     int appliedTemporaryShieldPoints = 0;
@@ -60,10 +63,14 @@ private:
 
     Inventory inventory;
     std::size_t selectedInventorySlot = 0;
+    std::unordered_set<std::string> grantedEquipmentIds;
     Designar::DynArray<std::string> savedInventoryIds;
     Designar::DynArray<std::string> defeatedBosses;
 
     void updateEquippedInventoryItem();
+    void updateEquippedEquipmentAppearance();
+    void updateEquipmentSelection();
+    int applyEquipmentProtection(int incomingDamage);
 
 public:
     Player();
@@ -102,6 +109,8 @@ public:
         const WeaponUpgradeLevels& weaponLevels);
     void applyImmediateShopUpgrade(const std::string& upgradeId);
     void takeHazardDamage(int damage);
+    void applyEquipmentLevel(EquipmentEra era, int level);
+    bool blockVirusHazard();
     void setHp(int newHp) override;
     bool attackTarget(Entity& target);
 
@@ -118,6 +127,8 @@ public:
     bool hasItem(const std::string& item) const;
     bool hasWeapon(const std::string& weaponId) const;
     bool hasMeleeWeapon(const std::string& weaponId) const;
+    bool hasGrantedEquipment(const std::string& equipmentId) const;
+    void markEquipmentGranted(const std::string& equipmentId);
     void clearInventory();
     Inventory& getInventory();
     const Inventory& getInventory() const;

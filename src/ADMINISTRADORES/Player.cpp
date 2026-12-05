@@ -1,4 +1,6 @@
 #include "Player.hpp"
+#include "item/DefensiveEquipmentItem.hpp"
+#include "item/MaskItem.hpp"
 #include "item/MeleeWeaponItem.hpp"
 #include "item/Weapon.hpp"
 #include "item/Medkit.hpp"
@@ -478,6 +480,7 @@ void Player::applyShopUpgrades(
     }
     inventory.refreshPriorities();
     updateEquippedInventoryItem();
+    updateEquippedEquipmentAppearance();
 }
 
 void Player::applyWeaponUpgrades(Weapon& weapon)
@@ -525,12 +528,33 @@ void Player::setHp(int newHp)
     }
 
     int incomingDamage = currentHp - newHp;
+    incomingDamage = applyEquipmentProtection(incomingDamage);
     const int absorbedDamage = std::min(temporaryShieldPoints, incomingDamage);
     temporaryShieldPoints -= absorbedDamage;
     incomingDamage -= absorbedDamage;
     const int mitigatedDamage = static_cast<int>(
         std::ceil(static_cast<float>(incomingDamage) * (1.f - damageResistance)));
     Entity::setHp(currentHp - mitigatedDamage);
+}
+
+int Player::applyEquipmentProtection(int incomingDamage)
+{
+    auto* equipment = dynamic_cast<DefensiveEquipmentItem*>(inventory.get(4));
+    if (equipment == nullptr)
+    {
+        return incomingDamage;
+    }
+
+    const int remainingDamage = equipment->applyProtection(incomingDamage);
+    const bool broken = equipment->getDurability() <= 0.f;
+    if (broken)
+    {
+        inventory.removeItem(equipment);
+        updateEquipmentSelection();
+    }
+    inventory.refreshPriorities();
+    updateEquippedEquipmentAppearance();
+    return remainingDamage;
 }
 
 void Player::takeHazardDamage(int damage)
@@ -543,6 +567,47 @@ void Player::takeHazardDamage(int damage)
     const int mitigatedDamage = static_cast<int>(
         std::ceil(static_cast<float>(damage) * (1.f - hazardResistance)));
     setHp(getHp() - mitigatedDamage);
+}
+
+void Player::applyEquipmentLevel(EquipmentEra era, int level)
+{
+    equipmentEra = era;
+    equipmentLevel = level;
+    for (const std::unique_ptr<Item>& item : inventory.getItems())
+    {
+        if (auto* equipment =
+                dynamic_cast<DefensiveEquipmentItem*>(item.get()))
+        {
+            equipment->updateForLevel(era, level);
+        }
+    }
+
+    inventory.refreshPriorities();
+    updateEquipmentSelection();
+    updateEquippedEquipmentAppearance();
+    updateEquippedInventoryItem();
+}
+
+bool Player::blockVirusHazard()
+{
+    auto* mask = dynamic_cast<MaskItem*>(inventory.get(4));
+    if (mask == nullptr ||
+        !mask->isEffectiveInCurrentLevel() ||
+        mask->getDurability() <= 0.f)
+    {
+        return false;
+    }
+
+    mask->wear(10.f);
+    if (mask->getDurability() <= 0.f)
+    {
+        inventory.removeItem(mask);
+        updateEquipmentSelection();
+    }
+    inventory.refreshPriorities();
+    updateEquippedEquipmentAppearance();
+    updateEquippedInventoryItem();
+    return true;
 }
 
 bool Player::attackTarget(Entity& target)
@@ -606,7 +671,15 @@ bool Player::addItem(std::unique_ptr<Item>&& item)
         applyWeaponUpgrades(*weapon);
     }
 
+    if (auto* equipment =
+            dynamic_cast<DefensiveEquipmentItem*>(inventory.getItems().back().get()))
+    {
+        equipment->updateForLevel(equipmentEra, equipmentLevel);
+        inventory.refreshPriorities();
+        updateEquipmentSelection();
+    }
     updateEquippedInventoryItem();
+    updateEquippedEquipmentAppearance();
     return true;
 }
 
@@ -659,9 +732,7 @@ void Player::selectInventorySlot(std::size_t index)
         updateEquippedInventoryItem();
         selectedItem = nullptr;
     }
-    setWearingMask(
-        selectedItem != nullptr &&
-        selectedItem->getType() == ItemType::Mask);
+    updateEquippedEquipmentAppearance();
     setFirePotionSelected(
         selectedItem != nullptr &&
         selectedItem->getType() == ItemType::OrangePotion);
@@ -670,6 +741,33 @@ void Player::selectInventorySlot(std::size_t index)
 std::size_t Player::getSelectedInventorySlot() const
 {
     return selectedInventorySlot;
+}
+
+void Player::updateEquippedEquipmentAppearance()
+{
+    const auto* equipment =
+        dynamic_cast<const DefensiveEquipmentItem*>(inventory.get(4));
+    setWearingMask(
+        equipment != nullptr &&
+        equipment->getType() == ItemType::Mask &&
+        equipment->isEffectiveInCurrentLevel() &&
+        equipment->getDurability() > 0.f);
+}
+
+void Player::updateEquipmentSelection()
+{
+    const auto* equipment =
+        dynamic_cast<const DefensiveEquipmentItem*>(inventory.get(4));
+    if (equipment != nullptr &&
+        equipment->isEffectiveInCurrentLevel() &&
+        equipment->getDurability() > 0.f)
+    {
+        selectedInventorySlot = 4;
+    }
+    else if (selectedInventorySlot == 4)
+    {
+        selectedInventorySlot = 0;
+    }
 }
 
 void Player::updateEquippedInventoryItem()
@@ -737,10 +835,22 @@ bool Player::hasMeleeWeapon(const std::string& weaponId) const
     return false;
 }
 
+bool Player::hasGrantedEquipment(const std::string& equipmentId) const
+{
+    return grantedEquipmentIds.find(equipmentId) !=
+        grantedEquipmentIds.end();
+}
+
+void Player::markEquipmentGranted(const std::string& equipmentId)
+{
+    grantedEquipmentIds.insert(equipmentId);
+}
+
 void Player::clearInventory()
 {
     inventory.clear();
     selectedInventorySlot = 0;
+    grantedEquipmentIds.clear();
     savedInventoryIds.clear();
     setWearingMask(false);
     setFirePotionSelected(false);
@@ -868,6 +978,7 @@ void Player::importSaveData(const SaveData& data)
 
     inventory.clear();
     selectedInventorySlot = 0;
+    grantedEquipmentIds.clear();
     savedInventoryIds.clear();
     setWearingMask(false);
     setFirePotionSelected(false);

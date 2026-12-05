@@ -3,6 +3,7 @@
 #include "GameConfig.hpp"
 #include "levels/LevelState.hpp"
 #include "item/BoneItem.hpp"
+#include "item/DefensiveEquipmentItem.hpp"
 #include "item/KnifeItem.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
@@ -123,8 +124,15 @@ UpgradeShopState::UpgradeShopState(
             iconTextures.emplace(imagePath, std::move(texture));
         }
     }
-    meleeIcons.emplace(ShopUpgradeIds::Bone, std::make_unique<BoneItem>());
-    meleeIcons.emplace(ShopUpgradeIds::Knife, std::make_unique<KnifeItem>());
+    itemIcons.emplace(ShopUpgradeIds::Bone, std::make_unique<BoneItem>());
+    itemIcons.emplace(ShopUpgradeIds::Knife, std::make_unique<KnifeItem>());
+    for (const auto& entry :
+         game->getShopUpgradeCatalog().at(ShopUpgradeIds::Equipment))
+    {
+        itemIcons.emplace(
+            entry.first,
+            createDefensiveEquipmentItem(entry.first, entry.second));
+    }
     updateLayout();
 }
 
@@ -148,7 +156,10 @@ void UpgradeShopState::updateLayout()
 
     const float margin = std::max(12.f, 40.f * interfaceScale);
     const float gap = 14.f * interfaceScale;
-    const float tabWidth = (width - 2.f * margin - 4.f * gap) / 5.f;
+    const float tabWidth =
+        (width - 2.f * margin -
+         static_cast<float>(categoryButtons.size() - 1) * gap) /
+        static_cast<float>(categoryButtons.size());
     for (std::size_t index = 0; index < categoryButtons.size(); ++index)
     {
         categoryButtons[index].setSize({tabWidth, 58.f * interfaceScale});
@@ -273,6 +284,11 @@ void UpgradeShopState::handleEvent(sf::Event& event)
         if (key->code == sf::Keyboard::Key::Num5)
         {
             selectCategory(4);
+            return;
+        }
+        if (key->code == sf::Keyboard::Key::Num6)
+        {
+            selectCategory(static_cast<int>(categories.size()));
             return;
         }
         if (viewingInventory &&
@@ -439,7 +455,7 @@ void UpgradeShopState::draw()
 
     for (std::size_t index = 0; index < categoryButtons.size(); ++index)
     {
-        const bool active = index == 4
+        const bool active = index == categories.size()
             ? viewingInventory
             : (!viewingInventory &&
                static_cast<int>(index) == selectedCategory);
@@ -454,7 +470,7 @@ void UpgradeShopState::draw()
                 : "INVENTARIO",
             categoryButtons[index].getPosition() +
                 categoryButtons[index].getSize() / 2.f,
-            2.6f * interfaceScale,
+            2.2f * interfaceScale,
             active ? sf::Color::White : sf::Color(195, 202, 213));
     }
 
@@ -566,6 +582,20 @@ void UpgradeShopState::draw()
                 case ItemType::Mask:
                     itemName = "MASCARA";
                     break;
+                case ItemType::Shield:
+                    if (const auto* equipment =
+                            dynamic_cast<const DefensiveEquipmentItem*>(topItem))
+                    {
+                        itemName =
+                            equipment->getEquipmentId() ==
+                                    ShopUpgradeIds::WoodShield
+                                ? "ESCUDO MADERA"
+                                : "ESCUDO METAL";
+                    }
+                    break;
+                case ItemType::Armor:
+                    itemName = "ARMADURA";
+                    break;
                 case ItemType::None:
                 case ItemType::Coin:
                     break;
@@ -601,6 +631,30 @@ void UpgradeShopState::draw()
                     {cardLeft + cardWidth * 0.5f,
                      cardTop + 178.f * interfaceScale},
                     1.15f * interfaceScale,
+                    sf::Color(220, 225, 233));
+            }
+            else if (const auto* equipment =
+                         dynamic_cast<const DefensiveEquipmentItem*>(topItem))
+            {
+                drawPixelText(
+                    "DURACION " +
+                        std::to_string(static_cast<int>(
+                            equipment->getDurabilityFraction() * 100.f)) +
+                        "%",
+                    {cardLeft + cardWidth * 0.5f,
+                     cardTop + 154.f * interfaceScale},
+                    1.15f * interfaceScale,
+                    sf::Color(220, 225, 233));
+                drawPixelText(
+                    equipment->getType() == ItemType::Mask
+                        ? "PROTEGE DE VIRUS"
+                        : "PROTECCION " +
+                              std::to_string(static_cast<int>(
+                                  equipment->getDamageReduction() * 100.f)) +
+                              "%",
+                    {cardLeft + cardWidth * 0.5f,
+                     cardTop + 180.f * interfaceScale},
+                    1.05f * interfaceScale,
                     sf::Color(220, 225, 233));
             }
         }
@@ -692,10 +746,10 @@ void UpgradeShopState::draw()
         }
         else
         {
-            const auto meleeIcon = meleeIcons.find(id);
-            if (meleeIcon != meleeIcons.end())
+            const auto itemIcon = itemIcons.find(id);
+            if (itemIcon != itemIcons.end())
             {
-                meleeIcon->second->drawInventoryIcon(
+                itemIcon->second->drawInventoryIcon(
                     *window,
                     sf::FloatRect(
                         {
@@ -718,6 +772,10 @@ void UpgradeShopState::draw()
         else if (upgrade.unlocksMeleeWeapon)
         {
             rowStatus = level > 0 ? "COMPRADA" : "DISPONIBLE";
+        }
+        else if (upgrade.equipmentKind != ShopEquipmentKind::None)
+        {
+            rowStatus = level > 0 ? "COMPRADO" : "DISPONIBLE";
         }
         else
         {
@@ -748,7 +806,10 @@ void UpgradeShopState::draw()
                 itemRows[index].getPosition().y + rowSize.y * 0.75f
             },
             1.1f * interfaceScale,
-            (weaponOwned || (upgrade.unlocksMeleeWeapon && level > 0))
+            (weaponOwned ||
+             ((upgrade.unlocksMeleeWeapon || upgrade.equipmentKind !=
+                  ShopEquipmentKind::None) &&
+              level > 0))
                 ? sf::Color(115, 225, 145)
                 : sf::Color(170, 180, 193));
     }
@@ -806,10 +867,10 @@ void UpgradeShopState::draw()
     }
     else
     {
-        const auto meleeIcon = meleeIcons.find(selectedId);
-        if (meleeIcon != meleeIcons.end())
+        const auto itemIcon = itemIcons.find(selectedId);
+        if (itemIcon != itemIcons.end())
         {
-            meleeIcon->second->drawInventoryIcon(
+            itemIcon->second->drawInventoryIcon(
                 *window,
                 sf::FloatRect(
                     {
@@ -894,6 +955,48 @@ void UpgradeShopState::draw()
             {detailsCenterX, textStartY + 120.f * interfaceScale},
             1.4f * interfaceScale,
             sf::Color(150, 220, 160));
+    }
+    if (selectedUpgrade.equipmentKind != ShopEquipmentKind::None)
+    {
+        const std::string durability =
+            "DURACION: " +
+            std::to_string(static_cast<int>(
+                selectedUpgrade.equipmentDurability));
+        const std::string protection =
+            selectedUpgrade.equipmentKind == ShopEquipmentKind::Mask
+                ? "PROTEGE CONTRA VIRUS EN PRESENTE 1"
+                : "REDUCCION DE DANO: " +
+                      std::to_string(static_cast<int>(
+                          selectedUpgrade.equipmentDamageReduction * 100.f)) +
+                      "%";
+        drawPixelText(
+            durability,
+            {detailsCenterX, textStartY + 82.f * interfaceScale},
+            1.6f * interfaceScale,
+            sf::Color(255, 201, 111));
+        drawPixelText(
+            protection,
+            {detailsCenterX, textStartY + 120.f * interfaceScale},
+            1.35f * interfaceScale,
+            sf::Color(150, 220, 160));
+        std::string affinity = "UTIL EN TODAS LAS ERAS";
+        if (selectedUpgrade.equipmentEraAffinity == EquipmentEra::Past)
+        {
+            affinity = selectedUpgrade.equipmentPreferredLevel == 3
+                ? "AFINIDAD: PASADO 3 / MEDIEVAL"
+                : "AFINIDAD: PASADO " +
+                      std::to_string(
+                          selectedUpgrade.equipmentPreferredLevel);
+        }
+        else if (selectedUpgrade.equipmentEraAffinity == EquipmentEra::Present)
+        {
+            affinity = "AFINIDAD: PRESENTE 1";
+        }
+        drawPixelText(
+            affinity,
+            {detailsCenterX, textStartY + 148.f * interfaceScale},
+            1.2f * interfaceScale,
+            sf::Color(210, 216, 225));
     }
     if (viewingWeaponUpgrades && selectedWeapon != nullptr)
     {
@@ -1018,7 +1121,9 @@ void UpgradeShopState::draw()
     {
         buyLabel = selectedUpgrade.unlocksMeleeWeapon
             ? "YA COMPRADA"
-            : "NIVEL MAXIMO";
+            : (selectedUpgrade.equipmentKind != ShopEquipmentKind::None
+                   ? "YA COMPRADO"
+                   : "NIVEL MAXIMO");
     }
     else if (weaponList && !weaponAlreadyUnlocked && !affordable)
     {
@@ -1170,7 +1275,7 @@ bool UpgradeShopState::isHovered(
 
 void UpgradeShopState::selectCategory(int index)
 {
-    if (index == 4)
+    if (index == static_cast<int>(categories.size()))
     {
         if (!viewingInventory)
         {
@@ -1269,9 +1374,11 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     }
     const std::string& category = categories[selectedCategory];
     const std::string& upgradeId = getVisibleUpgradeIds()[selectedItem];
-    const bool meleeWeaponPurchase =
-        game->getShopUpgradeCatalog().at(category).at(upgradeId)
-            .unlocksMeleeWeapon;
+    const ShopUpgradeDefinition& selectedUpgrade =
+        game->getShopUpgradeCatalog().at(category).at(upgradeId);
+    const bool meleeWeaponPurchase = selectedUpgrade.unlocksMeleeWeapon;
+    const bool equipmentPurchase =
+        selectedUpgrade.equipmentKind != ShopEquipmentKind::None;
 
     if (selectedCategory == 0 && !viewingWeaponUpgrades)
     {
@@ -1350,7 +1457,9 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     }
     statusMessage = meleeWeaponPurchase
         ? "ARMA MELEE COMPRADA Y ANADIDA AL INVENTARIO"
-        : "MEJORA COMPRADA";
+        : (equipmentPurchase
+               ? "EQUIPO COMPRADO Y ANADIDO AL INVENTARIO"
+               : "MEJORA COMPRADA");
     statusIsError = false;
 }
 

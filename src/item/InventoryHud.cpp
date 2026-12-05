@@ -1,5 +1,6 @@
 #include "item/InventoryHud.hpp"
 #include "GameConfig.hpp"
+#include "item/DefensiveEquipmentItem.hpp"
 #include "item/Item.hpp"
 #include <algorithm>
 #include <array>
@@ -112,6 +113,34 @@ void drawInventoryHud(
                 sf::FloatRect(
                     {left + 18.f * scale, top + 22.f * scale},
                     {42.f * scale, 42.f * scale}));
+
+            if (const auto* equipment =
+                    dynamic_cast<const DefensiveEquipmentItem*>(item))
+            {
+                const float barWidth = 42.f * scale;
+                const float barHeight = 4.f * scale;
+                sf::RectangleShape background({barWidth, barHeight});
+                background.setPosition({
+                    left + 18.f * scale,
+                    top + 67.f * scale
+                });
+                background.setFillColor(sf::Color(35, 35, 35, 230));
+                window.draw(background);
+
+                const float durability = equipment->getDurabilityFraction();
+                sf::RectangleShape bar({
+                    barWidth * durability,
+                    barHeight
+                });
+                bar.setPosition(background.getPosition());
+                bar.setFillColor(
+                    durability > 0.6f
+                        ? sf::Color(90, 210, 115)
+                        : (durability > 0.3f
+                               ? sf::Color(235, 190, 75)
+                               : sf::Color(220, 75, 65)));
+                window.draw(bar);
+            }
         }
     }
 }
