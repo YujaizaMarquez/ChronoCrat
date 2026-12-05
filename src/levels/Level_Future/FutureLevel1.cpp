@@ -143,6 +143,13 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
         player.getPosition().y + GameConfig::FutureLevel1::WeaponSpawnOffsetY
     });
     worldWeapons.append(std::move(starterWeapon));
+    setItemPickupRadius(GameConfig::FutureLevel1::WeaponPickupRadius);
+    addEnemyDropRule(
+        GameConfig::FutureLevel1::MedkitDropChancePercent,
+        []() { return std::make_unique<Medkit>(); });
+    addEnemyDropRule(
+        GameConfig::FutureLevel1::WeaponDropChancePercent,
+        []() { return std::make_unique<Weapon>(); });
 }
 
 Player& FutureLevel1::getPlayer()
@@ -792,28 +799,4 @@ void FutureLevel1::drawRadioactiveVents()
             static_cast<std::uint8_t>(std::clamp(alpha, 0.f, 255.f))));
         window->draw(puff);
     }
-}
-
-void FutureLevel1::spawnEnemyDrop(const sf::Vector2f& position)
-{
-    static std::mt19937 rng(std::random_device{}());
-    std::uniform_int_distribution<int> rollDist(1, 100);
-    const int roll = rollDist(rng);
-
-    if (roll <= GameConfig::FutureLevel1::MedkitDropChancePercent)
-        {
-            auto droppedMedkit = std::make_unique<Medkit>();
-            droppedMedkit->setPosition(position);
-            worldWeapons.append(std::move(droppedMedkit));
-            return;
-        }
-
-    if (roll <= GameConfig::FutureLevel1::MedkitDropChancePercent +
-                    GameConfig::FutureLevel1::WeaponDropChancePercent)
-        {
-            auto droppedWeapon = std::make_unique<Weapon>();
-            droppedWeapon->setPosition(position);
-            worldWeapons.append(std::move(droppedWeapon));
-        }
-    
 }

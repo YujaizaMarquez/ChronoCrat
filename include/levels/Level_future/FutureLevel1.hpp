@@ -71,7 +71,6 @@ private:
     void updatePlayerWeapon(float deltaTime);
     void updatePlayerBullets(float deltaTime);
     void updateRadioactiveVents(float deltaTime);
-    void spawnEnemyDrop(const sf::Vector2f& position);
     void drawRadioactiveVents();
     void drawAmmoCounter(int ammo);
 };

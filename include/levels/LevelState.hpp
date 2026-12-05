@@ -8,6 +8,8 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "item/Item.hpp"
+#include <functional>
 
 struct LevelEnemySpawn
 {
@@ -51,6 +53,12 @@ struct LevelWorldBounds
 
 class Player;
 
+struct EnemyDropRule
+{
+    int chancePercent;
+    std::function<std::unique_ptr<Item>()> factory;
+};
+
 class LevelState : public State
 {
 public:
@@ -91,6 +99,14 @@ protected:
     const sf::View& getCameraView() const;
     void addWorldCoin(const sf::Vector2f& position);
 
+    void addEnemyDropRule(
+        int chancePercent,
+        std::function<std::unique_ptr<Item>()> factory);
+    void clearEnemyDropRules();
+    void setItemPickupRadius(float radius);
+    void addWorldItem(std::unique_ptr<Item> item);
+    void spawnEnemyDrop(const sf::Vector2f& position);
+
 private:
     enum class EncounterStatus
     {
@@ -111,6 +127,9 @@ private:
     bool playerShopUpgradesApplied = false;
     bool levelCompleted = false;
     bool resultShown = false;
+    Designar::DynArray<EnemyDropRule> enemyDropRules;
+    Designar::DynArray<std::unique_ptr<Item>> worldItems;
+    float itemPickupRadius = GameConfig::Item::PickupRadius;
 
     void processEncounterTriggers();
     bool canActivateEncounter(int encounterIndex) const;
@@ -119,4 +138,7 @@ private:
     void drawWorldCoins();
     void drawCoinCounter();
     void clampCameraCenter(sf::Vector2f& center) const;
+    bool tryPickupWorldItem();
+    void updateWorldItems(float deltaTime);
+    void drawWorldItems();
 };

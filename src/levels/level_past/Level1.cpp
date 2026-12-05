@@ -3,6 +3,7 @@
 #include "Soldier.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
+#include "item/Medkit.hpp"
 #include <cmath>
 #include <cstdint>
 #include <stdexcept>
@@ -171,7 +172,11 @@ Level1::Level1(sf::RenderWindow* window, Game* game)
         GameConfig::Level1::SecondWeaponSpawnMapY * scale
     });
     worldWeapons.append(std::move(secondWorldWeapon));
+    setItemPickupRadius(GameConfig::Level1::WeaponPickupRadius);
+    addEnemyDropRule(35, []() { return std::make_unique<Medkit>(); });
+    addEnemyDropRule(15, []() { return std::make_unique<Weapon>(); });
 }
+
 
 Player& Level1::getPlayer()
 {
@@ -186,15 +191,20 @@ sf::Vector2f Level1::getPlayerPosition() const
 void Level1::handleLevelEvent(sf::Event& event)
 {
     const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
-    if (keyPressed == nullptr)
+    if (keyPressed == nullptr || playerDefeated)
     {
+        return;
+    }
+
+    if (keyPressed->code == sf::Keyboard::Key::F)
+    {
+        player.useMedkit();
         return;
     }
 
     if (keyPressed->code != sf::Keyboard::Key::E ||
         worldWeapons.is_empty() ||
-        !player.getInventory().hasSpace() ||
-        playerDefeated)
+        !player.getInventory().hasSpace())
     {
         return;
     }
@@ -287,6 +297,7 @@ void Level1::updateLevel(
             {
                 bossEnemy = nullptr;
             }
+            spawnEnemyDrop(enemy.getPosition());
             enemies.remove_pos_closing_breach(index);
         }
         else

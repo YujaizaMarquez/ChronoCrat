@@ -2,6 +2,8 @@
 #include "Caveman.hpp"
 #include "GameConfig.hpp"
 #include "item/BoneItem.hpp"
+#include "item/BoneItem.hpp"
+#include "item/Medkit.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -123,6 +125,9 @@ PastLevel2::PastLevel2(sf::RenderWindow* window, Game* game)
         player.getPosition().y
     });
     worldItems.append(std::move(bone));
+    setItemPickupRadius(GameConfig::PastLevel2::BonePickupRadius);
+    addEnemyDropRule(35, []() { return std::make_unique<Medkit>(); });
+    addEnemyDropRule(15, []() { return std::make_unique<BoneItem>(); });
 }
 
 Player& PastLevel2::getPlayer()
@@ -138,9 +143,18 @@ sf::Vector2f PastLevel2::getPlayerPosition() const
 void PastLevel2::handleLevelEvent(sf::Event& event)
 {
     const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
-    if (keyPressed == nullptr ||
-        keyPressed->code != sf::Keyboard::Key::E ||
-        playerDefeated ||
+    if (keyPressed == nullptr || playerDefeated)
+    {
+        return;
+    }
+
+    if (keyPressed->code == sf::Keyboard::Key::F)
+    {
+        player.useMedkit();
+        return;
+    }
+
+    if (keyPressed->code != sf::Keyboard::Key::E ||
         !player.getInventory().hasSpace())
     {
         return;
@@ -219,6 +233,7 @@ void PastLevel2::updateLevel(
 
         if (enemy.isDead())
         {
+            spawnEnemyDrop(enemy.getPosition());
             enemies.remove_pos_closing_breach(index);
         }
         else
