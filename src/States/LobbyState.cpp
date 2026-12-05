@@ -2,6 +2,7 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "States/LevelSelectionMenu.hpp"
+#include "States/ShopRoomState.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -161,14 +162,14 @@ void LobbyState::updateLayout(bool resetPlayerPosition)
         {w * 0.06f, wallFloorY + 26.f},
         {w * 0.88f, h * 0.28f});
 
-    const float doorW = std::clamp(w * 0.088f, 96.f, 140.f);
-    const float doorH = std::clamp(h * 0.25f, 150.f, 220.f);
+    const float doorW = std::clamp(w * 0.078f, 84.f, 124.f);
+    const float doorH = std::clamp(h * 0.24f, 146.f, 212.f);
 
     doors.clear();
     doors.push_back({
         PortalKind::MapTerminal,
         LevelEra::None,
-        {w * 0.14f, wallFloorY},
+        {w * 0.11f, wallFloorY},
         {doorW * 0.82f, doorH * 0.72f},
         doorW,
         120.f,
@@ -176,9 +177,19 @@ void LobbyState::updateLayout(bool resetPlayerPosition)
         "MAPA ARBOL"
     });
     doors.push_back({
+        PortalKind::Shop,
+        LevelEra::None,
+        {w * 0.26f, wallFloorY},
+        {doorW * 0.96f, doorH * 0.92f},
+        doorW * 1.05f,
+        120.f,
+        sf::Color(250, 195, 75),
+        "TIENDA"
+    });
+    doors.push_back({
         PortalKind::Era,
         LevelEra::Past,
-        {w * 0.32f, wallFloorY},
+        {w * 0.42f, wallFloorY},
         {doorW, doorH},
         doorW * 1.05f,
         120.f,
@@ -188,7 +199,7 @@ void LobbyState::updateLayout(bool resetPlayerPosition)
     doors.push_back({
         PortalKind::Era,
         LevelEra::Present,
-        {w * 0.50f, wallFloorY},
+        {w * 0.58f, wallFloorY},
         {doorW, doorH},
         doorW * 1.05f,
         120.f,
@@ -198,7 +209,7 @@ void LobbyState::updateLayout(bool resetPlayerPosition)
     doors.push_back({
         PortalKind::Era,
         LevelEra::Future,
-        {w * 0.68f, wallFloorY},
+        {w * 0.74f, wallFloorY},
         {doorW, doorH},
         doorW * 1.05f,
         120.f,
@@ -208,8 +219,8 @@ void LobbyState::updateLayout(bool resetPlayerPosition)
     doors.push_back({
         PortalKind::FinalBoss,
         LevelEra::None,
-        {w * 0.86f, wallFloorY},
-        {doorW * 1.18f, doorH * 1.14f},
+        {w * 0.89f, wallFloorY},
+        {doorW * 1.15f, doorH * 1.10f},
         doorW * 1.2f,
         125.f,
         sf::Color(230, 65, 105),
@@ -300,7 +311,7 @@ bool LobbyState::isDoorAvailable(const DoorZone& door) const
     {
         return false;
     }
-
+    
     const LevelTree& tree = game->getLevelTree();
     if (door.kind == PortalKind::MapTerminal)
     {
@@ -313,6 +324,10 @@ bool LobbyState::isDoorAvailable(const DoorZone& door) const
     if (tree.is_era_completed(door.era))
     {
         return false;
+    }
+    if (door.kind == PortalKind::MapTerminal || door.kind == PortalKind::Shop)
+    {
+        return true;
     }
     return tree.get_next_level(door.era) != nullptr ||
            tree.can_fight_mini_boss(door.era);
@@ -330,6 +345,12 @@ std::string LobbyState::getDoorSubtitle(const DoorZone& door) const
     {
         return "VER ARBOL";
     }
+
+    if (door.kind == PortalKind::Shop)
+    {
+        return "MEJORAS";
+    }
+
     if (door.kind == PortalKind::FinalBoss)
     {
         if (isDoorCompleted(door))
@@ -356,6 +377,7 @@ std::string LobbyState::getDoorSubtitle(const DoorZone& door) const
             ? "MINIJEFE"
             : "MINIJEFE PROX";
     }
+
     return "BLOQUEADA";
 }
 
@@ -383,6 +405,21 @@ void LobbyState::interactWithDoor(const DoorZone& door)
             },
             0.30f,
             0.30f);
+        return;
+    }
+    
+     if (door.kind == PortalKind::Shop)
+    {
+        Game* g = game;
+        sf::RenderWindow* win = window;
+        game->startIrisTransition(
+            irisCenter,
+            [g, win]()
+            {
+                g->pushState(std::make_shared<ShopRoomState>(win, g));
+            },
+            0.35f,
+            0.35f);
         return;
     }
 
@@ -519,7 +556,7 @@ void LobbyState::drawRoom()
     window->draw(upperTrim);
 
     // Columnas entre puertas
-    const float pillarPositions[] = {0.04f, 0.23f, 0.41f, 0.59f, 0.77f, 0.96f};
+    const float pillarPositions[] = {0.03f, 0.185f, 0.34f, 0.50f, 0.66f, 0.815f, 0.97f};
     for (float ratio : pillarPositions)
     {
         sf::RectangleShape pillar({24.f, wallFloorY - h * 0.16f});

@@ -1,11 +1,12 @@
 #include "States/LevelResultState.hpp"
 #include "Game.hpp"
+#include "States/SaveSlotState.hpp"
 #include <cctype>
 #include <cstdint>
+#include <memory>
 
 namespace
 {
-// Fuente bitmap 5x7 para caracteres usados en los menús (sin depender de .ttf)
 const std::uint8_t* getGlyph5x7(char rawChar)
 {
     const char c = static_cast<char>(std::toupper(static_cast<unsigned char>(rawChar)));
@@ -28,6 +29,7 @@ const std::uint8_t* getGlyph5x7(char rawChar)
     static constexpr std::uint8_t T[7] = {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04};
     static constexpr std::uint8_t U[7] = {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E};
     static constexpr std::uint8_t V[7] = {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04};
+    static constexpr std::uint8_t Y[7] = {0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04};
     static constexpr std::uint8_t SPACE[7] = {0, 0, 0, 0, 0, 0, 0};
 
     switch (c)
@@ -51,6 +53,7 @@ const std::uint8_t* getGlyph5x7(char rawChar)
         case 'T': return T;
         case 'U': return U;
         case 'V': return V;
+        case 'Y': return Y;
         default: return SPACE;
     }
 }
@@ -68,12 +71,15 @@ LevelResultState::LevelResultState(
     if (result == Result::Victory)
     {
         buttonLabels[0] = "SIGUIENTE NIVEL";
+        buttonLabels[1] = "VOLVER AL LOBBY";
+        buttonLabels[2] = "GUARDAR PARTIDA";
     }
     else
     {
         buttonLabels[0] = "REINTENTAR";
+        buttonLabels[1] = "VOLVER AL LOBBY";
+        buttonLabels[2] = "MENU PRINCIPAL";
     }
-    buttonLabels[1] = "MENU PRINCIPAL";
 
     updateLayout();
 }
@@ -84,9 +90,9 @@ void LevelResultState::updateLayout()
     const float centerX = static_cast<float>(windowSize.x) * 0.5f;
     const float centerY = static_cast<float>(windowSize.y) * 0.5f;
 
-    const sf::Vector2f buttonSize(360.f, 68.f);
-    const float firstButtonY = centerY + 10.f;
-    const float spacing = 92.f;
+    const sf::Vector2f buttonSize(390.f, 64.f);
+    const float firstButtonY = centerY - 24.f;
+    const float spacing = 84.f;
 
     for (std::size_t i = 0; i < buttons.size(); ++i)
     {
@@ -134,7 +140,24 @@ void LevelResultState::activateButton(int index)
 
     if (index == 1)
     {
-        game->returnToMainMenu();
+        game->returnToLobby();
+        return;
+    }
+
+    if (index == 2)
+    {
+        if (result == Result::Victory)
+        {
+            game->pushState(std::make_shared<SaveSlotState>(
+                window,
+                game,
+                *this,
+                SaveSlotState::Mode::Save));
+        }
+        else
+        {
+            game->returnToMainMenu();
+        }
     }
 }
 
@@ -159,18 +182,19 @@ void LevelResultState::handleEvent(sf::Event& event)
         return;
     }
 
+    const int count = static_cast<int>(buttons.size());
     if (const auto* keyPressed = event.getIf<sf::Event::KeyPressed>())
     {
         if (keyPressed->code == sf::Keyboard::Key::Up ||
             keyPressed->code == sf::Keyboard::Key::W)
         {
-            selectedIndex = (selectedIndex + 1) % 2;
+            selectedIndex = (selectedIndex + count - 1) % count;
             return;
         }
         if (keyPressed->code == sf::Keyboard::Key::Down ||
             keyPressed->code == sf::Keyboard::Key::S)
         {
-            selectedIndex = (selectedIndex + 1) % 2;
+            selectedIndex = (selectedIndex + 1) % count;
             return;
         }
         if (keyPressed->code == sf::Keyboard::Key::Enter ||
@@ -181,7 +205,7 @@ void LevelResultState::handleEvent(sf::Event& event)
         }
         if (keyPressed->code == sf::Keyboard::Key::Escape)
         {
-            activateButton(1);
+            game->returnToLobby();
             return;
         }
     }
@@ -204,10 +228,8 @@ void LevelResultState::handleEvent(sf::Event& event)
 
 void LevelResultState::draw()
 {
-    // 1. Dibujar el nivel congelado de fondo
     backgroundLevel.draw();
 
-    // 2. Capa oscura semitransparente
     window->setView(window->getDefaultView());
     const sf::Vector2u windowSize = window->getSize();
     const float centerX = static_cast<float>(windowSize.x) * 0.5f;
@@ -220,24 +242,21 @@ void LevelResultState::draw()
     overlay.setFillColor(sf::Color(10, 12, 18, 175));
     window->draw(overlay);
 
-    // 3. Panel central
     const sf::Color accentColor = result == Result::Victory
         ? sf::Color(70, 210, 115)
         : sf::Color(220, 65, 65);
 
-    sf::RectangleShape panel({520.f, 360.f});
-    panel.setOrigin({260.f, 180.f});
-    panel.setPosition({centerX, centerY + 10.f});
+    sf::RectangleShape panel({540.f, 440.f});
+    panel.setOrigin({270.f, 220.f});
+    panel.setPosition({centerX, centerY + 18.f});
     panel.setFillColor(sf::Color(22, 26, 36, 235));
     panel.setOutlineColor(accentColor);
     panel.setOutlineThickness(4.f);
     window->draw(panel);
 
-    // 4. Título (VICTORIA / DERROTA)
     const std::string title = result == Result::Victory ? "VICTORIA" : "DERROTA";
-    drawPixelText(title, {centerX, centerY - 105.f}, 8.f, accentColor);
+    drawPixelText(title, {centerX, centerY - 135.f}, 8.f, accentColor);
 
-    // 5. Botones
     for (std::size_t i = 0; i < buttons.size(); ++i)
     {
         const bool isSelected = static_cast<int>(i) == selectedIndex;
@@ -254,7 +273,7 @@ void LevelResultState::draw()
         drawPixelText(
             buttonLabels[i],
             buttons[i].getPosition(),
-            3.5f,
+            3.3f,
             isSelected ? sf::Color::White : sf::Color(200, 205, 215));
     }
 }

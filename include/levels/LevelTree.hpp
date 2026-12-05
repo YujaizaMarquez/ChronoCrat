@@ -99,6 +99,18 @@ public:
     bool can_fight_final_boss() const;
     bool complete_final_boss();
 
+    int get_levels_per_era() const;
+    void reset_progress();
+    bool is_node_completed(
+        LevelInfo::Type type,
+        LevelEra era,
+        int number = 0) const;
+    bool set_node_completed(
+        LevelInfo::Type type,
+        LevelEra era,
+        int number,
+        bool completed);
+
 private:
     Designar::MTreeNode<LevelInfo>* root = nullptr;
     Designar::MTreeNode<LevelInfo>* finalBoss = nullptr;

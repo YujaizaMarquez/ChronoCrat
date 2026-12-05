@@ -25,6 +25,28 @@ bool isWeaponUpgrade(const std::string& upgradeId)
            upgradeId == ShopUpgradeIds::MagazineCapacity ||
            upgradeId == ShopUpgradeIds::WeaponRange;
 }
+
+std::string eraToKey(LevelEra era)
+{
+    switch (era)
+    {
+        case LevelEra::Past: return "past";
+        case LevelEra::Present: return "present";
+        case LevelEra::Future: return "future";
+        default: return "none";
+    }
+}
+
+std::string eraToDisplayName(LevelEra era)
+{
+    switch (era)
+    {
+        case LevelEra::Past: return "PASADO";
+        case LevelEra::Present: return "PRESENTE";
+        case LevelEra::Future: return "FUTURO";
+        default: return "LOBBY";
+    }
+}
 }
 
 Game::Game() 
@@ -180,14 +202,21 @@ void Game::startNextLevel()
         }
 
         const auto* nextLevel = levelTree.get_next_level(lastPlayedEra);
-        if (nextLevel != nullptr)
+        if (nextLevel != nullptr &&
+            startLevel(lastPlayedEra, nextLevel->get_key().number))
         {
-            startLevel(lastPlayedEra, nextLevel->get_key().number);
+            return;
         }
-        else if (levelTree.can_fight_mini_boss(lastPlayedEra))
+
+        if (levelTree.can_fight_mini_boss(lastPlayedEra) &&
+            startMiniBoss(lastPlayedEra))
         {
-            startMiniBoss(lastPlayedEra);
+            return;
         }
+
+        states.clear();
+        levelTree.release_all_states();
+        pushState(std::make_shared<LobbyState>(window.get(), this));
     };
 }
 
@@ -198,10 +227,11 @@ bool Game::startNewGame()
         return false;
     }
 
+    levelTree.reset_progress();
     accumulatedCoins = 0;
     shopUpgradeLevels.clear();
     weaponUpgradeLevels.clear();
-    pushState(std::make_shared<LobbyState>(window.get(), this));;
+    pushState(std::make_shared<LobbyState>(window.get(), this));
 
     return true;
 }
@@ -913,4 +943,113 @@ void Game::run()
             action();
         }
     }
+}
+
+void Game::requestPopState()
+{
+    pendingTransition = [this]()
+    {
+        popState();
+    };
+}
+
+SaveData Game::buildSaveData() const
+{
+    SaveData data;
+    data.currentEra = eraToDisplayName(lastPlayedEra);
+    data.levelId = lastPlayedLevelNumber;
+    data.accumulatedCoins = accumulatedCoins;
+    data.shopUpgradeLevels = shopUpgradeLevels;
+    data.weaponUpgradeLevels = weaponUpgradeLevels;
+
+    const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
+    const int levelsPerEra = levelTree.get_levels_per_era();
+    for (LevelEra era : eras)
+    {
+        const std::string prefix = eraToKey(era);
+        for (int number = 1; number <= levelsPerEra; ++number)
+        {
+            if (levelTree.is_node_completed(LevelInfo::Type::Level, era, number))
+            {
+                data.completedNodes.append(
+                    prefix + "_level_" + std::to_string(number));
+            }
+        }
+        if (levelTree.is_node_completed(LevelInfo::Type::MiniBoss, era, 0))
+        {
+            data.completedNodes.append(prefix + "_miniboss");
+        }
+    }
+
+    if (levelTree.is_node_completed(LevelInfo::Type::FinalBoss, LevelEra::None, 0))
+    {
+        data.completedNodes.append("final_boss");
+    }
+
+    return data;
+}
+
+bool Game::saveGameToSlot(int slot) const
+{
+    return SaveManager::saveSlot(slot, buildSaveData());
+}
+
+bool Game::loadGameFromSlot(int slot)
+{
+    SaveData data;
+    if (!SaveManager::loadSlot(slot, data))
+    {
+        return false;
+    }
+
+    levelTree.reset_progress();
+    const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
+    const int levelsPerEra = levelTree.get_levels_per_era();
+
+    for (std::size_t i = 0; i < data.completedNodes.size(); ++i)
+    {
+        const std::string& token = data.completedNodes[i];
+        if (token == "final_boss")
+        {
+            levelTree.set_node_completed(
+                LevelInfo::Type::FinalBoss, LevelEra::None, 0, true);
+            continue;
+        }
+
+        for (LevelEra era : eras)
+        {
+            const std::string prefix = eraToKey(era);
+            if (token == prefix + "_miniboss")
+            {
+                levelTree.set_node_completed(
+                    LevelInfo::Type::MiniBoss, era, 0, true);
+                break;
+            }
+
+            for (int number = 1; number <= levelsPerEra; ++number)
+            {
+                if (token == prefix + "_level_" + std::to_string(number))
+                {
+                    levelTree.set_node_completed(
+                        LevelInfo::Type::Level, era, number, true);
+                    break;
+                }
+            }
+        }
+    }
+
+    accumulatedCoins = data.accumulatedCoins;
+    shopUpgradeLevels = data.shopUpgradeLevels;
+    weaponUpgradeLevels = data.weaponUpgradeLevels;
+
+    pendingTransition = [this]()
+    {
+        states.clear();
+        levelTree.release_all_states();
+        hasActiveEra = false;
+        unlockAllLevels = false;
+        pushState(std::make_shared<LobbyState>(window.get(), this));
+    };
+
+    return true;
 }

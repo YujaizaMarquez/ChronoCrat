@@ -26,8 +26,8 @@ public:
 private:
     State& backgroundLevel;
     Result result;
-    std::array<sf::RectangleShape, 2> buttons;
-    std::array<std::string, 2> buttonLabels;
+    std::array<sf::RectangleShape, 3> buttons;
+    std::array<std::string, 3> buttonLabels;
     int selectedIndex = 0;
 
     void updateLayout();

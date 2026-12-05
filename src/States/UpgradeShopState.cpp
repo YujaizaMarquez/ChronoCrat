@@ -10,6 +10,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <unordered_map>
+#include <cmath>
 
 namespace
 {
@@ -81,8 +82,22 @@ UpgradeShopState::UpgradeShopState(
     sf::RenderWindow* window,
     Game* game,
     LevelState& backgroundLevel)
+    : UpgradeShopState(
+          window,
+          game,
+          static_cast<State&>(backgroundLevel),
+          &backgroundLevel)
+{
+}
+
+UpgradeShopState::UpgradeShopState(
+    sf::RenderWindow* window,
+    Game* game,
+    State& backgroundState,
+    LevelState* activeLevel)
     : State(window, game),
-      backgroundLevel(backgroundLevel),
+      backgroundState(backgroundState),
+      activeLevel(activeLevel),
       panel({100.f, 100.f})
 {
     for (const auto& category : game->getShopUpgradeCatalog())
@@ -311,7 +326,7 @@ void UpgradeShopState::handleEvent(sf::Event& event)
 
 void UpgradeShopState::draw()
 {
-    backgroundLevel.draw();
+    backgroundState.draw();
     window->setView(window->getDefaultView());
     const sf::Vector2u size = window->getSize();
     sf::RectangleShape overlay({
@@ -324,13 +339,15 @@ void UpgradeShopState::draw()
 
     const sf::Vector2f panelPosition = panel.getPosition();
     const sf::Vector2f panelSize = panel.getSize();
-    const std::string inventoryTitle = viewingWeaponUpgrades
-        ? "INVENTARIO > " +
-              game->getShopUpgradeCatalog()
-                  .at(ShopUpgradeIds::Weapons)
-                  .at(selectedWeaponId)
-                  .name
-        : "INVENTARIO";
+    const std::string shopRootTitle =
+    activeLevel == nullptr ? "TIENDA" : "INVENTARIO";
+const std::string inventoryTitle = viewingWeaponUpgrades
+    ? shopRootTitle + " > " +
+          game->getShopUpgradeCatalog()
+              .at(ShopUpgradeIds::Weapons)
+              .at(selectedWeaponId)
+              .name
+    : shopRootTitle;
     drawPixelText(
         inventoryTitle,
         {
@@ -619,15 +636,19 @@ void UpgradeShopState::draw()
             sf::Color(255, 201, 111));
     }
 
+    const bool restoreBlockedInLobby =
+        activeLevel == nullptr && selectedId == ShopUpgradeIds::RestoreHealth;
     const bool weaponList = selectedCategory == 0 && !viewingWeaponUpgrades;
     const bool weaponAlreadyUnlocked =
         weaponList &&
         game->getShopUpgradeLevel(ShopUpgradeIds::Weapons, selectedId) > 0;
     const bool maxed = currentLevel >= selectedUpgrade.maximumLevel;
     const bool affordable = game->getAccumulatedCoins() >= price;
-    const bool canBuy = weaponList
-        ? (weaponAlreadyUnlocked || affordable)
-        : (!maxed && affordable);
+    const bool canBuy = restoreBlockedInLobby
+        ? false
+        : (weaponList
+               ? (weaponAlreadyUnlocked || affordable)
+               : (!maxed && affordable));
     buyButton.setFillColor(
         canBuy ? sf::Color(57, 83, 62) : sf::Color(65, 53, 54));
     buyButton.setOutlineColor(
@@ -642,7 +663,11 @@ void UpgradeShopState::draw()
     std::string buyLabel = weaponList && weaponAlreadyUnlocked
         ? "MEJORAS DEL ARMA"
         : "COMPRAR - " + std::to_string(price);
-    if (!weaponList && maxed)
+    if (restoreBlockedInLobby)
+    {
+        buyLabel = "SOLO EN COMBATE";
+    }
+    else if (!weaponList && maxed)
     {
         buyLabel = "NIVEL MAXIMO";
     }
@@ -660,7 +685,7 @@ void UpgradeShopState::draw()
         2.f * interfaceScale,
         canBuy ? sf::Color::White : sf::Color(190, 170, 170));
     drawPixelText(
-        "CONTINUAR NIVEL",
+        activeLevel != nullptr ? "CONTINUAR NIVEL" : "CERRAR TIENDA",
         continueButton.getPosition() + continueButton.getSize() / 2.f,
         2.f * interfaceScale,
         sf::Color::White);
@@ -857,19 +882,31 @@ void UpgradeShopState::purchaseSelectedUpgrade()
             statusIsError = true;
             return;
         }
-        backgroundLevel.applyShopUpgrades();
+        if (activeLevel != nullptr)
+        {
+            activeLevel->applyShopUpgrades();
+        }
         openSelectedWeaponUpgrades();
         statusMessage = "ARMA DESBLOQUEADA";
         statusIsError = false;
         return;
     }
 
-    if (!backgroundLevel.canApplyImmediateShopUpgrade(upgradeId))
+    if (upgradeId == ShopUpgradeIds::RestoreHealth && activeLevel == nullptr)
+    {
+        statusMessage = "SOLO EN COMBATE";
+        statusIsError = true;
+        return;
+    }
+
+    if (activeLevel != nullptr &&
+        !activeLevel->canApplyImmediateShopUpgrade(upgradeId))
     {
         statusMessage = "SALUD COMPLETA";
         statusIsError = true;
         return;
     }
+
     const std::string weaponId =
         viewingWeaponUpgrades ? selectedWeaponId : "";
     if (!game->purchaseShopUpgrade(category, upgradeId, weaponId))
@@ -882,10 +919,13 @@ void UpgradeShopState::purchaseSelectedUpgrade()
         return;
     }
 
-    backgroundLevel.applyShopUpgrades();
-    if (upgradeId == ShopUpgradeIds::RestoreHealth)
+    if (activeLevel != nullptr)
     {
-        backgroundLevel.applyImmediateShopUpgrade(upgradeId);
+        activeLevel->applyShopUpgrades();
+        if (upgradeId == ShopUpgradeIds::RestoreHealth)
+        {
+            activeLevel->applyImmediateShopUpgrade(upgradeId);
+        }
     }
     statusMessage = "MEJORA COMPRADA";
     statusIsError = false;
@@ -893,8 +933,17 @@ void UpgradeShopState::purchaseSelectedUpgrade()
 
 void UpgradeShopState::continueToNextLevel()
 {
-    if (game != nullptr)
+    if (game == nullptr)
+    {
+        return;
+    }
+
+    if (activeLevel != nullptr)
     {
         game->startNextLevel();
+    }
+    else
+    {
+        game->requestPopState();
     }
 }
