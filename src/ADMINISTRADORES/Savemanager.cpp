@@ -71,6 +71,14 @@ bool SaveManager::saveGame(const SaveData& data, const std::string& filepath)
         j["currentEra"] = data.currentEra;
         j["levelId"] = data.levelId;
         j["accumulatedCoins"] = data.accumulatedCoins;
+        j["weaponInventoryOrder"] = data.weaponInventoryOrder;
+
+        nlohmann::json ownedWeaponsJson = nlohmann::json::array();
+        for (std::size_t i = 0; i < data.ownedWeaponIds.size(); ++i)
+        {
+            ownedWeaponsJson.push_back(data.ownedWeaponIds[i]);
+        }
+        j["ownedWeaponIds"] = ownedWeaponsJson;
 
         nlohmann::json completedJson = nlohmann::json::array();
         for (std::size_t i = 0; i < data.completedNodes.size(); ++i)
@@ -137,6 +145,23 @@ bool SaveManager::loadGame(SaveData& outData, const std::string& filepath)
         outData.currentEra = j.value("currentEra", std::string("PASADO"));
         outData.levelId = j.value("levelId", 1);
         outData.accumulatedCoins = j.value("accumulatedCoins", std::uint64_t{0});
+        outData.weaponInventoryOrder =
+            j.value("weaponInventoryOrder", 0);
+        outData.hasOwnedWeaponData =
+            j.contains("ownedWeaponIds") &&
+            j["ownedWeaponIds"].is_array();
+        outData.ownedWeaponIds.clear();
+        if (outData.hasOwnedWeaponData)
+        {
+            for (const auto& weaponId : j["ownedWeaponIds"])
+            {
+                if (weaponId.is_string())
+                {
+                    outData.ownedWeaponIds.append(
+                        weaponId.get<std::string>());
+                }
+            }
+        }
 
         outData.completedNodes.clear();
         if (j.contains("completedNodes") && j["completedNodes"].is_array())

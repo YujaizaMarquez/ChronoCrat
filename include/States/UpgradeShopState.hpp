@@ -62,10 +62,11 @@ private:
         ShopUpgradeIds::MagazineCapacity,
         ShopUpgradeIds::WeaponRange
     };
-    std::array<sf::RectangleShape, 3> categoryButtons;
+    std::array<sf::RectangleShape, 4> categoryButtons;
     sf::RectangleShape panel;
     sf::RectangleShape weaponBackButton;
     sf::RectangleShape buyButton;
+    sf::RectangleShape swapButton;
     sf::RectangleShape continueButton;
     std::vector<sf::RectangleShape> itemRows;
     std::unordered_map<std::string, std::unique_ptr<sf::Texture>> iconTextures;
@@ -73,6 +74,7 @@ private:
     int selectedCategory = 0;
     int selectedItem = 0;
     float interfaceScale = 1.f;
+    bool viewingInventory = false;
     bool viewingWeaponUpgrades = false;
     std::string selectedWeaponId;
     std::string statusMessage;
@@ -92,5 +94,8 @@ private:
     void openSelectedWeaponUpgrades();
     void returnToWeaponList();
     void purchaseSelectedUpgrade();
+    void swapSelectedWeapon();
+    void toggleWeaponOrder();
+    bool canSwapSelectedWeapon() const;
     void continueToNextLevel();
 };

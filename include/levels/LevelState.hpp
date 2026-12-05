@@ -3,6 +3,7 @@
 #include "GameConfig.hpp"
 #include "State.hpp"
 #include "item/CoinItem.hpp"
+#include "item/Inventory.hpp"
 #include <array.hpp>
 #include <memory>
 #include <optional>
@@ -74,6 +75,10 @@ public:
     void handleEvent(sf::Event& event) final;
     void draw() final;
     void applyShopUpgrades();
+    Inventory& getPlayerInventory();
+    std::string getTopWeaponIdExcept(
+        const std::string& excludedWeaponId = "");
+    bool discardWeaponFromPlayer(const std::string& weaponId);
     bool canApplyImmediateShopUpgrade(const std::string& upgradeId);
     void applyImmediateShopUpgrade(const std::string& upgradeId);
 
@@ -97,7 +102,9 @@ protected:
     bool isPlayerMovementBlocked() const;
     std::optional<LevelArenaBounds> getActiveArenaBounds() const;
     const sf::View& getCameraView() const;
-    void addWorldCoin(const sf::Vector2f& position);
+    void addWorldCoin(
+        const sf::Vector2f& position,
+        unsigned int value = GameConfig::Coin::Value);
 
     void addEnemyDropRule(
         int chancePercent,
@@ -108,6 +115,19 @@ protected:
     void spawnEnemyDrop(const sf::Vector2f& position);
 
 private:
+    struct WorldCoinDrop
+    {
+        std::unique_ptr<CoinItem> coin;
+        std::uint64_t value;
+    };
+
+    struct CoinPickupNotice
+    {
+        std::uint64_t value;
+        sf::Vector2f position;
+        float remainingTime;
+    };
+
     enum class EncounterStatus
     {
         Pending,
@@ -122,7 +142,8 @@ private:
     float cameraFollowSpeed;
     sf::Texture backgroundTexture;
     sf::Sprite backgroundSprite;
-    std::vector<std::unique_ptr<CoinItem>> worldCoins;
+    std::vector<WorldCoinDrop> worldCoins;
+    std::vector<CoinPickupNotice> coinPickupNotices;
     bool playerCoinCountInitialized = false;
     bool playerShopUpgradesApplied = false;
     bool levelCompleted = false;
@@ -134,8 +155,10 @@ private:
     void processEncounterTriggers();
     bool canActivateEncounter(int encounterIndex) const;
     void updateCamera(float deltaTime);
+    void updateCoinPickupNotices(float deltaTime);
     void updateWorldCoins(float deltaTime);
     void drawWorldCoins();
+    void drawCoinPickupNotices();
     void drawCoinCounter();
     void clampCameraCenter(sf::Vector2f& center) const;
     bool tryPickupWorldItem();

@@ -229,6 +229,8 @@ bool Game::startNewGame()
 
     levelTree.reset_progress();
     accumulatedCoins = 0;
+    ownedWeaponIds.clear();
+    weaponInventoryOrder = WeaponInventoryOrder::Damage;
     shopUpgradeLevels.clear();
     weaponUpgradeLevels.clear();
     pushState(std::make_shared<LobbyState>(window.get(), this));
@@ -716,12 +718,18 @@ bool Game::purchaseShopUpgrade(
     else
     {
         shopUpgradeLevels[category][upgradeId] = currentLevel + 1;
+        if (category == ShopUpgradeIds::Weapons &&
+            upgradeEntry->second.unlocksWeapon)
+        {
+            addOwnedWeapon(upgradeId);
+        }
     }
     return true;
 }
 
 void Game::applyShopUpgrades(Player& player) const
 {
+    player.getInventory().setWeaponOrder(weaponInventoryOrder);
     player.applyShopUpgrades(shopUpgradeLevels, weaponUpgradeLevels);
 
     const auto category = shopUpgradeCatalog.find(ShopUpgradeIds::Weapons);
@@ -730,13 +738,7 @@ void Game::applyShopUpgrades(Player& player) const
         return;
     }
 
-    const char* weaponIds[] = {
-        ShopUpgradeIds::Pistol,
-        ShopUpgradeIds::Rifle,
-        ShopUpgradeIds::Shotgun,
-        ShopUpgradeIds::MachineGun
-    };
-    for (const char* weaponId : weaponIds)
+    for (const std::string& weaponId : ownedWeaponIds)
     {
         const auto entry = category->second.find(weaponId);
         if (entry == category->second.end() ||
@@ -762,6 +764,106 @@ void Game::applyShopUpgrades(Player& player) const
             break;
         }
     }
+}
+
+const std::vector<std::string>& Game::getOwnedWeaponIds() const
+{
+    return ownedWeaponIds;
+}
+
+bool Game::ownsWeapon(const std::string& weaponId) const
+{
+    return std::find(
+               ownedWeaponIds.begin(),
+               ownedWeaponIds.end(),
+               weaponId) != ownedWeaponIds.end();
+}
+
+bool Game::addOwnedWeapon(const std::string& weaponId)
+{
+    if (getShopUpgradeLevel(ShopUpgradeIds::Weapons, weaponId) == 0 ||
+        ownsWeapon(weaponId))
+    {
+        return false;
+    }
+
+    ownedWeaponIds.push_back(weaponId);
+    return true;
+}
+
+std::string Game::getTopOwnedWeaponIdExcept(
+    const std::string& excludedWeaponId) const
+{
+    const auto category = shopUpgradeCatalog.find(ShopUpgradeIds::Weapons);
+    if (category == shopUpgradeCatalog.end())
+    {
+        return {};
+    }
+
+    std::string bestWeaponId;
+    int bestPriority = 0;
+    for (const std::string& weaponId : ownedWeaponIds)
+    {
+        if (weaponId == excludedWeaponId)
+        {
+            continue;
+        }
+
+        const auto definition = category->second.find(weaponId);
+        if (definition == category->second.end())
+        {
+            continue;
+        }
+
+        int priority = 0;
+        if (weaponInventoryOrder == WeaponInventoryOrder::Ammunition)
+        {
+            priority = definition->second.magazineCapacity +
+                getWeaponUpgradeLevel(
+                    weaponId,
+                    ShopUpgradeIds::MagazineCapacity) * 5;
+        }
+        else
+        {
+            priority = static_cast<int>(definition->second.weaponDamage) +
+                getWeaponUpgradeLevel(
+                    weaponId,
+                    ShopUpgradeIds::WeaponDamage) * 5;
+        }
+
+        if (bestWeaponId.empty() || priority > bestPriority)
+        {
+            bestWeaponId = weaponId;
+            bestPriority = priority;
+        }
+    }
+
+    return bestWeaponId;
+}
+
+bool Game::discardOwnedWeapon(const std::string& weaponId)
+{
+    const auto weapon = std::find(
+        ownedWeaponIds.begin(),
+        ownedWeaponIds.end(),
+        weaponId);
+    if (weapon == ownedWeaponIds.end())
+    {
+        return false;
+    }
+
+    ownedWeaponIds.erase(weapon);
+    return true;
+}
+
+WeaponInventoryOrder Game::getWeaponInventoryOrder() const
+{
+    return weaponInventoryOrder;
+}
+
+void Game::setWeaponInventoryOrder(WeaponInventoryOrder order)
+{
+    weaponInventoryOrder = order;
 }
 
 const LevelTree& Game::getLevelTree() const
@@ -959,6 +1061,13 @@ SaveData Game::buildSaveData() const
     data.currentEra = eraToDisplayName(lastPlayedEra);
     data.levelId = lastPlayedLevelNumber;
     data.accumulatedCoins = accumulatedCoins;
+    data.weaponInventoryOrder =
+        static_cast<int>(weaponInventoryOrder);
+    data.hasOwnedWeaponData = true;
+    for (const std::string& weaponId : ownedWeaponIds)
+    {
+        data.ownedWeaponIds.append(weaponId);
+    }
     data.shopUpgradeLevels = shopUpgradeLevels;
     data.weaponUpgradeLevels = weaponUpgradeLevels;
 
@@ -1041,6 +1150,44 @@ bool Game::loadGameFromSlot(int slot)
     accumulatedCoins = data.accumulatedCoins;
     shopUpgradeLevels = data.shopUpgradeLevels;
     weaponUpgradeLevels = data.weaponUpgradeLevels;
+    ownedWeaponIds.clear();
+    weaponInventoryOrder =
+        data.weaponInventoryOrder ==
+                static_cast<int>(WeaponInventoryOrder::Ammunition)
+            ? WeaponInventoryOrder::Ammunition
+            : WeaponInventoryOrder::Damage;
+
+    if (data.hasOwnedWeaponData)
+    {
+        for (std::size_t index = 0; index < data.ownedWeaponIds.size(); ++index)
+        {
+            const std::string& weaponId = data.ownedWeaponIds[index];
+            if (getShopUpgradeLevel(ShopUpgradeIds::Weapons, weaponId) > 0 &&
+                std::find(
+                    ownedWeaponIds.begin(),
+                    ownedWeaponIds.end(),
+                    weaponId) == ownedWeaponIds.end())
+            {
+                ownedWeaponIds.push_back(weaponId);
+            }
+        }
+    }
+    else
+    {
+        const char* legacyWeaponIds[] = {
+            ShopUpgradeIds::Pistol,
+            ShopUpgradeIds::Rifle,
+            ShopUpgradeIds::Shotgun,
+            ShopUpgradeIds::MachineGun
+        };
+        for (const char* weaponId : legacyWeaponIds)
+        {
+            if (getShopUpgradeLevel(ShopUpgradeIds::Weapons, weaponId) > 0)
+            {
+                ownedWeaponIds.emplace_back(weaponId);
+            }
+        }
+    }
 
     pendingTransition = [this]()
     {

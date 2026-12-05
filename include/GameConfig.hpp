@@ -115,6 +115,11 @@ inline constexpr float FrameDuration = 0.1f;
 inline constexpr float VisualScale = 2.5f;
 inline constexpr float PickupRadius = 48.f;
 inline constexpr unsigned int Value = 1;
+inline constexpr int EnemyDropChancePercent = 30;
+inline constexpr unsigned int EnemyDropMinimumValue = 1;
+inline constexpr unsigned int EnemyDropMaximumValue = 10;
+inline constexpr float PickupNoticeDuration = 1.2f;
+inline constexpr float PickupNoticeRiseSpeed = 35.f;
 }
 
 namespace Bullet

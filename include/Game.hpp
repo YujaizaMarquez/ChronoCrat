@@ -7,7 +7,9 @@
 #include "Savemanager.hpp"
 #include "State.hpp"
 #include "stack.hpp"
+#include "item/Inventory.hpp"
 #include "levels/LevelTree.hpp"
+#include <vector>
 
 class Player;
 
@@ -24,6 +26,9 @@ class Game
         LevelEra lastPlayedEra = LevelEra::Past;
         int lastPlayedLevelNumber = 1;
         std::uint64_t accumulatedCoins = 0;
+        std::vector<std::string> ownedWeaponIds;
+        WeaponInventoryOrder weaponInventoryOrder =
+            WeaponInventoryOrder::Damage;
         ShopUpgradeCatalog shopUpgradeCatalog;
         ShopUpgradeLevels shopUpgradeLevels;
         WeaponUpgradeLevels weaponUpgradeLevels;
@@ -93,6 +98,14 @@ class Game
         const std::string& upgradeId,
         const std::string& weaponId = "");
     void applyShopUpgrades(Player& player) const;
+    const std::vector<std::string>& getOwnedWeaponIds() const;
+    bool ownsWeapon(const std::string& weaponId) const;
+    bool addOwnedWeapon(const std::string& weaponId);
+    std::string getTopOwnedWeaponIdExcept(
+        const std::string& excludedWeaponId = "") const;
+    bool discardOwnedWeapon(const std::string& weaponId);
+    WeaponInventoryOrder getWeaponInventoryOrder() const;
+    void setWeaponInventoryOrder(WeaponInventoryOrder order);
     const LevelTree& getLevelTree() const;
     void startIrisTransition(
             const sf::Vector2f& screenCenter,

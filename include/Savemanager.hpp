@@ -19,6 +19,9 @@ struct SaveData
     int exp = 0;
     sf::Vector2f position = {200.f, 500.f};
     std::uint64_t accumulatedCoins = 0;
+    Designar::DynArray<std::string> ownedWeaponIds;
+    int weaponInventoryOrder = 0;
+    bool hasOwnedWeaponData = false;
 
     Designar::DynArray<std::string> defeatedBosses;
     Designar::DynArray<std::string> inventory;
