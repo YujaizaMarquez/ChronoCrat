@@ -35,16 +35,23 @@ private:
     Player player;
     EnemyFactory enemyFactory;
     Designar::DynArray<std::unique_ptr<Enemy>> enemies;
+    Designar::DynArray<std::unique_ptr<Enemy>> looseEnemies;
     Designar::DynArray<EnemyEntrance> enteringEnemies;
     Designar::DynArray<std::unique_ptr<Item>> worldItems;
     sf::FloatRect worldBounds;
     Designar::DynArray<sf::FloatRect> movementCollisionAreas;
+    float campfireAnimationTimer = 0.f;
+    float campfireDamageTimer = 0.f;
+    float mistTimer = 0.f;
     int activeEncounterIndex = -1;
     bool levelCompleted = false;
     bool playerDefeated = false;
 
     void initializeCollisionAreas();
     void updateWorldItems(float deltaTime);
+    void updateLooseEnemies(float deltaTime);
+    void drawCampfire();
+    void drawWalkableMist();
     bool collidesAt(const sf::Vector2f& position) const;
     void resolveMovement(
         Entity& entity,

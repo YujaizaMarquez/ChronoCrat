@@ -329,7 +329,7 @@ struct ArenaLayout
 };
 
 inline constexpr char BackgroundPath[] =
-    "assets/era1/prehistoria/prehistoria.jpeg";
+    "assets/era1/prehistoria/prehistoria.png";
 inline constexpr char MeleeDataPath[] = "data/cavernicola_melee.json";
 inline constexpr char SpearDataPath[] = "data/cavernicola_lancero.json";
 inline constexpr float MapImageWidth = 6400.f;
@@ -349,6 +349,18 @@ inline constexpr float EnemyVisualScale = 2.5f;
 inline constexpr ArenaLayout FirstArena{700.f, 1900.f, 1000.f, 1550.f, 3, 1};
 inline constexpr ArenaLayout SecondArena{2300.f, 3650.f, 2700.f, 3200.f, 2, 2};
 inline constexpr ArenaLayout ThirdArena{4100.f, 5850.f, 4650.f, 5300.f, 3, 2};
+inline constexpr float WestCaveSpawnTriggerMapX = 250.f;
+inline constexpr std::array<MapPoint, 2> WestCaveEnemyPositions{{
+    {360.f, 520.f}, {800.f, 520.f}
+}};
+inline constexpr float TentCampSpawnTriggerMapX = 1050.f;
+inline constexpr std::array<MapPoint, 2> TentCampEnemyPositions{{
+    {1120.f, 560.f}, {1390.f, 560.f}
+}};
+inline constexpr float EastCaveSpawnTriggerMapX = 3950.f;
+inline constexpr std::array<MapPoint, 2> EastCaveEnemyPositions{{
+    {5805.f, 520.f}, {6255.f, 520.f}
+}};
 
 inline constexpr float MeleeDetectionRange = 1400.f;
 inline constexpr float MeleeAttackRange = 115.f;
@@ -366,6 +378,12 @@ inline constexpr float MeleeRetreatSpeedMultiplier = 1.35f;
 inline constexpr float MeleeLungeDuration = 0.45f;
 inline constexpr float MeleeLungeSpeedMultiplier = 3.f;
 inline constexpr float MeleeLungeCooldown = 2.2f;
+inline constexpr float CampfireMapX = 900.f;
+inline constexpr float CampfireMapY = 550.f;
+inline constexpr float CampfireVisualOffsetMapY = -28.f;
+inline constexpr float CampfireDamageRadius = 56.f;
+inline constexpr int CampfireDamage = 8;
+inline constexpr float CampfireDamageInterval = 0.8f;
 inline constexpr float BoneSpawnOffsetX = 64.f;
 inline constexpr float BonePickupRadius = 84.f;
 inline constexpr float BoneHeldOffsetX = 34.f;
@@ -380,17 +398,18 @@ inline constexpr float SpearMinimumDistance = 340.f;
 inline constexpr float SpearLaneTolerance = 24.f;
 inline constexpr float SpearProjectileSpeed = 560.f;
 inline constexpr float SpearProjectileLifetime = 3.f;
-inline constexpr float SpearProjectileRadius = 5.f;
+inline constexpr float SpearProjectileRadius = 8.f;
 inline constexpr float SpearMuzzleOffset = 36.f;
 inline constexpr float SpearMuzzleHeight = 54.f;
-inline constexpr float SpearVisualLength = 36.f;
+inline constexpr float SpearVisualLength = 68.f;
 inline constexpr float SpearFleeSpeedMultiplier = 1.2f;
-inline constexpr CollisionObstacle TerrainFrontBoundary{
-    {0.f, 500.f, MapImageWidth, 4.f},
-    true,
-    false
-};
-inline constexpr std::array CollisionObstacles{TerrainFrontBoundary};
+inline constexpr std::array<CollisionObstacle, 5> CollisionObstacles{{
+    {{0.f, 500.f, 300.f, 4.f}, true, false},
+    {{430.f, 500.f, 320.f, 4.f}, true, false},
+    {{850.f, 500.f, 4890.f, 4.f}, true, false},
+    {{5870.f, 500.f, 320.f, 4.f}, true, false},
+    {{6320.f, 500.f, 80.f, 4.f}, true, false}
+}};
 inline constexpr float HealthBarWidth = 220.f;
 inline constexpr float HealthBarHeight = 18.f;
 inline constexpr float HealthBarMargin = 20.f;

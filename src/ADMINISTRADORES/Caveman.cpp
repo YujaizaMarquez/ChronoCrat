@@ -424,17 +424,18 @@ void Caveman::drawSpears(sf::RenderWindow& window) const
         const SpearProjectile& spear = spears[index];
         sf::RectangleShape shaft({
             GameConfig::PastLevel2::SpearVisualLength,
-            4.f
+            6.f
         });
         shaft.setOrigin({
             GameConfig::PastLevel2::SpearVisualLength * 0.5f,
-            2.f
+            3.f
         });
         shaft.setPosition(spear.position);
         shaft.setFillColor(sf::Color(112, 73, 42));
         window.draw(shaft);
 
-        const float tipRadius = 5.f;
+        const float tipRadius =
+            GameConfig::PastLevel2::SpearProjectileRadius;
         sf::CircleShape tip(tipRadius, 3);
         tip.setOrigin({tipRadius, tipRadius});
         tip.setPosition({
