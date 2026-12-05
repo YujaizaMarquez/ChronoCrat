@@ -15,6 +15,7 @@
 #include <utility>
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 
 namespace
 {
@@ -142,6 +143,7 @@ void Game::returnToMainMenu()
         levelTree.release_all_states();
         hasActiveEra = false;
         unlockAllLevels = false;
+        cheatBuffer.clear();
         pushState(std::make_unique<Menu>(window.get(), this));
     };
 }
@@ -244,6 +246,41 @@ void Game::enableUnlockAllLevels()
 bool Game::areAllLevelsUnlocked() const
 {
     return unlockAllLevels;
+}
+
+bool Game::processCheatEvent(const sf::Event& event)
+{
+    const auto* textEntered = event.getIf<sf::Event::TextEntered>();
+    if (textEntered == nullptr || textEntered->unicode >= 128)
+    {
+        return false;
+    }
+
+    const unsigned char raw =
+        static_cast<unsigned char>(textEntered->unicode);
+    if (!std::isalpha(raw))
+    {
+        return false;
+    }
+
+    constexpr char SecretCode[] = "PAJAYU";
+    constexpr std::size_t SecretLength = 6;
+
+    cheatBuffer.push_back(static_cast<char>(std::toupper(raw)));
+    if (cheatBuffer.size() > SecretLength)
+    {
+        cheatBuffer.erase(0, cheatBuffer.size() - SecretLength);
+    }
+
+    if (cheatBuffer == SecretCode)
+    {
+        cheatBuffer.clear();
+        const bool wasUnlocked = unlockAllLevels;
+        enableUnlockAllLevels();
+        return !wasUnlocked;
+    }
+
+    return false;
 }
 
 bool Game::startLevel(LevelEra era, int number)
@@ -1048,6 +1085,7 @@ bool Game::loadGameFromSlot(int slot)
         levelTree.release_all_states();
         hasActiveEra = false;
         unlockAllLevels = false;
+        cheatBuffer.clear();
         pushState(std::make_shared<LobbyState>(window.get(), this));
     };
 

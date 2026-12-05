@@ -259,6 +259,11 @@ int LobbyState::findNearestDoor() const
 
     for (std::size_t i = 0; i < doors.size(); ++i)
     {
+        if (!isDoorVisible(doors[i]))
+        {
+            continue;
+        }
+
         const float dx = std::abs(playerPos.x - doors[i].basePosition.x);
         const float dy = playerPos.y - doors[i].basePosition.y;
 
@@ -282,6 +287,15 @@ void LobbyState::setFeedback(const std::string& message, const sf::Color& color)
     feedbackMessage = message;
     feedbackColor = color;
     feedbackTimer = 2.6f;
+}
+
+bool LobbyState::isDoorVisible(const DoorZone& door) const
+{
+    if (door.kind == PortalKind::MapTerminal)
+    {
+        return game != nullptr && game->areAllLevelsUnlocked();
+    }
+    return true;
 }
 
 bool LobbyState::isDoorCompleted(const DoorZone& door) const
@@ -493,6 +507,13 @@ void LobbyState::handleEvent(sf::Event& event)
         return;
     }
 
+    if (game != nullptr && game->processCheatEvent(event))
+    {
+        activeDoorIndex = findNearestDoor();
+        setFeedback("PUERTA DEL ARBOL DESBLOQUEADA!", sf::Color(255, 215, 75));
+        return;
+    }
+
     if (const auto* keyPressed = event.getIf<sf::Event::KeyPressed>())
     {
         if (keyPressed->code == sf::Keyboard::Key::Escape && game != nullptr)
@@ -501,7 +522,7 @@ void LobbyState::handleEvent(sf::Event& event)
             return;
         }
 
-        if (keyPressed->code == sf::Keyboard::Key::M && game != nullptr)
+        if (keyPressed->code == sf::Keyboard::Key::M &&game != nullptr && game->areAllLevelsUnlocked())
         {
             game->pushState(std::make_shared<LevelSelectionMenu>(window, game));
             return;
@@ -525,6 +546,10 @@ void LobbyState::draw()
 
     for (std::size_t i = 0; i < doors.size(); ++i)
     {
+            if (!isDoorVisible(doors[i]))
+        {
+            continue;
+        }
         drawDoor(doors[i], static_cast<int>(i) == activeDoorIndex);
     }
 
@@ -768,8 +793,12 @@ void LobbyState::drawHud()
         drawPixelText(feedbackMessage, {w * 0.5f, h * 0.90f}, 2.4f, feedbackColor);
     }
 
+    const std::string controlsHint =
+    (game != nullptr && game->areAllLevelsUnlocked())
+        ? "WASD MOVER  |  E ABRIR PUERTA  |  M MAPA ARBOL  |  ESC MENU"
+        : "WASD MOVER  |  E ABRIR PUERTA  |  ESC MENU";
     drawPixelText(
-        "WASD MOVER  |  E ABRIR PUERTA  |  M MAPA ARBOL  |  ESC MENU",
+        controlsHint,
         {w * 0.5f, h * 0.955f},
         2.0f,
         sf::Color(175, 185, 205));

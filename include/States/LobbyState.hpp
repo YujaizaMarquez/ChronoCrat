@@ -63,6 +63,7 @@ private:
     std::string getDoorSubtitle(const DoorZone& door) const;
     bool isDoorAvailable(const DoorZone& door) const;
     bool isDoorCompleted(const DoorZone& door) const;
+    bool isDoorVisible(const DoorZone& door) const;
 
     void drawRoom();
     void drawDoor(const DoorZone& door, bool isHighlighted);

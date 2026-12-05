@@ -191,13 +191,8 @@ void Menu::update(float deltaTime)
 void Menu::handleEvent(sf::Event& event)
 {
 
-    if (event.getIf<sf::Event::KeyPressed>() != nullptr &&
-        game != nullptr &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y) &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::G) &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::K))
+    if (game != nullptr && game->processCheatEvent(event))
     {
-        game->enableUnlockAllLevels();
         return;
     }
 
