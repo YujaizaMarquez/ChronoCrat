@@ -14,6 +14,7 @@ namespace
 {
 // Si agregas un PNG de fondo para la sala aquí, se carga automáticamente
 constexpr char CustomLobbyBackgroundPath[] = "assets/lobby/fondo_lobby.png";
+constexpr float MapDoorRevealDuration = 1.2f;
 
 const std::uint8_t* getGlyph5x7(char rawChar)
 {
@@ -493,6 +494,7 @@ void LobbyState::update(float deltaTime)
 {
     pulseTimer += deltaTime;
     feedbackTimer = std::max(0.f, feedbackTimer - deltaTime);
+    mapDoorRevealTimer = std::max(0.f, mapDoorRevealTimer - deltaTime);
 
     player.update(deltaTime, true);
     clampPlayerToRoom();
@@ -509,6 +511,7 @@ void LobbyState::handleEvent(sf::Event& event)
 
     if (game != nullptr && game->processCheatEvent(event))
     {
+        mapDoorRevealTimer = MapDoorRevealDuration;
         activeDoorIndex = findNearestDoor();
         setFeedback("PUERTA DEL ARBOL DESBLOQUEADA!", sf::Color(255, 215, 75));
         return;
@@ -519,12 +522,6 @@ void LobbyState::handleEvent(sf::Event& event)
         if (keyPressed->code == sf::Keyboard::Key::Escape && game != nullptr)
         {
             game->returnToMainMenu();
-            return;
-        }
-
-        if (keyPressed->code == sf::Keyboard::Key::M &&game != nullptr && game->areAllLevelsUnlocked())
-        {
-            game->pushState(std::make_shared<LevelSelectionMenu>(window, game));
             return;
         }
 
@@ -545,13 +542,29 @@ void LobbyState::draw()
     drawRoom();
 
     for (std::size_t i = 0; i < doors.size(); ++i)
-    {
-            if (!isDoorVisible(doors[i]))
         {
-            continue;
+            if (!isDoorVisible(doors[i]))
+            {
+                continue;
+            }
+
+            const bool isRevealingMapDoor =
+                doors[i].kind == PortalKind::MapTerminal &&
+                mapDoorRevealTimer > 0.f;
+            const float revealProgress = isRevealingMapDoor
+                ? 1.f - (mapDoorRevealTimer / MapDoorRevealDuration)
+                : 1.f;
+
+            if (!isRevealingMapDoor || revealProgress >= 0.30f)
+            {
+                drawDoor(doors[i], static_cast<int>(i) == activeDoorIndex);
+            }
+
+            if (isRevealingMapDoor)
+            {
+                drawMapDoorRevealEffect(doors[i]);
+            }
         }
-        drawDoor(doors[i], static_cast<int>(i) == activeDoorIndex);
-    }
 
     player.draw(*window);
     drawHud();
@@ -747,6 +760,121 @@ void LobbyState::drawDoor(const DoorZone& door, bool isHighlighted)
         available ? sf::Color(235, 240, 245) : sf::Color(150, 155, 170));
 }
 
+void LobbyState::drawMapDoorRevealEffect(const DoorZone& door)
+{
+    const float t = std::clamp(
+        1.f - (mapDoorRevealTimer / MapDoorRevealDuration),
+        0.f,
+        1.f);
+    const float flashIntensity = std::clamp(
+        t < 0.32f ? (t / 0.32f) : (1.f - (t - 0.32f) / 0.68f),
+        0.f,
+        1.f);
+
+    // 1. Haz de luz vertical violeta con nucleo dorado
+    const float beamWidth =
+        (door.doorSize.x * 1.45f) * (0.25f + 0.75f * flashIntensity);
+    sf::RectangleShape outerBeam({beamWidth, door.basePosition.y});
+    outerBeam.setOrigin({beamWidth * 0.5f, 0.f});
+    outerBeam.setPosition({door.basePosition.x, 0.f});
+    outerBeam.setFillColor(sf::Color(
+        185,
+        135,
+        255,
+        static_cast<std::uint8_t>(160.f * flashIntensity)));
+    window->draw(outerBeam);
+
+    const float coreWidth = beamWidth * 0.42f;
+    sf::RectangleShape innerBeam({coreWidth, door.basePosition.y});
+    innerBeam.setOrigin({coreWidth * 0.5f, 0.f});
+    innerBeam.setPosition({door.basePosition.x, 0.f});
+    innerBeam.setFillColor(sf::Color(
+        255,
+        240,
+        180,
+        static_cast<std::uint8_t>(215.f * flashIntensity)));
+    window->draw(innerBeam);
+
+    // 2. Destello frontal que cubre el instante en que aparece la puerta
+    const float boxW = door.doorSize.x + 28.f;
+    const float boxH = door.doorSize.y + 24.f;
+    sf::RectangleShape flashBox({boxW, boxH});
+    flashBox.setOrigin({boxW * 0.5f, boxH - 8.f});
+    flashBox.setPosition({door.basePosition.x, door.basePosition.y + 4.f});
+    flashBox.setFillColor(sf::Color(
+        255,
+        245,
+        210,
+        static_cast<std::uint8_t>(235.f * flashIntensity * flashIntensity)));
+    window->draw(flashBox);
+
+    // 3. Dos ondas expansivas centradas en la puerta
+    const sf::Vector2f ringCenter{
+        door.basePosition.x,
+        door.basePosition.y - door.doorSize.y * 0.55f
+    };
+
+    const float r1 = 18.f + t * 145.f;
+    sf::CircleShape ring1(r1);
+    ring1.setOrigin({r1, r1});
+    ring1.setPosition(ringCenter);
+    ring1.setFillColor(sf::Color::Transparent);
+    ring1.setOutlineThickness(3.5f);
+    ring1.setOutlineColor(sf::Color(
+        255,
+        215,
+        85,
+        static_cast<std::uint8_t>(220.f * (1.f - t))));
+    window->draw(ring1);
+
+    const float t2 = std::clamp((t - 0.12f) / 0.88f, 0.f, 1.f);
+    if (t2 > 0.f)
+    {
+        const float r2 = 12.f + t2 * 115.f;
+        sf::CircleShape ring2(r2);
+        ring2.setOrigin({r2, r2});
+        ring2.setPosition(ringCenter);
+        ring2.setFillColor(sf::Color::Transparent);
+        ring2.setOutlineThickness(3.f);
+        ring2.setOutlineColor(sf::Color(
+            175,
+            130,
+            255,
+            static_cast<std::uint8_t>(200.f * (1.f - t2))));
+        window->draw(ring2);
+    }
+
+    // 4. Chispas pixeladas ascendentes alrededor del marco
+    constexpr int SparkCount = 8;
+    constexpr float TwoPi = 6.28318530718f;
+    const std::uint8_t sparkAlpha =
+        static_cast<std::uint8_t>(240.f * (1.f - t));
+
+    for (int i = 0; i < SparkCount; ++i)
+    {
+        const float angle =
+            (TwoPi / static_cast<float>(SparkCount)) * static_cast<float>(i) +
+            t * 2.2f;
+        const float spreadX =
+            std::cos(angle) * (door.doorSize.x * (0.45f + 0.55f * t));
+        const float liftY =
+            door.doorSize.y * (0.20f + 0.85f * t) +
+            std::sin(angle * 2.f) * 18.f;
+
+        sf::RectangleShape spark({7.f, 7.f});
+        spark.setOrigin({3.5f, 3.5f});
+        spark.setPosition({
+            door.basePosition.x + spreadX,
+            door.basePosition.y - liftY
+        });
+        spark.setFillColor(
+            (i % 2 == 0)
+                ? sf::Color(255, 225, 110, sparkAlpha)
+                : sf::Color(195, 150, 255, sparkAlpha));
+        window->draw(spark);
+    }
+}
+
 void LobbyState::drawHud()
 {
     const sf::Vector2u size = window->getSize();
@@ -793,12 +921,8 @@ void LobbyState::drawHud()
         drawPixelText(feedbackMessage, {w * 0.5f, h * 0.90f}, 2.4f, feedbackColor);
     }
 
-    const std::string controlsHint =
-    (game != nullptr && game->areAllLevelsUnlocked())
-        ? "WASD MOVER  |  E ABRIR PUERTA  |  M MAPA ARBOL  |  ESC MENU"
-        : "WASD MOVER  |  E ABRIR PUERTA  |  ESC MENU";
     drawPixelText(
-        controlsHint,
+        "WASD MOVER  |  E ABRIR PUERTA  |  ESC MENU",
         {w * 0.5f, h * 0.955f},
         2.0f,
         sf::Color(175, 185, 205));
