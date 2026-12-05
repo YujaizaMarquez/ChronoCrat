@@ -2,6 +2,7 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "Infected.hpp"
+#include "Soldier.hpp"
 #include "item/Medkit.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
@@ -35,6 +36,50 @@ LevelWorldBounds getWorldBounds(const sf::RenderWindow* window)
             GameConfig::FutureLevel2::MapImageHeight * scale
         }
     };
+}
+
+LevelEncounter createSoldierAmbush(float scale)
+{
+    LevelEncounter encounter{
+        LevelEncounter::Type::Wave,
+        LevelEncounter::Trigger::AtPosition,
+        GameConfig::FutureLevel2::SoldierAmbushTriggerMapX * scale,
+        Designar::DynArray<LevelEnemySpawn>()
+    };
+
+    const float centerX =
+        GameConfig::FutureLevel2::SoldierAmbushTriggerMapX;
+    const float centerY = GameConfig::FutureLevel2::PlayerStartMapY;
+    for (std::size_t index = 0;
+         index < GameConfig::FutureLevel2::SoldierAmbushCount;
+         ++index)
+    {
+        const float angle =
+            GameConfig::Soldier::FlankStartAngleRadians +
+            GameConfig::Soldier::FullCircleRadians *
+                static_cast<float>(index) /
+                static_cast<float>(
+                    GameConfig::FutureLevel2::SoldierAmbushCount);
+        const float mapX = std::clamp(
+            centerX +
+                std::cos(angle) *
+                    GameConfig::FutureLevel2::SoldierAmbushSpawnRadiusMap,
+            64.f,
+            GameConfig::FutureLevel2::MapImageWidth - 64.f);
+        const float mapY = std::clamp(
+            centerY +
+                std::sin(angle) *
+                    GameConfig::FutureLevel2::SoldierAmbushSpawnRadiusMap,
+            GameConfig::FutureLevel2::WalkableMinimumMapY,
+            GameConfig::FutureLevel2::WalkableMaximumMapY);
+
+        encounter.enemies.append({
+            "soldier",
+            {mapX * scale, mapY * scale}
+        });
+    }
+
+    return encounter;
 }
 
 LevelEncounter createInfectedArena(
@@ -93,6 +138,7 @@ Designar::DynArray<LevelEncounter> createFutureLevel2Encounters(
 {
     const float scale = getWorldScale(window);
     Designar::DynArray<LevelEncounter> encounters;
+    encounters.append(createSoldierAmbush(scale));
     encounters.append(createInfectedArena(GameConfig::FutureLevel2::FirstArena, scale));
     encounters.append(createInfectedArena(GameConfig::FutureLevel2::SecondArena, scale));
     encounters.append(createInfectedArena(GameConfig::FutureLevel2::ThirdArena, scale));
@@ -162,12 +208,6 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
 
     previousPlayerHp = player.getHp();
 
-    auto starterWeapon = std::make_unique<Weapon>();
-    starterWeapon->setPosition({
-        player.getPosition().x + GameConfig::FutureLevel2::WeaponSpawnOffsetX,
-        player.getPosition().y + GameConfig::FutureLevel2::WeaponSpawnOffsetY
-    });
-    worldWeapons.append(std::move(starterWeapon));
     setItemPickupRadius(GameConfig::FutureLevel2::WeaponPickupRadius);
     addEnemyDropRule(
         GameConfig::FutureLevel2::MedkitDropChancePercent,
@@ -1103,8 +1143,11 @@ void FutureLevel2::spawnEncounter(
             const sf::Vector2f targetPosition =
                 encounter.enemies[spawnIndex + index].position;
             const float scale = getWorldScale(window);
-            float entryX = targetPosition.x +
-                GameConfig::FutureLevel2::EnemyEntryOffsetMapX * scale;
+            Soldier* soldier = dynamic_cast<Soldier*>(enemy.get());
+            float entryX = soldier != nullptr
+                ? targetPosition.x
+                : targetPosition.x +
+                      GameConfig::FutureLevel2::EnemyEntryOffsetMapX * scale;
             if (encounter.arenaBounds.has_value())
             {
                 entryX = std::min(
@@ -1114,6 +1157,16 @@ void FutureLevel2::spawnEncounter(
             }
             enemy->setPosition({entryX, targetPosition.y});
             enemy->setVisualScale(GameConfig::FutureLevel2::EnemyVisualScale);
+
+            if (soldier != nullptr)
+            {
+                soldier->setCollisionGeometry(movementObstacles, worldBounds);
+                soldier->setEncirclementSlot(
+                    index,
+                    groupEnd - spawnIndex,
+                    GameConfig::FutureLevel2::SoldierAmbushFlankRadiusMap *
+                        scale);
+            }
 
             enteringEnemies.append({enemy.get(), targetPosition});
             enemies.append(std::move(enemy));

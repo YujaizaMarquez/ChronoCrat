@@ -4,9 +4,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <random>
 #include <stdexcept>
 #include <string>
 
@@ -82,10 +84,32 @@ Level2Present::Level2Present(sf::RenderWindow* window, Game* game)
         static_cast<float>(GameConfig::PresentLevel2::SniperFrameSize),
         0.f
     });
-    sniperSprite->setScale({-scale, scale});
+    sniperSprite->setScale(
+        {-scale * GameConfig::PresentLevel2::SniperVisualScale,
+         scale * GameConfig::PresentLevel2::SniperVisualScale});
     sniperSprite->setPosition({
         GameConfig::PresentLevel2::SniperMapX * scale,
         GameConfig::PresentLevel2::SniperMapY * scale
+    });
+
+    if (!tearGasBombTexture.loadFromFile(
+            GameConfig::PresentLevel2::TearGasBombSpritePath))
+    {
+        throw std::runtime_error(
+            "No se pudo cargar la bomba lacrimogena: " +
+            std::string(GameConfig::PresentLevel2::TearGasBombSpritePath));
+    }
+    tearGasBombTexture.setSmooth(false);
+    tearGasBombSprite.emplace(tearGasBombTexture);
+    tearGasBombSprite->setTextureRect(sf::IntRect(
+        {0, 0},
+        {
+            GameConfig::PresentLevel2::TearGasBombFrameSize,
+            GameConfig::PresentLevel2::TearGasBombFrameSize
+        }));
+    tearGasBombSprite->setOrigin({
+        GameConfig::PresentLevel2::TearGasBombFrameSize * 0.5f,
+        GameConfig::PresentLevel2::TearGasBombFrameSize * 0.5f
     });
 }
 
@@ -314,6 +338,151 @@ void Level2Present::drawSniperProjectiles()
     }
 }
 
+void Level2Present::updateTearGasBombs(float deltaTime)
+{
+    const float dt = std::max(0.f, deltaTime);
+    const float scale = getWorldScale(window);
+
+    tearGasBombTimer -= dt;
+    if (tearGasBombTimer <= 0.f)
+    {
+        static std::mt19937 randomEngine{std::random_device{}()};
+        std::uniform_real_distribution<float> interval(
+            GameConfig::PresentLevel2::TearGasBombMinimumInterval,
+            GameConfig::PresentLevel2::TearGasBombMaximumInterval);
+        std::uniform_real_distribution<float> horizontalOffset(-220.f, 220.f);
+        std::uniform_real_distribution<float> targetOffset(-100.f, 100.f);
+        std::uniform_real_distribution<float> fallSpeed(210.f, 270.f);
+        std::uniform_real_distribution<float> horizontalSpeed(-35.f, 35.f);
+
+        const float playerMapX =
+            player.getPosition().x / scale;
+        const float playerMapY =
+            player.getPosition().y / scale;
+        const float bombMapX = std::clamp(
+            playerMapX + horizontalOffset(randomEngine),
+            100.f,
+            GameConfig::PresentLevel2::MapImageWidth - 100.f);
+        const float targetMapY = std::clamp(
+            playerMapY + targetOffset(randomEngine),
+            GameConfig::PresentLevel2::WalkableMinimumMapY,
+            GameConfig::PresentLevel2::WalkableMaximumMapY);
+
+        tearGasBombs.push_back({
+            {bombMapX * scale, -80.f * scale},
+            {
+                horizontalSpeed(randomEngine) * scale,
+                fallSpeed(randomEngine) * scale
+            },
+            targetMapY * scale
+        });
+        tearGasBombTimer = interval(randomEngine);
+    }
+
+    for (std::size_t index = 0; index < tearGasBombs.size();)
+    {
+        TearGasBomb& bomb = tearGasBombs[index];
+        bomb.position += bomb.velocity * dt;
+        bomb.animationTimer += dt;
+        if (bomb.animationTimer >=
+            GameConfig::PresentLevel2::TearGasBombFrameDuration)
+        {
+            bomb.animationTimer -=
+                GameConfig::PresentLevel2::TearGasBombFrameDuration;
+            bomb.frame =
+                (bomb.frame + 1) %
+                GameConfig::PresentLevel2::TearGasBombFrameCount;
+        }
+
+        if (bomb.position.y >= bomb.targetY)
+        {
+            tearGasClouds.push_back({
+                {bomb.position.x, bomb.targetY},
+                0.f
+            });
+            tearGasBombs.erase(tearGasBombs.begin() + index);
+        }
+        else
+        {
+            ++index;
+        }
+    }
+
+    for (std::size_t index = 0; index < tearGasClouds.size();)
+    {
+        tearGasClouds[index].age += dt;
+        if (tearGasClouds[index].age >=
+            GameConfig::PresentLevel2::TearGasCloudDuration)
+        {
+            tearGasClouds.erase(tearGasClouds.begin() + index);
+        }
+        else
+        {
+            ++index;
+        }
+    }
+}
+
+void Level2Present::drawTearGasBombs()
+{
+    const float scale = getWorldScale(window);
+
+    if (tearGasBombSprite)
+    {
+        for (const TearGasBomb& bomb : tearGasBombs)
+        {
+            tearGasBombSprite->setTextureRect(sf::IntRect(
+                {
+                    bomb.frame *
+                        GameConfig::PresentLevel2::TearGasBombFrameSize,
+                    0
+                },
+                {
+                    GameConfig::PresentLevel2::TearGasBombFrameSize,
+                    GameConfig::PresentLevel2::TearGasBombFrameSize
+                }));
+            tearGasBombSprite->setScale({
+                scale * 0.9f,
+                scale * 0.9f
+            });
+            tearGasBombSprite->setPosition(bomb.position);
+            window->draw(*tearGasBombSprite);
+        }
+    }
+
+    for (const TearGasCloud& cloud : tearGasClouds)
+    {
+        const float progress =
+            cloud.age /
+            GameConfig::PresentLevel2::TearGasCloudDuration;
+        const std::uint8_t alpha =
+            static_cast<std::uint8_t>(18.f * (1.f - progress));
+
+        for (int puff = 0; puff < 14; ++puff)
+        {
+            const float angle =
+                static_cast<float>(puff) * 0.72f;
+            const float puffRadius =
+                GameConfig::PresentLevel2::TearGasCloudRadius *
+                scale * (0.48f + (puff % 4) * 0.12f);
+            sf::CircleShape shape(puffRadius);
+            shape.setOrigin({puffRadius, puffRadius});
+            shape.setPosition({
+                cloud.position.x +
+                    std::cos(angle) *
+                        GameConfig::PresentLevel2::TearGasCloudRadius *
+                        scale * 0.65f,
+                cloud.position.y +
+                    std::sin(angle) *
+                        GameConfig::PresentLevel2::TearGasCloudRadius *
+                        scale * 0.32f
+            });
+            shape.setFillColor(sf::Color(120, 130, 115, alpha));
+            window->draw(shape);
+        }
+    }
+}
+
 void Level2Present::updatePlayerWeapon(float deltaTime)
 {
     Weapon* weapon = player.getEquippedWeapon();
@@ -439,6 +608,7 @@ void Level2Present::updateLevel(
         }
     }
     updateSniperProjectiles(deltaTime);
+    updateTearGasBombs(deltaTime);
 
     if (!playerDefeated && sniperTarget.getHp() > 0)
     {
@@ -466,6 +636,7 @@ void Level2Present::drawWorld()
         window->draw(*sniperSprite);
     }
     drawSniperProjectiles();
+    drawTearGasBombs();
     player.draw(*window);
 
     if (Weapon* weapon = player.getEquippedWeapon())

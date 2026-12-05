@@ -14,6 +14,10 @@ public:
         const Designar::DynArray<sf::FloatRect>& projectileAreas,
         const sf::FloatRect& worldBounds);
     void setSquadSlot(std::size_t slot, std::size_t squadSize);
+    void setEncirclementSlot(
+        std::size_t slot,
+        std::size_t squadSize,
+        float flankRadius);
     void setRangedCombatStats(float cooldown, int damage);
     void draw(sf::RenderWindow& window) override;
 

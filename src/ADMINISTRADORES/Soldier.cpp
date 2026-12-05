@@ -63,6 +63,31 @@ void Soldier::setSquadSlot(std::size_t slot, std::size_t squadSize)
         preferredDistance * GameConfig::Soldier::MinimumDistanceRatio;
 }
 
+void Soldier::setEncirclementSlot(
+    std::size_t slot,
+    std::size_t squadSize,
+    float flankRadius)
+{
+    squadSize = std::max<std::size_t>(1, squadSize);
+    const float slotFraction =
+        static_cast<float>(slot) / static_cast<float>(squadSize);
+    const float angle =
+        GameConfig::Soldier::FlankStartAngleRadians +
+        GameConfig::Soldier::FullCircleRadians * slotFraction;
+    const float reachableFlankRadius =
+        std::min(flankRadius, meleeRange * 0.65f);
+
+    isFlanker = true;
+    flankOffset = {
+        std::cos(angle) * reachableFlankRadius,
+        std::sin(angle) * reachableFlankRadius
+    };
+    preferredDistance = meleeRange;
+    minimumDistance = 0.f;
+    shotTimer = shotCooldown *
+        GameConfig::Soldier::SquadShotStagger * slotFraction;
+}
+
 void Soldier::setRangedCombatStats(float cooldown, int damage)
 {
     shotCooldown = cooldown;

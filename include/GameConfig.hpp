@@ -592,6 +592,17 @@ inline constexpr int SniperSpecialProjectileDamage = 24;
 inline constexpr float SniperMapX = 758.f;
 inline constexpr float SniperMapY = 430.f;
 inline constexpr int SniperHealth = 300;
+inline constexpr float SniperVisualScale = 1.4f;
+inline constexpr char TearGasBombSpritePath[] =
+    "assets/level_maduro/bomba_lacrimogena_320x64.png";
+inline constexpr int TearGasBombFrameSize = 64;
+inline constexpr int TearGasBombFrameCount = 5;
+inline constexpr float TearGasBombFrameDuration = 0.12f;
+inline constexpr float TearGasBombMinimumInterval = 3.5f;
+inline constexpr float TearGasBombMaximumInterval = 5.5f;
+inline constexpr float TearGasBombFallSpeed = 230.f;
+inline constexpr float TearGasCloudDuration = 5.f;
+inline constexpr float TearGasCloudRadius = 110.f;
 }
 
 namespace Robot
@@ -771,6 +782,10 @@ inline constexpr float EnemyMinimumSpawnMapY = MapImageHeight * 0.820f;
 inline constexpr float EnemyMaximumSpawnMapY = MapImageHeight * 0.930f;
 inline constexpr float EnemyEntryOffsetMapX = 120.f;
 inline constexpr float EnemyEntryArrivalDistance = 8.f;
+inline constexpr float SoldierAmbushTriggerMapX = PlayerStartMapX + 80.f;
+inline constexpr std::size_t SoldierAmbushCount = 8;
+inline constexpr float SoldierAmbushSpawnRadiusMap = 180.f;
+inline constexpr float SoldierAmbushFlankRadiusMap = 60.f;
 
 // Barricadas en el asfalto: frenan a infectados y jugador, pero permiten disparar por encima
 inline constexpr std::array<CollisionObstacle, 3> Barricades{{
