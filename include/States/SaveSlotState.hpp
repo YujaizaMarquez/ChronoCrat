@@ -12,7 +12,8 @@ public:
     enum class Mode
     {
         Save,
-        Load
+        Load,
+        Delete
     };
 
     SaveSlotState(
@@ -38,6 +39,7 @@ private:
     std::array<SlotPreview, SaveManager::SlotCount> previews;
     std::array<sf::RectangleShape, SaveManager::SlotCount + 1> buttons;
     int selectedIndex = 0;
+    int pendingDeleteSlot = -1;
     std::string feedbackMessage;
     sf::Color feedbackColor{130, 230, 150};
 

@@ -25,17 +25,7 @@ int getSelectedButton(sf::Vector2f mousePosition) const;
 
     int currentFrame = 0;
 
-    // Botón X
-    sf::CircleShape closeButton;
-    sf::RectangleShape crossLine1;
-    sf::RectangleShape crossLine2;
-
-    sf::FloatRect closeBounds;
-
-    bool mouseOverClose = false;
-
     void updateBackgroundScale();
-    void updateClosePosition();
 
 public:
     Menu(sf::RenderWindow* window, Game* game);

@@ -116,13 +116,28 @@ void SaveSlotState::refreshSlotPreviews()
     {
         SlotPreview& preview = previews[static_cast<std::size_t>(slot - 1)];
         SaveData data;
-        if (SaveManager::loadSlot(slot, data))
+        if (SaveManager::hasSlot(slot))
         {
             preview.occupied = true;
-            preview.title = "RANURA " + std::to_string(slot) + " - " + data.savedAt;
-            preview.subtitle =
-                "NIVELES: " + std::to_string(data.completedNodes.size()) +
-                " | MONEDAS: " + std::to_string(data.accumulatedCoins);
+            if (SaveManager::loadSlot(slot, data))
+            {
+                preview.title =
+                    "RANURA " + std::to_string(slot) + " - " + data.savedAt;
+                preview.subtitle = mode == Mode::Delete
+                    ? "SELECCIONA PARA ELIMINAR"
+                    : "NIVELES: " +
+                          std::to_string(data.completedNodes.size()) +
+                          " | MONEDAS: " +
+                          std::to_string(data.accumulatedCoins);
+            }
+            else
+            {
+                preview.title =
+                    "RANURA " + std::to_string(slot) + " - DATOS INVALIDOS";
+                preview.subtitle = mode == Mode::Delete
+                    ? "SELECCIONA PARA ELIMINAR"
+                    : "ARCHIVO DANADO";
+            }
         }
         else
         {
@@ -215,6 +230,33 @@ void SaveSlotState::activateButton(int index)
         return;
     }
 
+    if (mode == Mode::Delete)
+    {
+        if (pendingDeleteSlot != slot)
+        {
+            pendingDeleteSlot = slot;
+            feedbackMessage =
+                "PULSA DE NUEVO PARA BORRAR RANURA " + std::to_string(slot);
+            feedbackColor = sf::Color(255, 190, 100);
+            return;
+        }
+
+        pendingDeleteSlot = -1;
+        if (SaveManager::deleteSlot(slot))
+        {
+            refreshSlotPreviews();
+            feedbackMessage = "PARTIDA ELIMINADA";
+            feedbackColor = sf::Color(100, 230, 140);
+        }
+        else
+        {
+            refreshSlotPreviews();
+            feedbackMessage = "ERROR AL ELIMINAR LA PARTIDA";
+            feedbackColor = sf::Color(235, 100, 95);
+        }
+        return;
+    }
+
     if (!game->loadGameFromSlot(slot))
     {
         feedbackMessage = "NO SE PUDO CARGAR LA RANURA " + std::to_string(slot);
@@ -266,6 +308,13 @@ void SaveSlotState::handleEvent(sf::Event& event)
         }
         if (keyPressed->code == sf::Keyboard::Key::Escape)
         {
+            if (mode == Mode::Delete && pendingDeleteSlot >= 0)
+            {
+                pendingDeleteSlot = -1;
+                feedbackMessage = "ELIMINACION CANCELADA";
+                feedbackColor = sf::Color(190, 200, 215);
+                return;
+            }
             activateButton(SaveManager::SlotCount);
             return;
         }
@@ -305,7 +354,9 @@ void SaveSlotState::draw()
 
     const sf::Color accent = mode == Mode::Save
         ? sf::Color(85, 215, 130)
-        : sf::Color(90, 190, 245);
+        : (mode == Mode::Delete
+               ? sf::Color(235, 105, 95)
+               : sf::Color(90, 190, 245));
 
     sf::RectangleShape panel({640.f, 540.f});
     panel.setOrigin({320.f, 270.f});
@@ -315,8 +366,9 @@ void SaveSlotState::draw()
     panel.setOutlineThickness(4.f);
     window->draw(panel);
 
-    const std::string header =
-        mode == Mode::Save ? "GUARDAR PARTIDA" : "CARGAR PARTIDA";
+    const std::string header = mode == Mode::Save
+        ? "GUARDAR PARTIDA"
+        : (mode == Mode::Delete ? "ELIMINAR PARTIDA" : "CARGAR PARTIDA");
     drawPixelText(header, {centerX, centerY - 205.f}, 5.5f, accent);
 
     drawPixelText(

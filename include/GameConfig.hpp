@@ -868,22 +868,10 @@ inline constexpr int FrameWidth = 1280;
 inline constexpr int FrameCount = 4;
 inline constexpr float FrameDuration = 0.22f;
 inline constexpr char BackgroundPath[] = "assets/fondo_animado.png";
-inline constexpr float CloseButtonRadius = 20.f;
-inline constexpr float CloseButtonRightOffset = 55.f;
-inline constexpr float CloseButtonTopOffset = 15.f;
-inline constexpr float CloseBoundsSize = 40.f;
-inline constexpr float CloseCrossSize = 20.f;
-inline constexpr float CloseCrossThickness = 3.f;
-inline constexpr float CloseCrossOriginX = 10.f;
-inline constexpr float CloseCrossOriginY = 1.5f;
-inline constexpr float CloseCrossOffset = 20.f;
-inline constexpr float CloseCrossAngle = 45.f;
 inline constexpr float ButtonOutlineThickness = 2.f;
 inline constexpr ButtonLayout NewGameButton{686.f, 509.f, 560.f, 85.f};
 inline constexpr ButtonLayout ContinueButton{686.f, 643.f, 560.f, 83.f};
 inline constexpr ButtonLayout ExitButton{686.f, 772.f, 560.f, 92.f};
-inline const sf::Color CloseButtonColor(100, 35, 35, 220);
-inline const sf::Color CloseButtonHoverColor(200, 55, 55, 240);
 }
 
 namespace LevelMap

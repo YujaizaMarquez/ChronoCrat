@@ -1,5 +1,6 @@
 #include "Game.hpp"
 #include "States/Menu.hpp"
+#include "States/SettingsState.hpp"
 #include <stdexcept>
 #include <string>
 #include "States/SaveSlotState.hpp"
@@ -58,36 +59,6 @@ Menu::Menu(sf::RenderWindow* window, Game* game)
     updateBackgroundScale();
 
     initializeButtons();
-
-    // 2. Configurar botón de cerrar
-    closeButton.setRadius(GameConfig::Menu::CloseButtonRadius);
-    closeButton.setFillColor(GameConfig::Menu::CloseButtonColor);
-
-    // Primera línea de la X
-    crossLine1.setSize({
-        GameConfig::Menu::CloseCrossSize,
-        GameConfig::Menu::CloseCrossThickness
-    });
-    crossLine1.setOrigin({
-        GameConfig::Menu::CloseCrossOriginX,
-        GameConfig::Menu::CloseCrossOriginY
-    });
-    crossLine1.setRotation(sf::degrees(GameConfig::Menu::CloseCrossAngle));
-    crossLine1.setFillColor(sf::Color::White);
-
-    // Segunda línea de la X
-    crossLine2.setSize({
-        GameConfig::Menu::CloseCrossSize,
-        GameConfig::Menu::CloseCrossThickness
-    });
-    crossLine2.setOrigin({
-        GameConfig::Menu::CloseCrossOriginX,
-        GameConfig::Menu::CloseCrossOriginY
-    });
-    crossLine2.setRotation(sf::degrees(-GameConfig::Menu::CloseCrossAngle));
-    crossLine2.setFillColor(sf::Color::White);
-
-    updateClosePosition();
 }
 
 
@@ -104,37 +75,7 @@ void Menu::updateBackgroundScale()
 }
 
 
-// Posicionar la X en la esquina superior derecha
-void Menu::updateClosePosition()
-{
-    const sf::Vector2u windowSize = window->getSize();
-
-    const float x = static_cast<float>(windowSize.x) -
-                    GameConfig::Menu::CloseButtonRightOffset;
-    const float y = GameConfig::Menu::CloseButtonTopOffset;
-
-    closeButton.setPosition({x, y});
-
-    crossLine1.setPosition({
-        x + GameConfig::Menu::CloseCrossOffset,
-        y + GameConfig::Menu::CloseCrossOffset
-    });
-    crossLine2.setPosition({
-        x + GameConfig::Menu::CloseCrossOffset,
-        y + GameConfig::Menu::CloseCrossOffset
-    });
-
-    closeBounds = sf::FloatRect(
-        {x, y},
-        {
-            GameConfig::Menu::CloseBoundsSize,
-            GameConfig::Menu::CloseBoundsSize
-        }
-    );
-}
-
-
-// Actualizar animación y botón
+// Actualizar la animación del fondo
 void Menu::update(float deltaTime)
 {
     // Animación del fondo
@@ -160,30 +101,6 @@ void Menu::update(float deltaTime)
         );
     }
 
-    // Detectar si el cursor está sobre la X
-    const sf::Vector2i mousePosition =
-        sf::Mouse::getPosition(*window);
-
-    mouseOverClose = closeBounds.contains(
-        sf::Vector2f(
-            static_cast<float>(mousePosition.x),
-            static_cast<float>(mousePosition.y)
-        )
-    );
-
-    // Cambiar color al pasar el cursor
-    if (mouseOverClose)
-    {
-        closeButton.setFillColor(
-            GameConfig::Menu::CloseButtonHoverColor
-        );
-    }
-    else
-    {
-        closeButton.setFillColor(
-            GameConfig::Menu::CloseButtonColor
-        );
-    }
 }
 
 
@@ -200,7 +117,6 @@ void Menu::handleEvent(sf::Event& event)
         event.getIf<sf::Event::Resized>())
     {
         updateBackgroundScale();
-        updateClosePosition();
         initializeButtons();
     }
 
@@ -213,12 +129,6 @@ void Menu::handleEvent(sf::Event& event)
                 static_cast<float>(mouseEvent->position.x),
                 static_cast<float>(mouseEvent->position.y)
             };
-
-            if (closeBounds.contains(mousePosition))
-            {
-                window->close();
-                return;
-            }
 
             const int selected = getSelectedButton(mousePosition);
             if (selected == 0 && game != nullptr)
@@ -233,9 +143,12 @@ void Menu::handleEvent(sf::Event& event)
                     *this,
                     SaveSlotState::Mode::Load));
             }
-            else if (selected == 2)
+            else if (selected == 2 && game != nullptr)
             {
-                window->close();
+                game->pushState(std::make_shared<SettingsState>(
+                    window,
+                    game,
+                    *this));
             }
         }
     }
@@ -291,10 +204,6 @@ void Menu::draw()
     {
         window->draw(buttons[i]);
     }
-
-    window->draw(closeButton);
-    window->draw(crossLine1);
-    window->draw(crossLine2);
 
     if (game != nullptr && game->areAllLevelsUnlocked())
     {
