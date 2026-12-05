@@ -486,6 +486,20 @@ namespace Level2
 
     inline constexpr std::array<CollisionObstacle, 0> Obstacles{};
 }
+
+namespace PresentLevel2
+{
+inline constexpr char BackgroundPath[] =
+    "assets/level_maduro/ciudad_nocturna.png";
+inline constexpr float MapImageWidth = 6400.f;
+inline constexpr float MapImageHeight = 704.f;
+inline constexpr float WalkableMinimumMapY = 471.f;
+inline constexpr float WalkableMaximumMapY = 702.f;
+inline constexpr float PlayerStartMapX = 200.f;
+inline constexpr float PlayerStartMapY = 560.f;
+inline constexpr float PlayerVisualScale = 2.f;
+}
+
 namespace Robot
 {
 inline constexpr char DataPath[] = "data/robot.json";

@@ -5,6 +5,7 @@
 #include "levels/level_past/Level1.hpp"
 #include "levels/level_past/PastLevel2.hpp"
 #include "levels/Level_present/level2.hpp"
+#include "levels/Level_present/level2_present.hpp"
 #include "levels/Level_Future/FutureLevel1.hpp"
 #include "levels/Level_Future/FutureLevel2.hpp"
 #include "States/UpgradeShopState.hpp"
@@ -68,6 +69,15 @@ void Game::initializeLevelTreeStates()
         [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
         {
             return std::make_shared<Level2>(win, g);
+        });
+
+    levelTree.bind_state(
+        LevelInfo::Type::Level,
+        LevelEra::Present,
+        2,
+        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+        {
+            return std::make_shared<Level2Present>(win, g);
         });
 
     levelTree.bind_state(

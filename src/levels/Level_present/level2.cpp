@@ -460,13 +460,33 @@ void Level2::handleLevelEvent(sf::Event& event)
         !worldWeapons.is_empty() &&
         player.getInventory().hasSpace())
     {
+        Inventory& inventory = player.getInventory();
+        std::size_t pendingPickups = 0;
         for (std::size_t index = 0;
              index < worldWeapons.size();
              ++index)
         {
-            worldWeapons[index]->tryPickup(
-                player.getPosition(),
-                GameConfig::Level2::InjectorPickupRadius);
+            if (worldWeapons[index]->isBeingPickedUp())
+            {
+                ++pendingPickups;
+            }
+        }
+
+        if (pendingPickups >= inventory.capacity() - inventory.size())
+        {
+            return;
+        }
+
+        for (std::size_t index = 0;
+             index < worldWeapons.size();
+             ++index)
+        {
+            if (worldWeapons[index]->tryPickup(
+                    player.getPosition(),
+                    GameConfig::Level2::InjectorPickupRadius))
+            {
+                break;
+            }
         }
     }
 
@@ -822,6 +842,13 @@ void Level2::updateWorldWeapon(float deltaTime)
          index < worldWeapons.size();)
     {
         std::unique_ptr<Item>& worldWeapon = worldWeapons[index];
+        if (worldWeapon->isBeingPickedUp() &&
+            !player.getInventory().hasSpace())
+        {
+            ++index;
+            continue;
+        }
+
         worldWeapon->update(deltaTime, player.getPosition());
 
         if (worldWeapon->isCollected())
