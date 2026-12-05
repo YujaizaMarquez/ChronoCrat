@@ -97,7 +97,6 @@ private:
     void updateExplosions(float deltaTime);
     void updateElectricHazards(float deltaTime);
     void updateBleedEffect(float deltaTime);
-    void spawnEnemyDrop(const sf::Vector2f& position);
     void drawElectricHazards();
     void drawBarricades();
     void drawBarrelsAndExplosions();

@@ -7,7 +7,6 @@
 #include "item/Medkit.hpp"
 #include "item/PotionItem.hpp"
 #include "item/Weapon.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -226,6 +225,16 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
         GameConfig::Level2::OrangePotionMapY * scale
     });
     worldWeapons.append(std::move(orangePotion));
+    setItemPickupRadius(GameConfig::Level2::PotionPickupRadius);
+    addEnemyDropRule(35, []() { return std::make_unique<Medkit>(); });
+    addEnemyDropRule(15, []()
+    {
+        return std::make_unique<Weapon>(
+            GameConfig::Level2::InjectorImagePath,
+            GameConfig::Level2::InjectorFrameWidth,
+            GameConfig::Level2::InjectorFrameHeight,
+            GameConfig::Level2::InjectorVisualScale);
+    });
 }
 
 
@@ -630,6 +639,7 @@ void Level2::updateLevel(
 
         if (enemy.isDead())
         {
+            spawnEnemyDrop(enemy.getPosition());
             enemies.remove_pos_closing_breach(index);
         }
         else

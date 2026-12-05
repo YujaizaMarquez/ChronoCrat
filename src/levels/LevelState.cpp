@@ -9,6 +9,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <utility>
+#include <random>
 
 LevelState::LevelState(
     sf::RenderWindow* window,
@@ -67,6 +68,7 @@ void LevelState::update(float deltaTime)
         isPlayerMovementBlocked(),
         getActiveArenaBounds());
     updateWorldCoins(deltaTime);
+    updateWorldItems(deltaTime);
     processEncounterTriggers();
     updateCamera(deltaTime);
 }
@@ -87,6 +89,11 @@ void LevelState::handleEvent(sf::Event& event)
         {
             return;
         }
+
+        if (keyPressed->code == sf::Keyboard::Key::E && tryPickupWorldItem())
+        {
+            return;
+        }
     }
 
     handleLevelEvent(event);
@@ -97,6 +104,7 @@ void LevelState::draw()
     window->setView(cameraView);
     window->draw(backgroundSprite);
     drawWorldCoins();
+    drawWorldItems();
     drawWorld();
     window->setView(window->getDefaultView());
     drawHud();
@@ -167,6 +175,112 @@ void LevelState::updateWorldCoins(float deltaTime)
         {
             ++index;
         }
+    }
+}
+
+void LevelState::addEnemyDropRule(
+    int chancePercent,
+    std::function<std::unique_ptr<Item>()> factory)
+{
+    if (chancePercent <= 0 || !factory)
+    {
+        return;
+    }
+
+    enemyDropRules.append(EnemyDropRule{chancePercent, std::move(factory)});
+}
+
+void LevelState::clearEnemyDropRules()
+{
+    enemyDropRules.clear();
+}
+
+void LevelState::setItemPickupRadius(float radius)
+{
+    itemPickupRadius = std::max(0.f, radius);
+}
+
+void LevelState::addWorldItem(std::unique_ptr<Item> item)
+{
+    if (item != nullptr)
+    {
+        worldItems.append(std::move(item));
+    }
+}
+
+void LevelState::spawnEnemyDrop(const sf::Vector2f& position)
+{
+    if (enemyDropRules.is_empty())
+    {
+        return;
+    }
+
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<int> rollDist(1, 100);
+    const int roll = rollDist(rng);
+
+    int accumulatedChance = 0;
+    for (std::size_t index = 0; index < enemyDropRules.size(); ++index)
+    {
+        const EnemyDropRule& rule = enemyDropRules[index];
+        accumulatedChance += rule.chancePercent;
+        if (roll <= accumulatedChance)
+        {
+            if (std::unique_ptr<Item> droppedItem = rule.factory())
+            {
+                droppedItem->setPosition(position);
+                worldItems.append(std::move(droppedItem));
+            }
+            return;
+        }
+    }
+}
+
+bool LevelState::tryPickupWorldItem()
+{
+    Player& player = getPlayer();
+    if (player.isDead() || !player.getInventory().hasSpace())
+    {
+        return false;
+    }
+
+    const sf::Vector2f playerPosition = getPlayerPosition();
+    for (std::size_t index = 0; index < worldItems.size(); ++index)
+    {
+        if (worldItems[index]->tryPickup(playerPosition, itemPickupRadius))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void LevelState::updateWorldItems(float deltaTime)
+{
+    Player& player = getPlayer();
+    const sf::Vector2f playerPosition = getPlayerPosition();
+
+    for (std::size_t index = 0; index < worldItems.size();)
+    {
+        worldItems[index]->update(deltaTime, playerPosition);
+        if (worldItems[index]->isCollected() && player.getInventory().hasSpace())
+        {
+            if (player.addItem(std::move(worldItems[index])))
+            {
+                worldItems.remove_pos_closing_breach(index);
+                continue;
+            }
+        }
+        ++index;
+    }
+}
+
+void LevelState::drawWorldItems()
+{
+    for (std::size_t index = 0; index < worldItems.size(); ++index)
+    {
+        worldItems[index]->draw(*window);
     }
 }
 
