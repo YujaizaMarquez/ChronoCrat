@@ -8,6 +8,7 @@
 #include "State.hpp"
 #include "stack.hpp"
 #include "levels/LevelTree.hpp"
+#include <string>
 
 class Player;
 
@@ -19,6 +20,7 @@ class Game
         LevelTree levelTree;
         bool hasActiveEra = false;
         bool unlockAllLevels = false;
+        std::string cheatBuffer;
         LevelEra activeEra = LevelEra::Past;
         LevelInfo::Type lastPlayedType = LevelInfo::Type::Level;
         LevelEra lastPlayedEra = LevelEra::Past;
@@ -65,6 +67,7 @@ class Game
     bool startNewGame();
     void enableUnlockAllLevels();
     bool areAllLevelsUnlocked() const;
+    bool processCheatEvent(const sf::Event& event);
     bool startLevel(LevelEra era, int number);
     bool startMiniBoss(LevelEra era);
     bool startFinalBoss();
