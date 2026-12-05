@@ -58,6 +58,7 @@ class Game
     void pushState(std::shared_ptr<State> state);
     void popState();
     void returnToMainMenu();
+    void returnToLobby();
     void retryCurrentLevel();
     void startNextLevel();
     bool startNewGame();

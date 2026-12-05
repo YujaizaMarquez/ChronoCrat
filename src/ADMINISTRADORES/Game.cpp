@@ -124,6 +124,17 @@ void Game::returnToMainMenu()
     };
 }
 
+void Game::returnToLobby()
+{
+    pendingTransition = [this]()
+    {
+        states.clear();
+        levelTree.release_all_states();
+        hasActiveEra = false;
+        pushState(std::make_shared<LobbyState>(window.get(), this));
+    };
+}
+
 void Game::retryCurrentLevel()
 {
     pendingTransition = [this]()

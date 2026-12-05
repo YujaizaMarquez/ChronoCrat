@@ -63,6 +63,13 @@ void Soldier::setSquadSlot(std::size_t slot, std::size_t squadSize)
         preferredDistance * GameConfig::Soldier::MinimumDistanceRatio;
 }
 
+void Soldier::setRangedCombatStats(float cooldown, int damage)
+{
+    shotCooldown = cooldown;
+    projectileDamage = damage;
+    shotTimer = 0.f;
+}
+
 void Soldier::buildBehaviorTree()
 {
     auto root = std::make_unique<Selector>();
