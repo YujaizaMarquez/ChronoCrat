@@ -13,7 +13,8 @@ enum class ItemType
     Mask,
     GrayPotion,
     OrangePotion,
-    Coin
+    Coin,
+    ExplosiveBomb
 };
 
 class Item

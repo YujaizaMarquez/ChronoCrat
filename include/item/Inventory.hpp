@@ -43,6 +43,7 @@ public:
     const Item* get(std::size_t index) const;
     Item* findFirst(ItemType type);
     const Item* findFirst(ItemType type) const;
+    std::size_t count(ItemType type) const;
     bool contains(ItemType type) const;
     bool containsWeaponId(const std::string& weaponId) const;
     std::string getBestWeaponIdExcept(

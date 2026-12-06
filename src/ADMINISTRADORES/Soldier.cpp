@@ -1,9 +1,12 @@
 #include "Soldier.hpp"
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
+#include <string>
 
-Soldier::Soldier()
+Soldier::Soldier(bool ambushGuard)
     : Enemy(GameConfig::Enemy::SoldierDataPath)
+    , isAmbushGuard(ambushGuard)
 {
     setCombatStats(
         GameConfig::Soldier::DetectionRange,
@@ -11,6 +14,30 @@ Soldier::Soldier()
         projectileDamage,
         shotCooldown,
         GameConfig::Soldier::ExperienceReward);
+
+    if (isAmbushGuard)
+    {
+        if (!ambushAttackTexture.loadFromFile(
+                GameConfig::Soldier::AmbushAttackSpritePath))
+        {
+            throw std::runtime_error(
+                "No se pudo cargar la animacion del guardia: " +
+                std::string(GameConfig::Soldier::AmbushAttackSpritePath));
+        }
+        ambushAttackTexture.setSmooth(false);
+        ambushAttackSprite.emplace(ambushAttackTexture);
+        ambushAttackAnimation.emplace(
+            GameConfig::Soldier::AmbushAttackFrameSize,
+            GameConfig::Soldier::AmbushAttackFrameSize);
+        ambushAttackAnimation->attachSprite(*ambushAttackSprite);
+        ambushAttackAnimation->addClip(
+            "attack",
+            0,
+            GameConfig::Soldier::AmbushAttackFrameCount,
+            GameConfig::Soldier::AmbushAttackFrameDuration,
+            true);
+        ambushAttackAnimation->play("attack");
+    }
 }
 
 void Soldier::setCollisionGeometry(
@@ -66,7 +93,8 @@ void Soldier::setSquadSlot(std::size_t slot, std::size_t squadSize)
 void Soldier::setEncirclementSlot(
     std::size_t slot,
     std::size_t squadSize,
-    float flankRadius)
+    float flankRadius,
+    float visualScale)
 {
     squadSize = std::max<std::size_t>(1, squadSize);
     const float slotFraction =
@@ -78,6 +106,7 @@ void Soldier::setEncirclementSlot(
         std::min(flankRadius, meleeRange * 0.65f);
 
     isFlanker = true;
+    ambushVisualScale = visualScale;
     flankOffset = {
         std::cos(angle) * reachableFlankRadius,
         std::sin(angle) * reachableFlankRadius
@@ -88,11 +117,52 @@ void Soldier::setEncirclementSlot(
         GameConfig::Soldier::SquadShotStagger * slotFraction;
 }
 
-void Soldier::setRangedCombatStats(float cooldown, int damage)
+void Soldier::setAmbushAttackAnimation(bool active)
+{
+    if (!isAmbushGuard || active == ambushAttackAnimationActive)
+    {
+        return;
+    }
+
+    ambushAttackAnimationActive = active;
+    if (active)
+    {
+        ambushAttackAnimation->play("attack", true);
+    }
+}
+
+void Soldier::setRangedCombatStats(
+    float cooldown,
+    int damage,
+    float projectileSpeed,
+    float initialShotDelay)
 {
     shotCooldown = cooldown;
     projectileDamage = damage;
-    shotTimer = 0.f;
+    this->projectileSpeed = std::abs(projectileSpeed);
+    shotTimer = std::max(0.f, initialShotDelay);
+    rangedOnly = true;
+}
+
+void Soldier::setFiringAnimation(
+    sf::Texture& texture,
+    int frameWidth,
+    int frameHeight,
+    int frameCount,
+    float frameDuration,
+    float visualScale)
+{
+    firingAnimationSprite.emplace(texture);
+    firingAnimation.emplace(frameWidth, frameHeight);
+    firingAnimation->attachSprite(*firingAnimationSprite);
+    firingAnimation->addClip(
+        "shoot",
+        0,
+        frameCount,
+        frameDuration,
+        false);
+    firingVisualScale = visualScale;
+    firingAnimationSprite->setScale({visualScale, visualScale});
 }
 
 void Soldier::buildBehaviorTree()
@@ -114,7 +184,7 @@ void Soldier::buildBehaviorTree()
                (!isFlanker || hasReachedFlankPosition(ctx.player));
     }));
     meleeSequence->addChild(std::make_unique<ActionNode>([this](BTContext& ctx) {
-        Enemy::updateAttack(ctx.dt, ctx.player);
+        updateAttack(ctx.dt, ctx.player);
         return NodeStatus::Running;
     }));
 
@@ -187,6 +257,7 @@ void Soldier::updateAdditionalSystems(float deltaTime, Player& player)
 
 void Soldier::updateChase(float deltaTime, const Player& player)
 {
+    setAmbushAttackAnimation(false);
     if (isFlanker)
     {
         const sf::Vector2f targetPosition =
@@ -236,6 +307,7 @@ bool Soldier::hasReachedFlankPosition(const Player& player) const
 
 void Soldier::updateAttack(float deltaTime, Player& player)
 {
+    setAmbushAttackAnimation(true);
     const sf::Vector2f difference = player.getPosition() - getPosition();
     const float horizontalDistance = std::abs(difference.x);
     const float laneDifference = difference.y;
@@ -244,7 +316,7 @@ void Soldier::updateAttack(float deltaTime, Player& player)
 
     const float distanceSquared =
         difference.x * difference.x + difference.y * difference.y;
-    if (distanceSquared <= meleeRange * meleeRange)
+    if (!rangedOnly && distanceSquared <= meleeRange * meleeRange)
     {
         Enemy::updateAttack(deltaTime, player);
         return;
@@ -283,6 +355,28 @@ void Soldier::updateAttack(float deltaTime, Player& player)
         projectileSpeed,
         projectileDamage));
     shotTimer = shotCooldown;
+    if (firingAnimation)
+    {
+        firingAnimation->play("shoot", true);
+        firingAnimationActive = true;
+    }
+}
+
+void Soldier::update(float deltaTime)
+{
+    Enemy::update(deltaTime);
+    if (ambushAttackAnimation)
+    {
+        ambushAttackAnimation->update(deltaTime);
+    }
+    if (firingAnimationActive && firingAnimation)
+    {
+        firingAnimation->update(deltaTime);
+        if (firingAnimation->isFinished())
+        {
+            firingAnimationActive = false;
+        }
+    }
 }
 
 bool Soldier::hasLineOfSight(const sf::Vector2f& target) const
@@ -327,7 +421,34 @@ bool Soldier::hasLineOfSight(const sf::Vector2f& target) const
 
 void Soldier::draw(sf::RenderWindow& window)
 {
-    Enemy::draw(window);
+    if (firingAnimationActive && firingAnimation)
+    {
+        firingAnimation->setFacingRight(isFacingRight());
+        firingAnimationSprite->setPosition(getPosition());
+        const float horizontalScale =
+            isFacingRight() ? firingVisualScale : -firingVisualScale;
+        firingAnimationSprite->setScale({
+            horizontalScale,
+            firingVisualScale
+        });
+        window.draw(*firingAnimationSprite);
+    }
+    else if (isAmbushGuard && ambushAttackAnimationActive)
+    {
+        ambushAttackSprite->setPosition(getPosition());
+        const float horizontalScale =
+            isFacingRight() ? ambushVisualScale : -ambushVisualScale;
+        ambushAttackSprite->setScale({
+            horizontalScale,
+            ambushVisualScale
+        });
+        window.draw(*ambushAttackSprite);
+    }
+    else
+    {
+        Enemy::draw(window);
+    }
+
     for (std::size_t index = 0; index < bullets.size(); ++index)
     {
         bullets[index].draw(window);

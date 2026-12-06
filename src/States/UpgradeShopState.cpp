@@ -557,6 +557,9 @@ void UpgradeShopState::draw()
                 case ItemType::Mask:
                     itemName = "MASCARA";
                     break;
+                case ItemType::ExplosiveBomb:
+                    itemName = "BOMBA";
+                    break;
                 case ItemType::None:
                 case ItemType::Coin:
                     break;

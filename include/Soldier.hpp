@@ -4,11 +4,12 @@
 #include "Enemy.hpp"
 #include "GameConfig.hpp"
 #include <cstddef>
+#include <optional>
 
 class Soldier final : public Enemy
 {
 public:
-    Soldier();
+    explicit Soldier(bool ambushGuard = false);
 
     void setCollisionGeometry(
         const Designar::DynArray<sf::FloatRect>& projectileAreas,
@@ -17,8 +18,21 @@ public:
     void setEncirclementSlot(
         std::size_t slot,
         std::size_t squadSize,
-        float flankRadius);
-    void setRangedCombatStats(float cooldown, int damage);
+        float flankRadius,
+        float visualScale);
+    void setRangedCombatStats(
+        float cooldown,
+        int damage,
+        float projectileSpeed = GameConfig::Soldier::ProjectileSpeed,
+        float initialShotDelay = 0.f);
+    void setFiringAnimation(
+        sf::Texture& texture,
+        int frameWidth,
+        int frameHeight,
+        int frameCount,
+        float frameDuration,
+        float visualScale);
+    void update(float deltaTime) override;
     void draw(sf::RenderWindow& window) override;
 
 protected:
@@ -41,9 +55,21 @@ private:
     float meleeRange = GameConfig::Soldier::MeleeRange;
     sf::Vector2f flankOffset = {0.f, 0.f};
     bool isFlanker = false;
+    bool isAmbushGuard = false;
+    bool ambushAttackAnimationActive = false;
+    float ambushVisualScale = 1.f;
+    sf::Texture ambushAttackTexture;
+    std::optional<sf::Sprite> ambushAttackSprite;
+    std::optional<Animation> ambushAttackAnimation;
+    std::optional<sf::Sprite> firingAnimationSprite;
+    std::optional<Animation> firingAnimation;
+    float firingVisualScale = 1.f;
+    bool firingAnimationActive = false;
+    bool rangedOnly = false;
     static constexpr float muzzleOffset = GameConfig::Soldier::MuzzleOffset;
     static constexpr float muzzleHeight = GameConfig::Soldier::MuzzleHeight;
 
+    void setAmbushAttackAnimation(bool active);
     bool hasLineOfSight(const sf::Vector2f& target) const;
     bool hasReachedFlankPosition(const Player& player) const;
 };

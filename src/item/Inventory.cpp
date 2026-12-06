@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <utility>
 
 int ItemPriorityComparator::priority(const Item* item) const
@@ -32,6 +33,8 @@ int ItemPriorityComparator::priority(const Item* item) const
         return static_cast<int>(std::lround(item->getDamage() * 100.f));
     case ItemType::Mask:
         return static_cast<int>(std::lround(item->getDurability() * 100.f));
+    case ItemType::ExplosiveBomb:
+        return std::numeric_limits<int>::max();
     case ItemType::StaminaPotion:
     case ItemType::None:
     case ItemType::Coin:
@@ -174,6 +177,17 @@ const Item* Inventory::findFirst(ItemType type) const
     return nullptr;
 }
 
+std::size_t Inventory::count(ItemType type) const
+{
+    return static_cast<std::size_t>(std::count_if(
+        items.begin(),
+        items.end(),
+        [type](const std::unique_ptr<Item>& item)
+        {
+            return item->getType() == type;
+        }));
+}
+
 bool Inventory::contains(ItemType type) const
 {
     return findFirst(type) != nullptr;
@@ -298,6 +312,7 @@ std::size_t Inventory::getSlotForType(ItemType type)
     switch (type)
     {
     case ItemType::Weapon:
+    case ItemType::ExplosiveBomb:
         return 0;
     case ItemType::HealthPotion:
         return 1;

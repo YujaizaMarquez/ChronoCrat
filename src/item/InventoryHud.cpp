@@ -3,6 +3,7 @@
 #include "item/Item.hpp"
 #include <algorithm>
 #include <array>
+#include <string>
 
 namespace
 {
@@ -112,6 +113,46 @@ void drawInventoryHud(
                 sf::FloatRect(
                     {left + 18.f * scale, top + 22.f * scale},
                     {42.f * scale, 42.f * scale}));
+
+            const std::size_t itemCount = inventory.count(item->getType());
+            if (itemCount > 1)
+            {
+                const std::string count = std::to_string(itemCount);
+                const float digitScale = 0.45f * scale;
+                const float badgeWidth =
+                    (static_cast<float>(count.size()) * 9.f + 4.f) * scale;
+                const sf::Vector2f badgePosition{
+                    left + slotSize * scale - badgeWidth - 3.f * scale,
+                    top + slotSize * scale - 20.f * scale
+                };
+                sf::RectangleShape badge({
+                    badgeWidth,
+                    17.f * scale
+                });
+                badge.setPosition(badgePosition);
+                badge.setFillColor(sf::Color(18, 22, 28, 230));
+                badge.setOutlineColor(sf::Color(230, 190, 90));
+                badge.setOutlineThickness(1.f * scale);
+                window.draw(badge);
+
+                for (std::size_t digitIndex = 0;
+                     digitIndex < count.size();
+                     ++digitIndex)
+                {
+                    drawDigit(
+                        window,
+                        static_cast<unsigned int>(
+                            count[digitIndex] - '0'),
+                        {
+                            badgePosition.x +
+                                (2.f + 9.f * static_cast<float>(digitIndex)) *
+                                    scale,
+                            badgePosition.y + 2.f * scale
+                        },
+                        digitScale,
+                        sf::Color(255, 230, 150));
+                }
+            }
         }
     }
 }

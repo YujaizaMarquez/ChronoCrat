@@ -13,6 +13,9 @@ EnemyFactory::EnemyFactory()
     registerEnemyType("soldier", [] {
         return std::make_unique<Soldier>();
     });
+    registerEnemyType("guardia_emboscada", [] {
+        return std::make_unique<Soldier>(true);
+    });
 
     registerEnemyType("cientifico1", [] {
         return std::make_unique<Scientist>();

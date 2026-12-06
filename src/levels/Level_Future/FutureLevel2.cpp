@@ -47,8 +47,7 @@ LevelEncounter createSoldierAmbush(float scale)
         Designar::DynArray<LevelEnemySpawn>()
     };
 
-    const float centerX =
-        GameConfig::FutureLevel2::SoldierAmbushTriggerMapX;
+    const float centerX = GameConfig::FutureLevel2::PlayerStartMapX;
     const float centerY = GameConfig::FutureLevel2::PlayerStartMapY;
     for (std::size_t index = 0;
          index < GameConfig::FutureLevel2::SoldierAmbushCount;
@@ -74,7 +73,7 @@ LevelEncounter createSoldierAmbush(float scale)
             GameConfig::FutureLevel2::WalkableMaximumMapY);
 
         encounter.enemies.append({
-            "soldier",
+            "guardia_emboscada",
             {mapX * scale, mapY * scale}
         });
     }
@@ -1165,7 +1164,8 @@ void FutureLevel2::spawnEncounter(
                     index,
                     groupEnd - spawnIndex,
                     GameConfig::FutureLevel2::SoldierAmbushFlankRadiusMap *
-                        scale);
+                        scale,
+                    GameConfig::FutureLevel2::EnemyVisualScale);
             }
 
             enteringEnemies.append({enemy.get(), targetPosition});

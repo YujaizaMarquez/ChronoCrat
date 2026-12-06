@@ -175,6 +175,11 @@ inline constexpr float MuzzleOffset = 60.f;
 inline constexpr float MuzzleHeight = 64.f;
 inline constexpr float SquadShotStagger = 1.f;
 inline constexpr int ExperienceReward = GameConfig::Enemy::ExperienceReward;
+inline constexpr char AmbushAttackSpritePath[] =
+    "assets/level_maduro/guardias/guardia_atacando.png";
+inline constexpr int AmbushAttackFrameSize = 64;
+inline constexpr int AmbushAttackFrameCount = 5;
+inline constexpr float AmbushAttackFrameDuration = 0.12f;
 }
 
 namespace Level1
@@ -573,12 +578,77 @@ inline constexpr float WalkableMaximumMapY = 702.f;
 inline constexpr float PlayerStartMapX = 200.f;
 inline constexpr float PlayerStartMapY = 560.f;
 inline constexpr float PlayerVisualScale = 2.f;
+inline constexpr char MaduroSpritePath[] = "assets/level_maduro/maduro.png";
+inline constexpr int MaduroFrameSize = 64;
+inline constexpr int MaduroFrameCount = 5;
+inline constexpr float MaduroFrameDuration = 0.14f;
+inline constexpr float MaduroMapX = MapImageWidth - 360.f;
+inline constexpr float MaduroMapY = 590.f;
+inline constexpr float MaduroVisualScale = 2.5f;
+inline constexpr float MaduroCompletionDistanceMap = 120.f;
+inline constexpr float MaduroTriggerDistanceMap = 1500.f;
+inline constexpr float MaduroShotInterval = 1.8f;
+inline constexpr int MaduroShotDamage = 8;
+inline constexpr char FiringGuardSpritePath[] =
+    "assets/level_maduro/guardias/disparando.png";
+inline constexpr int FiringGuardFrameSize = 64;
+inline constexpr int FiringGuardFrameCount = 5;
+inline constexpr float FiringGuardFrameDuration = 0.12f;
+inline constexpr std::size_t MaduroDefenderCount = 5;
+inline constexpr float MaduroDefenderFrontOffsetMapX = 220.f;
+inline constexpr float MaduroDefenderSpacingMapY = 48.f;
+inline constexpr float FiringGuardVisualScale = 1.6f;
+inline constexpr float FiringGuardTriggerDistanceMap = 950.f;
+inline constexpr float FiringGuardShotInterval = 3.6f;
+inline constexpr float FiringGuardProjectileSpeed = 700.f;
+inline constexpr float FiringGuardProjectileLifetime = 2.4f;
+inline constexpr float FiringGuardProjectileRadius = 6.f;
+inline constexpr int FiringGuardProjectileDamage = 4;
+inline constexpr char TankSpritePath[] =
+    "assets/level_maduro/tanque_disparando_640x64.png";
+inline constexpr int TankFrameWidth = 128;
+inline constexpr int TankFrameHeight = 64;
+inline constexpr int TankFrameCount = 5;
+inline constexpr float TankFrameDuration = 0.12f;
+inline constexpr float TankCharacterSizeMultiplier = 3.f;
+inline constexpr float TankVisualScale =
+    TankCharacterSizeMultiplier * PlayerVisualScale *
+    GameConfig::Animation::DefaultFrameHeight / TankFrameHeight;
+inline constexpr float TankMapX = 1450.f;
+inline constexpr float SecondTankMapX = 3950.f;
+inline constexpr float SecondTankActivationMapX = 3400.f;
+inline constexpr float TankMapY = 650.f;
+inline constexpr float TankBombInterval = 2.8f;
+inline constexpr float TankBombSpeedMap = 520.f;
+inline constexpr float TankBombArcHeightMap = 130.f;
+inline constexpr float TankBombVisualRadius = 9.f;
+inline constexpr float TankBombExplosionRadiusMap = 110.f;
+inline constexpr float TankBombExplosionDuration = 0.5f;
+inline constexpr int TankBombDamage = 22;
+inline constexpr int ExplosiveBombDamage = 60;
+inline constexpr int TankHealth = ExplosiveBombDamage;
+inline constexpr float ExplosiveBombExplosionRadiusMap = 110.f;
+inline constexpr float ExplosiveBombPickupRadiusMap = 80.f;
+inline constexpr float ExplosiveBombThrowRangeMap = 600.f;
+inline constexpr float ExplosiveBombFlightSpeedMap = 900.f;
+inline constexpr float ExplosiveBombArcHeightMap = 150.f;
+inline constexpr std::size_t TankReinforcementGuardCount = 5;
+inline constexpr float TankReinforcementEntryOffsetMapX = 500.f;
+inline constexpr float TankReinforcementEntrySpacingMapX = 150.f;
+inline constexpr float TankReinforcementSpreadMapY = 38.f;
+inline constexpr float TankReinforcementSpawnDelay = 2.f;
+inline constexpr float TankDestructionExplosionRadiusMap = 360.f;
+inline constexpr float TankDestructionExplosionDuration = 1.4f;
+inline constexpr std::array<MapPoint, 6> ExplosiveBombPickupPositions{{
+    {380.f, 650.f},
+    {550.f, 650.f},
+    {700.f, 650.f},
+    {2200.f, 650.f},
+    {3800.f, 650.f},
+    {5200.f, 650.f}
+}};
 inline constexpr char SniperSpritePath[] =
     "assets/level_maduro/francotirador_disparando_320x64.png";
-inline constexpr float SniperCollisionMinimumMapX = 752.2f;
-inline constexpr float SniperCollisionMaximumMapX = 1306.4f;
-inline constexpr float SniperCollisionMinimumMapY = 487.36f;
-inline constexpr float SniperCollisionMaximumMapY = 570.4f;
 inline constexpr int SniperFrameSize = 64;
 inline constexpr int SniperFrameCount = 5;
 inline constexpr float SniperFrameDuration = 0.1f;
@@ -593,6 +663,16 @@ inline constexpr float SniperMapX = 758.f;
 inline constexpr float SniperMapY = 430.f;
 inline constexpr int SniperHealth = 300;
 inline constexpr float SniperVisualScale = 1.4f;
+inline constexpr float TankActivationAfterSniperMapX =
+    SniperMapX + SniperFrameSize * SniperVisualScale;
+inline constexpr float BusCollisionMinimumMapX = 752.2f;
+inline constexpr float BusCollisionMaximumMapX = 1306.4f;
+inline constexpr float BusCollisionMinimumMapY = 488.f;
+inline constexpr float BusCollisionMaximumMapY = 636.f;
+inline constexpr std::size_t AmbushGuardCount = 5;
+inline constexpr float AmbushGuardSpawnRadiusMap = 180.f;
+inline constexpr float AmbushGuardFlankRadiusMap = 60.f;
+inline constexpr float AmbushGuardVisualScale = 2.5f;
 inline constexpr char TearGasBombSpritePath[] =
     "assets/level_maduro/bomba_lacrimogena_320x64.png";
 inline constexpr int TearGasBombFrameSize = 64;
@@ -782,8 +862,8 @@ inline constexpr float EnemyMinimumSpawnMapY = MapImageHeight * 0.820f;
 inline constexpr float EnemyMaximumSpawnMapY = MapImageHeight * 0.930f;
 inline constexpr float EnemyEntryOffsetMapX = 120.f;
 inline constexpr float EnemyEntryArrivalDistance = 8.f;
-inline constexpr float SoldierAmbushTriggerMapX = PlayerStartMapX + 80.f;
-inline constexpr std::size_t SoldierAmbushCount = 8;
+inline constexpr float SoldierAmbushTriggerMapX = 0.f;
+inline constexpr std::size_t SoldierAmbushCount = 5;
 inline constexpr float SoldierAmbushSpawnRadiusMap = 180.f;
 inline constexpr float SoldierAmbushFlankRadiusMap = 60.f;
 
