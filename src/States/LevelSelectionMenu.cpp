@@ -218,13 +218,20 @@ void LevelSelectionMenu::updateNodeColors()
         tree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
     const bool finalBossCompleted =
         finalBoss != nullptr && finalBoss->get_key().completed;
+    const bool finalBossAvailable =
+        (allUnlocked || tree.can_fight_final_boss()) &&
+        finalBoss != nullptr && finalBoss->get_key().has_state();
     root.setFillColor(
         finalBossCompleted
             ? CompletedNodeColor
-            : (tree.can_fight_final_boss() &&
-                       finalBoss != nullptr && finalBoss->get_key().has_state()
+            : (finalBossAvailable
                    ? AvailableNodeColor
                    : UnavailableNodeColor));
+    root.setOutlineColor(
+        allUnlocked && finalBossAvailable
+            ? sf::Color(255, 215, 60)
+            : sf::Color(245, 245, 250));
+    root.setOutlineThickness(2.f);
 
     for (std::size_t eraIndex = 0; eraIndex < levels.size(); ++eraIndex)
     {
@@ -425,12 +432,13 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
         static_cast<float>(mouseEvent->position.x),
         static_cast<float>(mouseEvent->position.y));
     const int selected = getSelectedNode(mousePosition);
+   
     if (selected == 0 && !focusedEra.has_value())
     {
         const auto* finalBoss = game->getLevelTree().get_node(
             LevelInfo::Type::FinalBoss,
             LevelEra::None);
-        if (game->canFightFinalBoss() &&
+        if ((game->areAllLevelsUnlocked() || game->canFightFinalBoss()) &&
             finalBoss != nullptr && finalBoss->get_key().has_state())
         {
             game->popState();

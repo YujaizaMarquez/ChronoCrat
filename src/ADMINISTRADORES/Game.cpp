@@ -14,6 +14,7 @@
 #include "levels/Level_Future/FutureLevel1.hpp"
 #include "levels/Level_Future/FutureLevel2.hpp"
 #include "levels/Level_Future/FutureMiniBoss.hpp"
+#include "levels/FinalBossLevel.hpp"
 #include "States/UpgradeShopState.hpp"
 #include "State.hpp"
 #include "States/Menu.hpp"
@@ -155,6 +156,16 @@ void Game::initializeLevelTreeStates()
     {
         return std::make_shared<FutureMiniBoss>(win, g);
     });
+
+    levelTree.bind_state(
+    LevelInfo::Type::FinalBoss,
+    LevelEra::None,
+    0,
+    [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+    {
+        return std::make_shared<FinalBossLevel>(win, g);
+    });
+
 }
 
 void Game::pushState(std::shared_ptr<State> state)
@@ -482,11 +493,16 @@ bool Game::canFightFinalBoss() const
         levelTree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
     return !hasActiveEra && finalBoss != nullptr &&
            !finalBoss->get_key().completed &&
-           levelTree.can_fight_final_boss();
+           (unlockAllLevels || levelTree.can_fight_final_boss());
 }
 
 bool Game::completeFinalBoss()
 {
+    if (unlockAllLevels)
+    {
+        return true;
+    }
+
     return canFightFinalBoss() && levelTree.complete_final_boss();
 }
 

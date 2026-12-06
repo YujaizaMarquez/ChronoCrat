@@ -6,6 +6,7 @@
 #include "Robot.hpp"
 #include "Infected.hpp"
 #include "Chavezneitor.hpp"
+#include "FinalBoss.hpp"
 #include <stdexcept>
 #include <utility>
 
@@ -54,6 +55,10 @@ EnemyFactory::EnemyFactory()
 
     registerEnemyType("chavezneitor", [] {
         return std::make_unique<Chavezneitor>();
+    });
+
+    registerEnemyType("final_boss", [] {
+    return std::make_unique<FinalBoss>();
     });
 
 }
