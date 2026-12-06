@@ -52,6 +52,7 @@ private:
     Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
     Designar::DynArray<sf::Vector2f> radioactiveVents;
     Designar::DynArray<SteamParticle> steamParticles;
+    Designar::DynArray<sf::FloatRect> vehicleCollisionAreas;
 
     sf::FloatRect worldBounds;
     float steamAnimTime = 0.f;

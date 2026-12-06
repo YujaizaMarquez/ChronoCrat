@@ -700,7 +700,8 @@ struct HazardPoint
 };
 
 // Verifica que el nombre y las dimensiones coincidan con el nuevo archivo en assets/futuro/
-inline constexpr char BackgroundPath[] = "assets/fondo_postapocaliptico_6400x704.png";
+inline constexpr char BackgroundPath[] =
+    "assets/futuro/fondo_postapocaliptico_6400x704.png";
 inline constexpr float MapImageWidth = 6400.f;
 inline constexpr float MapImageHeight = 704.f;
 
@@ -717,13 +718,23 @@ inline constexpr float WeaponPickupRadius = 80.f;
 inline constexpr float EquippedWeaponFacingOffset = 18.f;
 inline constexpr float EquippedWeaponHeightOffset = -58.f;
 
-// Franja caminable ajustada al asfalto (debajo de los vehículos estacionados y sobre los escombros inferiores)
-inline constexpr float WalkableMinimumMapY = MapImageHeight * 0.780f;
-inline constexpr float WalkableMaximumMapY = MapImageHeight * 0.960f;
+inline constexpr float WalkableMinimumMapY = 520.f;
+inline constexpr float WalkableMaximumMapY = 660.f;
 inline constexpr float EnemyMinimumSpawnMapY = MapImageHeight * 0.825f;
 inline constexpr float EnemyMaximumSpawnMapY = MapImageHeight * 0.920f;
 inline constexpr float EnemyEntryOffsetMapX = 120.f;
 inline constexpr float EnemyEntryArrivalDistance = 8.f;
+inline constexpr float FootHalfHeightMap = 10.f;
+inline constexpr std::array<Rect, 8> VehicleCollisionAreas{{
+    {0.f, 460.f, 330.f, 90.f},
+    {640.f, 435.f, 490.f, 105.f},
+    {1580.f, 460.f, 310.f, 90.f},
+    {2790.f, 440.f, 290.f, 105.f},
+    {3480.f, 455.f, 270.f, 90.f},
+    {4480.f, 450.f, 320.f, 95.f},
+    {5500.f, 435.f, 330.f, 105.f},
+    {6000.f, 435.f, 400.f, 105.f}
+}};
 
 // Hoyos con vapor radiactivo sobre el asfalto (hoyo 1 junto al carro volcado, hoyo 2 antes del segundo bus)
 inline constexpr std::array<HazardPoint, 2> RadioactiveVentPositions{{
@@ -785,7 +796,8 @@ struct MapPoint
     float mapY;
 };
 
-inline constexpr char BackgroundPath[] = "assets/mapa_desierto_madmax_6400x704.png";
+inline constexpr char BackgroundPath[] =
+    "assets/futuro/mapa_desierto_madmax_6400x704.png";
 inline constexpr float MapImageWidth = 6400.f;
 inline constexpr float MapImageHeight = 704.f;
 
@@ -802,12 +814,21 @@ inline constexpr float WeaponPickupRadius = 80.f;
 inline constexpr float EquippedWeaponFacingOffset = 18.f;
 inline constexpr float EquippedWeaponHeightOffset = -58.f;
 
-inline constexpr float WalkableMinimumMapY = MapImageHeight * 0.780f;
-inline constexpr float WalkableMaximumMapY = MapImageHeight * 0.960f;
+inline constexpr float WalkableMinimumMapY = 520.f;
+inline constexpr float WalkableMaximumMapY = 665.f;
 inline constexpr float EnemyMinimumSpawnMapY = MapImageHeight * 0.820f;
 inline constexpr float EnemyMaximumSpawnMapY = MapImageHeight * 0.930f;
 inline constexpr float EnemyEntryOffsetMapX = 120.f;
 inline constexpr float EnemyEntryArrivalDistance = 8.f;
+inline constexpr std::array<Rect, 7> VehicleCollisionAreas{{
+    {1010.f, 445.f, 310.f, 100.f},
+    {2220.f, 440.f, 280.f, 100.f},
+    {2790.f, 450.f, 280.f, 90.f},
+    {3200.f, 440.f, 350.f, 105.f},
+    {4140.f, 435.f, 390.f, 110.f},
+    {4900.f, 440.f, 340.f, 100.f},
+    {5480.f, 435.f, 370.f, 110.f}
+}};
 
 // Barricadas en el asfalto: frenan a infectados y jugador, pero permiten disparar por encima
 inline constexpr std::array<CollisionObstacle, 3> Barricades{{

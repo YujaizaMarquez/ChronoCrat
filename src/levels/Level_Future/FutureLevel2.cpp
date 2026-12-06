@@ -139,6 +139,14 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
         }
     }
 
+    for (const GameConfig::Rect& area :
+         GameConfig::FutureLevel2::VehicleCollisionAreas)
+    {
+        vehicleCollisionAreas.append(sf::FloatRect(
+            {area.x * scale, area.y * scale},
+            {area.width * scale, area.height * scale}));
+    }
+
     for (const auto& barrelPos : GameConfig::FutureLevel2::ExplosiveBarrelPositions)
     {
         explosiveBarrels.append(ExplosiveBarrel{
@@ -1127,10 +1135,39 @@ void FutureLevel2::clampToWalkableArea(
     Entity& entity,
     const std::optional<LevelArenaBounds>& activeArenaBounds)
 {
-    constexpr float bodyHalfWidth = GameConfig::FutureLevel2::BodyHalfWidth;
     const float scale = getWorldScale(window);
+    const float bodyHalfWidth =
+        GameConfig::FutureLevel2::BodyHalfWidth * scale;
     const float footHalfHeight = GameConfig::FutureLevel2::FootHalfHeightMap * scale;
     sf::Vector2f pos = entity.getPosition();
+
+    for (std::size_t i = 0; i < vehicleCollisionAreas.size(); ++i)
+    {
+        const sf::FloatRect& obstacle = vehicleCollisionAreas[i];
+        const sf::FloatRect entityFoot(
+            {pos.x - bodyHalfWidth, pos.y - footHalfHeight},
+            {bodyHalfWidth * 2.f, footHalfHeight * 2.f});
+
+        if (const auto overlap = entityFoot.findIntersection(obstacle))
+        {
+            if (overlap->size.x < overlap->size.y)
+            {
+                const float obstacleCenterX =
+                    obstacle.position.x + obstacle.size.x * 0.5f;
+                pos.x += pos.x < obstacleCenterX
+                    ? -overlap->size.x
+                    : overlap->size.x;
+            }
+            else
+            {
+                const float obstacleCenterY =
+                    obstacle.position.y + obstacle.size.y * 0.5f;
+                pos.y += pos.y < obstacleCenterY
+                    ? -overlap->size.y
+                    : overlap->size.y;
+            }
+        }
+    }
 
     // Resolver colisión con barricadas (empuja por el eje más corto para rodearlas sin trabarse)
     for (std::size_t i = 0; i < movementObstacles.size(); ++i)

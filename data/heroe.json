@@ -1,7 +1,7 @@
 {
     "id": "heroe",
     "name": "Viajero del Tiempo",
-    "maxHp": 250,
+    "maxHp": 5000000,
     "attack": 30,
     "speed": 200.0,
     "frameWidth": 64,
