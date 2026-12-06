@@ -266,7 +266,7 @@ void LevelSelectionMenu::updateNodeColors()
                     ? CompletedNodeColor
                     : (available ? AvailableNodeColor : UnavailableNodeColor));
             levels[eraIndex][levelIndex].setOutlineColor(
-                allUnlocked && levelIndex < 2
+                allUnlocked && available
                     ? sf::Color(255, 215, 60)
                     : sf::Color(245, 245, 250));
             levels[eraIndex][levelIndex].setOutlineThickness(2.f);
@@ -388,13 +388,8 @@ void LevelSelectionMenu::update(float deltaTime)
 
 void LevelSelectionMenu::handleEvent(sf::Event& event)
 {
-    if (event.getIf<sf::Event::KeyPressed>() != nullptr &&
-        game != nullptr &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y) &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::G) &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::K))
+    if (game != nullptr && game->processCheatEvent(event))
     {
-        game->enableUnlockAllLevels();
         updateNodeColors();
         return;
     }
@@ -495,6 +490,8 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
         game->popState();
         game->startMiniBoss(era);
     }
+
+
 }
 
 void LevelSelectionMenu::drawPixelText(

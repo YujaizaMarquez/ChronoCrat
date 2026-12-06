@@ -4,12 +4,14 @@
 #include "Enemy.hpp"
 #include "GameConfig.hpp"
 #include <cstddef>
+#include <string>
 
 class Soldier final : public Enemy
 {
 public:
     Soldier();
 
+    explicit Soldier(const std::string& dataPath);
     void setCollisionGeometry(
         const Designar::DynArray<sf::FloatRect>& projectileAreas,
         const sf::FloatRect& worldBounds);
