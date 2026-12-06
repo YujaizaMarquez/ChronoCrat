@@ -3,7 +3,12 @@
 #include <cmath>
 
 Soldier::Soldier()
-    : Enemy(GameConfig::Enemy::SoldierDataPath)
+    : Soldier(GameConfig::Enemy::SoldierDataPath)
+{
+}
+
+Soldier::Soldier(const std::string& dataPath)
+    : Enemy(dataPath)
 {
     setCombatStats(
         GameConfig::Soldier::DetectionRange,

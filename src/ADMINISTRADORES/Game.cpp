@@ -12,6 +12,7 @@
 #include "levels/Level_present/level2_present.hpp"
 #include "levels/Level_Future/FutureLevel1.hpp"
 #include "levels/Level_Future/FutureLevel2.hpp"
+#include "levels/Level_Future/FutureMiniBoss.hpp"
 #include "States/UpgradeShopState.hpp"
 #include "State.hpp"
 #include "States/Menu.hpp"
@@ -135,6 +136,15 @@ void Game::initializeLevelTreeStates()
         {
             return std::make_shared<FutureLevel2>(win, g);
         });
+
+    levelTree.bind_state(
+    LevelInfo::Type::MiniBoss,
+    LevelEra::Future,
+    0,
+    [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+    {
+        return std::make_shared<FutureMiniBoss>(win, g);
+    });
 }
 
 void Game::pushState(std::shared_ptr<State> state)
@@ -339,7 +349,7 @@ bool Game::startLevel(LevelEra era, int number)
 
 bool Game::startMiniBoss(LevelEra era)
 {
-    if (!levelTree.can_fight_mini_boss(era) || !selectEra(era))
+    if ((!unlockAllLevels && !levelTree.can_fight_mini_boss(era)) || !selectEra(era))
     {
         return false;
     }
@@ -437,9 +447,17 @@ bool Game::canFightCurrentMiniBoss() const
 
 bool Game::completeCurrentMiniBoss()
 {
-    if (!canFightCurrentMiniBoss() || !levelTree.complete_mini_boss(activeEra))
+    if (!hasActiveEra)
     {
         return false;
+    }
+
+    if (!unlockAllLevels)
+    {
+        if (!canFightCurrentMiniBoss() || !levelTree.complete_mini_boss(activeEra))
+        {
+            return false;
+        }
     }
 
     hasActiveEra = false;

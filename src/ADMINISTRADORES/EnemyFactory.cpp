@@ -5,6 +5,7 @@
 #include "Soldier.hpp"
 #include "Robot.hpp"
 #include "Infected.hpp"
+#include "Chavezneitor.hpp"
 #include <stdexcept>
 #include <utility>
 
@@ -40,6 +41,21 @@ EnemyFactory::EnemyFactory()
     registerEnemyType("caveman_spear", [] {
         return std::make_unique<Caveman>(Caveman::Variant::Spear);
     });
+
+    registerEnemyType("future_soldier", [] {
+        auto soldier = std::make_unique<Soldier>(GameConfig::FutureSoldier::DataPath);
+        soldier->setMaxHp(GameConfig::FutureSoldier::MaxHealth);
+        soldier->setHp(GameConfig::FutureSoldier::MaxHealth);
+        soldier->setRangedCombatStats(
+            GameConfig::FutureSoldier::ShotCooldown,
+            GameConfig::FutureSoldier::ProjectileDamage);
+        return soldier;
+    });
+
+    registerEnemyType("chavezneitor", [] {
+        return std::make_unique<Chavezneitor>();
+    });
+
 }
 
 void EnemyFactory::registerEnemyType(const std::string& type, Creator creator)
