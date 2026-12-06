@@ -663,7 +663,7 @@ struct HazardPoint
 };
 
 // Verifica que el nombre y las dimensiones coincidan con el nuevo archivo en assets/futuro/
-inline constexpr char BackgroundPath[] = "assets/futuro/fondo_futuro.jpeg";
+inline constexpr char BackgroundPath[] = "assets/fondo_postapocaliptico_6400x704.png";
 inline constexpr float MapImageWidth = 6400.f;
 inline constexpr float MapImageHeight = 704.f;
 
