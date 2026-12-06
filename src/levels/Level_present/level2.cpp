@@ -332,7 +332,6 @@ void Level2::updateVirusTubeHazard(float deltaTime)
     if (tuboVirusSprites.empty() ||
         playerDefeated ||
         player.isDead() ||
-        player.isWearingMask() ||
         tuboVirusDamageTimer > 0.f)
     {
         return;
@@ -356,7 +355,11 @@ void Level2::updateVirusTubeHazard(float deltaTime)
 
         if (normalizedX * normalizedX + normalizedY * normalizedY <= 1.f)
         {
-            player.takeHazardDamage(GameConfig::Level2::VirusTubeDamage);
+            if (!player.blockVirusHazard())
+            {
+                player.takeHazardDamage(
+                    GameConfig::Level2::VirusTubeDamage);
+            }
             tuboVirusDamageTimer =
                 GameConfig::Level2::VirusTubeDamageInterval;
             return;

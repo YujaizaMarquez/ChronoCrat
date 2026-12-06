@@ -5,11 +5,13 @@
 #include "GameConfig.hpp"
 #include <cstddef>
 #include <optional>
+#include <string>
 
 class Soldier final : public Enemy
 {
 public:
     explicit Soldier(bool ambushGuard = false);
+    explicit Soldier(const std::string& dataPath);
 
     void setCollisionGeometry(
         const Designar::DynArray<sf::FloatRect>& projectileAreas,
@@ -42,6 +44,8 @@ protected:
     void updateAttack(float deltaTime, Player& player) override;
 
 private:
+    Soldier(const std::string& dataPath, bool ambushGuard);
+
     const Designar::DynArray<sf::FloatRect>* projectileCollisionAreas = nullptr;
     sf::FloatRect worldBounds;
     Designar::DynArray<Bullet> bullets;

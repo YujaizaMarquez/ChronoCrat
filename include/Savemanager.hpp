@@ -39,6 +39,7 @@ public:
     static bool saveSlot(int slot, const SaveData& data);
     static bool loadSlot(int slot, SaveData& outData);
     static bool hasSlot(int slot);
+    static bool deleteSlot(int slot);
 
     static bool saveGame(
         const SaveData& data,

@@ -1,0 +1,32 @@
+#pragma once
+
+#include "ShopUpgrade.hpp"
+#include "item/Item.hpp"
+
+class MeleeWeaponItem : public Item
+{
+public:
+    MeleeWeaponItem(
+        const std::string& weaponId,
+        int damage,
+        float range,
+        MeleeEraAffinity eraAffinity,
+        int eraBonusPercent,
+        int frameWidth = 32,
+        int frameHeight = 16);
+
+    void use() override;
+    int getMeleeDamage() const;
+    float getMeleeRange() const;
+    const std::string& getMeleeWeaponId() const;
+    MeleeEraAffinity getEraAffinity() const;
+    int getEraBonusPercent() const;
+    void setEraBonusActive(bool active);
+
+private:
+    std::string weaponId;
+    int baseDamage;
+    float meleeRange;
+    MeleeEraAffinity eraAffinity;
+    int eraBonusPercent;
+};

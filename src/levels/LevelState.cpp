@@ -540,6 +540,24 @@ void LevelState::triggerVictory()
             LevelResultState::Result::Victory));
 }
 
+void LevelState::triggerMiniBossVictory()
+{
+    if (resultShown || game == nullptr ||
+        !game->completeCurrentMiniBoss())
+    {
+        return;
+    }
+
+    levelCompleted = true;
+    resultShown = true;
+    game->pushState(
+        std::make_shared<LevelResultState>(
+            window,
+            game,
+            *this,
+            LevelResultState::Result::Victory));
+}
+
 void LevelState::triggerDefeat()
 {
     if (resultShown || game == nullptr)

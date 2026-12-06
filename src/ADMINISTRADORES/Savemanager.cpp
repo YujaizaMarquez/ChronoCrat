@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <system_error>
 
 namespace
 {
@@ -54,6 +55,25 @@ bool SaveManager::hasSlot(int slot)
         return false;
     }
     return hasSaveFile(getSlotFilepath(slot));
+}
+
+bool SaveManager::deleteSlot(int slot)
+{
+    if (slot < 1 || slot > SlotCount)
+    {
+        return false;
+    }
+
+    std::error_code error;
+    const bool removed =
+        std::filesystem::remove(getSlotFilepath(slot), error);
+    if (error)
+    {
+        std::cerr << "[SaveManager] Error al eliminar ranura " << slot
+                  << ": " << error.message() << "\n";
+        return false;
+    }
+    return removed;
 }
 
 bool SaveManager::saveGame(const SaveData& data, const std::string& filepath)

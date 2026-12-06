@@ -91,6 +91,7 @@ protected:
         bool playerMovementBlocked,
         std::optional<LevelArenaBounds> activeArenaBounds) = 0;
     void triggerVictory();
+    void triggerMiniBossVictory();
     void triggerDefeat();
     virtual void drawWorld() = 0;
     virtual void drawHud() = 0;

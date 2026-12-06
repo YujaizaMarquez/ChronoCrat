@@ -5,7 +5,17 @@
 #include <string>
 
 Soldier::Soldier(bool ambushGuard)
-    : Enemy(GameConfig::Enemy::SoldierDataPath)
+    : Soldier(GameConfig::Enemy::SoldierDataPath, ambushGuard)
+{
+}
+
+Soldier::Soldier(const std::string& dataPath)
+    : Soldier(dataPath, false)
+{
+}
+
+Soldier::Soldier(const std::string& dataPath, bool ambushGuard)
+    : Enemy(dataPath)
     , isAmbushGuard(ambushGuard)
 {
     setCombatStats(

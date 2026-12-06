@@ -1,4 +1,5 @@
 #include "item/Inventory.hpp"
+#include "item/DefensiveEquipmentItem.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
 #include <cmath>
@@ -32,6 +33,13 @@ int ItemPriorityComparator::priority(const Item* item) const
     case ItemType::MeleeWeapon:
         return static_cast<int>(std::lround(item->getDamage() * 100.f));
     case ItemType::Mask:
+    case ItemType::Shield:
+    case ItemType::Armor:
+        if (const auto* equipment =
+                dynamic_cast<const DefensiveEquipmentItem*>(item))
+        {
+            return equipment->getPriorityScore();
+        }
         return static_cast<int>(std::lround(item->getDurability() * 100.f));
     case ItemType::ExplosiveBomb:
         return std::numeric_limits<int>::max();
@@ -323,6 +331,8 @@ std::size_t Inventory::getSlotForType(ItemType type)
     case ItemType::MeleeWeapon:
         return 3;
     case ItemType::Mask:
+    case ItemType::Shield:
+    case ItemType::Armor:
         return 4;
     case ItemType::None:
     case ItemType::Coin:

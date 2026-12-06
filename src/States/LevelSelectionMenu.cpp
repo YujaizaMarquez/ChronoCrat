@@ -233,8 +233,8 @@ void LevelSelectionMenu::updateNodeColors()
         const bool eraCompleted = tree.is_era_completed(era);
         const auto* miniBoss = tree.get_mini_boss(era);
         const bool miniBossAvailable =
-            tree.can_fight_mini_boss(era) &&
-            miniBoss != nullptr && miniBoss->get_key().has_state();
+            miniBoss != nullptr && miniBoss->get_key().has_state() &&
+            (allUnlocked || tree.can_fight_mini_boss(era));
 
         eraLabels[eraIndex].setFillColor(
             eraCompleted
@@ -266,7 +266,7 @@ void LevelSelectionMenu::updateNodeColors()
                     ? CompletedNodeColor
                     : (available ? AvailableNodeColor : UnavailableNodeColor));
             levels[eraIndex][levelIndex].setOutlineColor(
-                allUnlocked && levelIndex < 2
+                allUnlocked && available
                     ? sf::Color(255, 215, 60)
                     : sf::Color(245, 245, 250));
             levels[eraIndex][levelIndex].setOutlineThickness(2.f);
@@ -388,13 +388,8 @@ void LevelSelectionMenu::update(float deltaTime)
 
 void LevelSelectionMenu::handleEvent(sf::Event& event)
 {
-    if (event.getIf<sf::Event::KeyPressed>() != nullptr &&
-        game != nullptr &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y) &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::G) &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::K))
+    if (game != nullptr && game->processCheatEvent(event))
     {
-        game->enableUnlockAllLevels();
         updateNodeColors();
         return;
     }
@@ -488,12 +483,15 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
     }
 
     const auto* miniBoss = game->getLevelTree().get_mini_boss(era);
-    if (game->getLevelTree().can_fight_mini_boss(era) &&
-        miniBoss != nullptr && miniBoss->get_key().has_state())
+    if (miniBoss != nullptr && miniBoss->get_key().has_state() &&
+        (game->areAllLevelsUnlocked() ||
+         game->getLevelTree().can_fight_mini_boss(era)))
     {
         game->popState();
         game->startMiniBoss(era);
     }
+
+
 }
 
 void LevelSelectionMenu::drawPixelText(

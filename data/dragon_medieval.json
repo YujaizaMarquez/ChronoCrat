@@ -1,0 +1,106 @@
+{
+  "id": "dragon_medieval",
+  "name": "Dragon medieval",
+  "maxHp": 960,
+  "attack": 24,
+  "speed": 230.0,
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "spriteSheet": "assets/level_maduro/guardias/guardia_caminando.png",
+  "visualScale": 5.0,
+  "spawn": {
+    "triggerMapX": 150.0,
+    "mapX": 800.0,
+    "mapY": 610.0
+  },
+  "chase": {
+    "followDistance": 150.0
+  },
+  "phaseTransitions": {
+    "phaseTwoHealthFraction": 0.6666667,
+    "phaseThreeHealthFraction": 0.3333333
+  },
+  "phases": {
+    "one": {
+      "stomp": {
+        "cooldown": 2.8,
+        "windup": 1.0,
+        "impactDuration": 0.35,
+        "radius": 62.0,
+        "approachDistance": 120.0,
+        "damage": 24
+      }
+    },
+    "two": {
+      "flight": {
+        "duration": 3.2,
+        "altitudeMapY": 230.0,
+        "transitionDuration": 0.55,
+        "landingDuration": 2.8,
+        "landingImpactDuration": 0.45,
+        "landingImpactRadius": 72.0
+      },
+      "fallingFireball": {
+        "interval": 0.85,
+        "speed": 420.0,
+        "lifetime": 2.0,
+        "radius": 18.0,
+        "spawnOffsetY": 35.0,
+        "damage": 16,
+        "impactRadius": 76.0,
+        "patchDuration": 2.3,
+        "patchDamageInterval": 0.8
+      },
+      "bite": {
+        "range": 190.0,
+        "cooldown": 1.35,
+        "afterLandingDelay": 0.45,
+        "windup": 0.5,
+        "impactDuration": 0.22,
+        "impactRadius": 30.0,
+        "verticalRange": 58.0,
+        "telegraphHeight": 36.0,
+        "telegraphOffsetY": 48.0,
+        "damage": 20
+      }
+    },
+    "three": {
+      "breath": {
+        "cooldown": 3.2,
+        "windup": 0.8,
+        "duration": 1.1,
+        "verticalRange": 58.0,
+        "damage": 12
+      },
+      "horizontalFireball": {
+        "interval": 1.7,
+        "speed": 650.0,
+        "lifetime": 2.5,
+        "radius": 16.0,
+        "spawnOffsetX": 65.0,
+        "damage": 16
+      },
+      "burn": {
+        "duration": 3.0,
+        "damageInterval": 0.6,
+        "damage": 5
+      }
+    }
+  },
+  "gemPickupRadius": 78.0,
+  "rewardCoins": 150,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 1,
+      "duration": 0.15,
+      "loop": true
+    },
+    "walk": {
+      "row": 0,
+      "frames": 4,
+      "duration": 0.12,
+      "loop": true
+    }
+  }
+}

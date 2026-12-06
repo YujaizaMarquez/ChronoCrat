@@ -2,7 +2,6 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "Infected.hpp"
-#include "Soldier.hpp"
 #include "item/Medkit.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
@@ -36,49 +35,6 @@ LevelWorldBounds getWorldBounds(const sf::RenderWindow* window)
             GameConfig::FutureLevel2::MapImageHeight * scale
         }
     };
-}
-
-LevelEncounter createSoldierAmbush(float scale)
-{
-    LevelEncounter encounter{
-        LevelEncounter::Type::Wave,
-        LevelEncounter::Trigger::AtPosition,
-        GameConfig::FutureLevel2::SoldierAmbushTriggerMapX * scale,
-        Designar::DynArray<LevelEnemySpawn>()
-    };
-
-    const float centerX = GameConfig::FutureLevel2::PlayerStartMapX;
-    const float centerY = GameConfig::FutureLevel2::PlayerStartMapY;
-    for (std::size_t index = 0;
-         index < GameConfig::FutureLevel2::SoldierAmbushCount;
-         ++index)
-    {
-        const float angle =
-            GameConfig::Soldier::FlankStartAngleRadians +
-            GameConfig::Soldier::FullCircleRadians *
-                static_cast<float>(index) /
-                static_cast<float>(
-                    GameConfig::FutureLevel2::SoldierAmbushCount);
-        const float mapX = std::clamp(
-            centerX +
-                std::cos(angle) *
-                    GameConfig::FutureLevel2::SoldierAmbushSpawnRadiusMap,
-            64.f,
-            GameConfig::FutureLevel2::MapImageWidth - 64.f);
-        const float mapY = std::clamp(
-            centerY +
-                std::sin(angle) *
-                    GameConfig::FutureLevel2::SoldierAmbushSpawnRadiusMap,
-            GameConfig::FutureLevel2::WalkableMinimumMapY,
-            GameConfig::FutureLevel2::WalkableMaximumMapY);
-
-        encounter.enemies.append({
-            "guardia_emboscada",
-            {mapX * scale, mapY * scale}
-        });
-    }
-
-    return encounter;
 }
 
 LevelEncounter createInfectedArena(
@@ -137,7 +93,6 @@ Designar::DynArray<LevelEncounter> createFutureLevel2Encounters(
 {
     const float scale = getWorldScale(window);
     Designar::DynArray<LevelEncounter> encounters;
-    encounters.append(createSoldierAmbush(scale));
     encounters.append(createInfectedArena(GameConfig::FutureLevel2::FirstArena, scale));
     encounters.append(createInfectedArena(GameConfig::FutureLevel2::SecondArena, scale));
     encounters.append(createInfectedArena(GameConfig::FutureLevel2::ThirdArena, scale));
@@ -184,6 +139,14 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
         }
     }
 
+    for (const GameConfig::Rect& area :
+         GameConfig::FutureLevel2::VehicleCollisionAreas)
+    {
+        vehicleCollisionAreas.append(sf::FloatRect(
+            {area.x * scale, area.y * scale},
+            {area.width * scale, area.height * scale}));
+    }
+
     for (const auto& barrelPos : GameConfig::FutureLevel2::ExplosiveBarrelPositions)
     {
         explosiveBarrels.append(ExplosiveBarrel{
@@ -207,6 +170,12 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
 
     previousPlayerHp = player.getHp();
 
+    auto starterWeapon = std::make_unique<Weapon>();
+    starterWeapon->setPosition({
+        player.getPosition().x + GameConfig::FutureLevel2::WeaponSpawnOffsetX,
+        player.getPosition().y + GameConfig::FutureLevel2::WeaponSpawnOffsetY
+    });
+    worldWeapons.append(std::move(starterWeapon));
     setItemPickupRadius(GameConfig::FutureLevel2::WeaponPickupRadius);
     addEnemyDropRule(
         GameConfig::FutureLevel2::MedkitDropChancePercent,
@@ -1142,11 +1111,8 @@ void FutureLevel2::spawnEncounter(
             const sf::Vector2f targetPosition =
                 encounter.enemies[spawnIndex + index].position;
             const float scale = getWorldScale(window);
-            Soldier* soldier = dynamic_cast<Soldier*>(enemy.get());
-            float entryX = soldier != nullptr
-                ? targetPosition.x
-                : targetPosition.x +
-                      GameConfig::FutureLevel2::EnemyEntryOffsetMapX * scale;
+            float entryX = targetPosition.x +
+                GameConfig::FutureLevel2::EnemyEntryOffsetMapX * scale;
             if (encounter.arenaBounds.has_value())
             {
                 entryX = std::min(
@@ -1156,17 +1122,6 @@ void FutureLevel2::spawnEncounter(
             }
             enemy->setPosition({entryX, targetPosition.y});
             enemy->setVisualScale(GameConfig::FutureLevel2::EnemyVisualScale);
-
-            if (soldier != nullptr)
-            {
-                soldier->setCollisionGeometry(movementObstacles, worldBounds);
-                soldier->setEncirclementSlot(
-                    index,
-                    groupEnd - spawnIndex,
-                    GameConfig::FutureLevel2::SoldierAmbushFlankRadiusMap *
-                        scale,
-                    GameConfig::FutureLevel2::EnemyVisualScale);
-            }
 
             enteringEnemies.append({enemy.get(), targetPosition});
             enemies.append(std::move(enemy));
@@ -1180,10 +1135,39 @@ void FutureLevel2::clampToWalkableArea(
     Entity& entity,
     const std::optional<LevelArenaBounds>& activeArenaBounds)
 {
-    constexpr float bodyHalfWidth = GameConfig::FutureLevel2::BodyHalfWidth;
     const float scale = getWorldScale(window);
+    const float bodyHalfWidth =
+        GameConfig::FutureLevel2::BodyHalfWidth * scale;
     const float footHalfHeight = GameConfig::FutureLevel2::FootHalfHeightMap * scale;
     sf::Vector2f pos = entity.getPosition();
+
+    for (std::size_t i = 0; i < vehicleCollisionAreas.size(); ++i)
+    {
+        const sf::FloatRect& obstacle = vehicleCollisionAreas[i];
+        const sf::FloatRect entityFoot(
+            {pos.x - bodyHalfWidth, pos.y - footHalfHeight},
+            {bodyHalfWidth * 2.f, footHalfHeight * 2.f});
+
+        if (const auto overlap = entityFoot.findIntersection(obstacle))
+        {
+            if (overlap->size.x < overlap->size.y)
+            {
+                const float obstacleCenterX =
+                    obstacle.position.x + obstacle.size.x * 0.5f;
+                pos.x += pos.x < obstacleCenterX
+                    ? -overlap->size.x
+                    : overlap->size.x;
+            }
+            else
+            {
+                const float obstacleCenterY =
+                    obstacle.position.y + obstacle.size.y * 0.5f;
+                pos.y += pos.y < obstacleCenterY
+                    ? -overlap->size.y
+                    : overlap->size.y;
+            }
+        }
+    }
 
     // Resolver colisión con barricadas (empuja por el eje más corto para rodearlas sin trabarse)
     for (std::size_t i = 0; i < movementObstacles.size(); ++i)

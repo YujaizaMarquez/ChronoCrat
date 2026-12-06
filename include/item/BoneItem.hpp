@@ -1,17 +1,9 @@
 #pragma once
 
-#include "item/Item.hpp"
+#include "item/MeleeWeaponItem.hpp"
 
-class BoneItem final : public Item
+class BoneItem final : public MeleeWeaponItem
 {
 public:
     BoneItem();
-
-    void use() override;
-    int getMeleeDamage() const;
-    float getMeleeRange() const;
-
-private:
-    int meleeDamage;
-    float meleeRange;
 };

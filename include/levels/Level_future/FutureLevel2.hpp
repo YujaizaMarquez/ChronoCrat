@@ -72,6 +72,7 @@ private:
     Designar::DynArray<BulletTracker> playerBulletTrackers;
     Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
     Designar::DynArray<sf::FloatRect> movementObstacles;
+    Designar::DynArray<sf::FloatRect> vehicleCollisionAreas;
     Designar::DynArray<ExplosiveBarrel> explosiveBarrels;
     Designar::DynArray<ExplosionEffect> explosions;
     Designar::DynArray<ElectricHazard> electricHazards;

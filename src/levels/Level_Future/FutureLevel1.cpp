@@ -115,6 +115,14 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
         bounds.maximum - bounds.minimum);
 
     const float scale = getWorldScale(window);
+    for (const GameConfig::Rect& area :
+         GameConfig::FutureLevel1::VehicleCollisionAreas)
+    {
+        vehicleCollisionAreas.append(sf::FloatRect(
+            {area.x * scale, area.y * scale},
+            {area.width * scale, area.height * scale}));
+    }
+
     for (const GameConfig::MapPoint& coin :
          GameConfig::FutureLevel1::CoinPositions)
     {
@@ -651,9 +659,40 @@ void FutureLevel1::clampToWalkableArea(
     Entity& entity,
     const std::optional<LevelArenaBounds>& activeArenaBounds)
 {
-    constexpr float bodyHalfWidth = GameConfig::FutureLevel1::BodyHalfWidth;
     const float scale = getWorldScale(window);
-    const sf::Vector2f target = entity.getPosition();
+    const float bodyHalfWidth =
+        GameConfig::FutureLevel1::BodyHalfWidth * scale;
+    const float footHalfHeight =
+        GameConfig::FutureLevel1::FootHalfHeightMap * scale;
+    sf::Vector2f target = entity.getPosition();
+
+    for (std::size_t i = 0; i < vehicleCollisionAreas.size(); ++i)
+    {
+        const sf::FloatRect& obstacle = vehicleCollisionAreas[i];
+        const sf::FloatRect entityFoot(
+            {target.x - bodyHalfWidth, target.y - footHalfHeight},
+            {bodyHalfWidth * 2.f, footHalfHeight * 2.f});
+
+        if (const auto overlap = entityFoot.findIntersection(obstacle))
+        {
+            if (overlap->size.x < overlap->size.y)
+            {
+                const float obstacleCenterX =
+                    obstacle.position.x + obstacle.size.x * 0.5f;
+                target.x += target.x < obstacleCenterX
+                    ? -overlap->size.x
+                    : overlap->size.x;
+            }
+            else
+            {
+                const float obstacleCenterY =
+                    obstacle.position.y + obstacle.size.y * 0.5f;
+                target.y += target.y < obstacleCenterY
+                    ? -overlap->size.y
+                    : overlap->size.y;
+            }
+        }
+    }
 
     float minimumX = worldBounds.position.x + bodyHalfWidth;
     float maximumX =
