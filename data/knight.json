@@ -1,0 +1,49 @@
+{
+  "id": "medieval_knight",
+  "name": "Caballero medieval",
+  "maxHp": 90,
+  "attack": 9,
+  "speed": 190.0,
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "spriteSheet": "assets/level_maduro/guardias/guardia_caminando.png",
+  "visualScale": 2.5,
+  "combat": {
+    "strikeRange": 100.0,
+    "retreatSpeed": 460.0,
+    "chargeSpeed": 440.0,
+    "dodgeSpeed": 340.0,
+    "retreatDuration": 0.38,
+    "firstStrikeWindup": 0.25,
+    "comboInterval": 0.42,
+    "dodgeDuration": 0.32,
+    "dodgeHorizontalMultiplier": 0.55
+  },
+  "spawn": {
+    "entryOffsetMapX": 900.0,
+    "maximumActive": 2,
+    "mapPositions": [
+      900.0,
+      1800.0,
+      2700.0,
+      3600.0,
+      4500.0,
+      5400.0,
+      6100.0
+    ]
+  },
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 1,
+      "duration": 0.15,
+      "loop": true
+    },
+    "walk": {
+      "row": 0,
+      "frames": 4,
+      "duration": 0.12,
+      "loop": true
+    }
+  }
+}

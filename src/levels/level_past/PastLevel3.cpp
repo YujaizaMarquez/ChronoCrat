@@ -2,11 +2,13 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "item/Weapon.hpp"
+#include "json.hpp"
 #include <SFML/Graphics/ConvexShape.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <stdexcept>
 #include <utility>
 
@@ -30,22 +32,17 @@ LevelWorldBounds getWorldBounds(const sf::RenderWindow* window)
     };
 }
 
-Designar::DynArray<LevelEncounter> createEncounters(float scale)
+Designar::DynArray<LevelEncounter> createEncounters(
+    float scale,
+    const DragonEncounterData& dragonData)
 {
     Designar::DynArray<LevelEncounter> encounters;
     LevelEncounter bossEncounter{
         LevelEncounter::Type::Boss,
         LevelEncounter::Trigger::AtPosition,
-        GameConfig::PastLevel3::DragonTriggerMapX * scale,
+        dragonData.triggerMapX * scale,
         Designar::DynArray<LevelEnemySpawn>()
     };
-    bossEncounter.enemies.append({
-        "soldier",
-        {
-            GameConfig::PastLevel3::DragonMapX * scale,
-            GameConfig::PastLevel3::DragonMapY * scale
-        }
-    });
     encounters.append(std::move(bossEncounter));
     return encounters;
 }
@@ -62,6 +59,133 @@ sf::FloatRect toFloatRect(const GameConfig::Rect& rectangle, float scale)
         {rectangle.x * scale, rectangle.y * scale},
         {rectangle.width * scale, rectangle.height * scale}
     };
+}
+
+DragonEncounterData loadDragonData(const std::string& jsonPath)
+{
+    std::ifstream file(jsonPath);
+    if (!file.is_open())
+    {
+        throw std::runtime_error(
+            "No se pudo abrir la configuracion del dragon: " + jsonPath);
+    }
+
+    nlohmann::json json;
+    file >> json;
+    if (!json.is_object())
+    {
+        throw std::runtime_error(
+            "La configuracion del dragon debe ser un objeto JSON: " +
+            jsonPath);
+    }
+
+    const auto& phases = json.at("phases");
+    const auto& phaseOne = phases.at("one");
+    const auto& phaseTwo = phases.at("two");
+    const auto& phaseThree = phases.at("three");
+    const auto& stomp = phaseOne.at("stomp");
+    const auto& flight = phaseTwo.at("flight");
+    const auto& fallingFireball = phaseTwo.at("fallingFireball");
+    const auto& bite = phaseTwo.at("bite");
+    const auto& breath = phaseThree.at("breath");
+    const auto& horizontalFireball =
+        phaseThree.at("horizontalFireball");
+    const auto& burn = phaseThree.at("burn");
+    const auto& spawn = json.at("spawn");
+    const auto& chase = json.at("chase");
+
+    DragonEncounterData data;
+    data.jsonPath = jsonPath;
+    data.triggerMapX = spawn.at("triggerMapX").get<float>();
+    data.spawnMapX = spawn.at("mapX").get<float>();
+    data.spawnMapY = spawn.at("mapY").get<float>();
+    data.health = json.at("maxHp").get<int>();
+    data.visualScale = json.at("visualScale").get<float>();
+    data.chaseSpeed = json.at("speed").get<float>();
+    data.followDistance = chase.at("followDistance").get<float>();
+    data.phaseTwoHealthFraction =
+        json.at("phaseTransitions").at("phaseTwoHealthFraction").get<float>();
+    data.phaseThreeHealthFraction =
+        json.at("phaseTransitions").at("phaseThreeHealthFraction").get<float>();
+    data.stompCooldown = stomp.at("cooldown").get<float>();
+    data.stompWindup = stomp.at("windup").get<float>();
+    data.stompImpactDuration = stomp.at("impactDuration").get<float>();
+    data.stompRadius = stomp.at("radius").get<float>();
+    data.stompApproachDistance = stomp.at("approachDistance").get<float>();
+    data.stompDamage = stomp.at("damage").get<int>();
+    data.flightDuration = flight.at("duration").get<float>();
+    data.flightAltitudeMapY = flight.at("altitudeMapY").get<float>();
+    data.flightTransitionDuration =
+        flight.at("transitionDuration").get<float>();
+    data.landingDuration = flight.at("landingDuration").get<float>();
+    data.landingImpactDuration =
+        flight.at("landingImpactDuration").get<float>();
+    data.landingImpactRadius =
+        flight.at("landingImpactRadius").get<float>();
+    data.fallingFireballInterval =
+        fallingFireball.at("interval").get<float>();
+    data.fallingFireballSpeed = fallingFireball.at("speed").get<float>();
+    data.fallingFireballLifetime =
+        fallingFireball.at("lifetime").get<float>();
+    data.fallingFireballRadius =
+        fallingFireball.at("radius").get<float>();
+    data.fallingFireballSpawnOffsetY =
+        fallingFireball.at("spawnOffsetY").get<float>();
+    data.fallingFireballDamage =
+        fallingFireball.at("damage").get<int>();
+    data.fireballImpactRadius =
+        fallingFireball.at("impactRadius").get<float>();
+    data.firePatchDuration =
+        fallingFireball.at("patchDuration").get<float>();
+    data.firePatchDamageInterval =
+        fallingFireball.at("patchDamageInterval").get<float>();
+    data.biteRange = bite.at("range").get<float>();
+    data.biteCooldown = bite.at("cooldown").get<float>();
+    data.biteAfterLandingDelay =
+        bite.at("afterLandingDelay").get<float>();
+    data.biteWindup = bite.at("windup").get<float>();
+    data.biteImpactDuration = bite.at("impactDuration").get<float>();
+    data.biteImpactRadius = bite.at("impactRadius").get<float>();
+    data.biteVerticalRange = bite.at("verticalRange").get<float>();
+    data.biteTelegraphHeight =
+        bite.at("telegraphHeight").get<float>();
+    data.biteTelegraphOffsetY =
+        bite.at("telegraphOffsetY").get<float>();
+    data.biteDamage = bite.at("damage").get<int>();
+    data.breathCooldown = breath.at("cooldown").get<float>();
+    data.breathWindup = breath.at("windup").get<float>();
+    data.breathDuration = breath.at("duration").get<float>();
+    data.breathVerticalRange = breath.at("verticalRange").get<float>();
+    data.breathDamage = breath.at("damage").get<int>();
+    data.horizontalFireballInterval =
+        horizontalFireball.at("interval").get<float>();
+    data.horizontalFireballSpeed =
+        horizontalFireball.at("speed").get<float>();
+    data.horizontalFireballLifetime =
+        horizontalFireball.at("lifetime").get<float>();
+    data.horizontalFireballRadius =
+        horizontalFireball.at("radius").get<float>();
+    data.horizontalFireballSpawnOffsetX =
+        horizontalFireball.at("spawnOffsetX").get<float>();
+    data.horizontalFireballDamage =
+        horizontalFireball.at("damage").get<int>();
+    data.burnDuration = burn.at("duration").get<float>();
+    data.burnDamageInterval = burn.at("damageInterval").get<float>();
+    data.burnDamage = burn.at("damage").get<int>();
+    data.rewardCoins = json.at("rewardCoins").get<unsigned int>();
+    data.gemPickupRadius = json.at("gemPickupRadius").get<float>();
+
+    if (data.health <= 0 || data.visualScale <= 0.f ||
+        data.chaseSpeed <= 0.f || data.stompRadius <= 0.f ||
+        data.flightTransitionDuration <= 0.f ||
+        data.phaseTwoHealthFraction <= data.phaseThreeHealthFraction)
+    {
+        throw std::runtime_error(
+            "La configuracion del dragon contiene valores invalidos: " +
+            jsonPath);
+    }
+
+    return data;
 }
 
 void drawFlameTongue(
@@ -88,13 +212,28 @@ void drawFlameTongue(
 }
 
 PastLevel3::PastLevel3(sf::RenderWindow* window, Game* game)
+    : PastLevel3(
+          window,
+          game,
+          loadDragonData(GameConfig::PastLevel3::DragonDataPath),
+          loadKnightData(GameConfig::PastLevel3::KnightDataPath))
+{
+}
+
+PastLevel3::PastLevel3(
+    sf::RenderWindow* window,
+    Game* game,
+    DragonEncounterData dragonDataValue,
+    KnightData knightDataValue)
     : LevelState(
           window,
           game,
           GameConfig::PastLevel3::BackgroundPath,
-          createEncounters(getWorldScale(window)),
+          createEncounters(getWorldScale(window), dragonDataValue),
           getWorldBounds(window)),
-      worldScale(getWorldScale(window))
+      worldScale(getWorldScale(window)),
+      dragonData(std::move(dragonDataValue)),
+      knightData(std::move(knightDataValue))
 {
     const LevelWorldBounds bounds = getWorldBounds(window);
     worldBounds = sf::FloatRect(
@@ -135,37 +274,33 @@ void PastLevel3::handleLevelEvent(sf::Event&)
 
 void PastLevel3::spawnEncounter(
     int encounterIndex,
-    const LevelEncounter& encounter)
+    const LevelEncounter&)
 {
     activeEncounterIndex = encounterIndex;
-    Designar::DynArray<std::unique_ptr<Enemy>> created =
-        enemyFactory.createEnemies(
-            encounter.enemies[0].enemyType,
-            encounter.enemies.size());
-    if (created.is_empty())
+    dragon = std::make_unique<Enemy>();
+    if (!dragon->loadFromJson(dragonData.jsonPath))
     {
         throw std::runtime_error(
-            "No se pudo crear el dragon del nivel medieval");
+            "No se pudo cargar el JSON del dragon medieval");
     }
 
-    dragon = std::move(created[0]);
-    dragon->setMaxHp(GameConfig::PastLevel3::DragonHealth);
-    dragon->setHp(GameConfig::PastLevel3::DragonHealth);
+    dragon->setMaxHp(dragonData.health);
+    dragon->setHp(dragonData.health);
     dragon->setIsBoss(true);
-    dragon->setVisualScale(GameConfig::PastLevel3::DragonVisualScale);
+    dragon->setVisualScale(dragonData.visualScale);
     dragon->setPosition({
-        GameConfig::PastLevel3::DragonMapX * worldScale,
-        GameConfig::PastLevel3::DragonMapY * worldScale
+        dragonData.spawnMapX * worldScale,
+        dragonData.spawnMapY * worldScale
     });
 
     stompTargetPosition = player.getPosition();
     stompWindupRemaining = 0.f;
     stompCooldown = 0.f;
-    fallingFireballTimer = GameConfig::PastLevel3::FallingFireballInterval;
-    biteTimer = GameConfig::PastLevel3::BiteCooldown;
-    breathCooldown = GameConfig::PastLevel3::BreathCooldown;
+    fallingFireballTimer = dragonData.fallingFireballInterval;
+    biteTimer = dragonData.biteCooldown;
+    breathCooldown = dragonData.breathCooldown;
     horizontalFireballTimer =
-        GameConfig::PastLevel3::HorizontalFireballInterval;
+        dragonData.horizontalFireballInterval;
 }
 
 void PastLevel3::updateLevel(
@@ -191,8 +326,8 @@ void PastLevel3::updateLevel(
         burnDamageTimer -= dt;
         if (burnRemaining > 0.f && burnDamageTimer <= 0.f)
         {
-            damagePlayer(GameConfig::PastLevel3::BurnDamage);
-            burnDamageTimer = GameConfig::PastLevel3::BurnDamageInterval;
+            damagePlayer(dragonData.burnDamage);
+            burnDamageTimer = dragonData.burnDamageInterval;
         }
     }
 
@@ -258,11 +393,11 @@ void PastLevel3::updateKnightSpawns()
     }
 
     while (nextKnightSpawnIndex <
-               GameConfig::PastLevel3::KnightSpawnMapPositions.size() &&
-           knights.size() < GameConfig::PastLevel3::MaximumActiveKnights &&
+               knightData.spawnMapPositions.size() &&
+           knights.size() < knightData.maximumActive &&
            player.getPosition().x >=
-               GameConfig::PastLevel3::KnightSpawnMapPositions[
-                   nextKnightSpawnIndex] * worldScale)
+               knightData.spawnMapPositions[nextKnightSpawnIndex] *
+                   worldScale)
     {
         spawnKnight();
         ++nextKnightSpawnIndex;
@@ -271,7 +406,7 @@ void PastLevel3::updateKnightSpawns()
 
 void PastLevel3::spawnKnight()
 {
-    auto knight = std::make_unique<Knight>();
+    auto knight = std::make_unique<Knight>(knightData);
     const float minimumX =
         worldBounds.position.x +
         GameConfig::PastLevel3::BodyHalfWidth * worldScale;
@@ -280,11 +415,11 @@ void PastLevel3::spawnKnight()
         GameConfig::PastLevel3::BodyHalfWidth * worldScale;
     const float playerX = player.getPosition().x;
     float spawnX = playerX +
-        GameConfig::PastLevel3::KnightEntryOffsetMapX * worldScale;
+        knightData.entryOffsetMapX * worldScale;
     if (spawnX > maximumX)
     {
         spawnX = playerX -
-            GameConfig::PastLevel3::KnightEntryOffsetMapX * worldScale;
+            knightData.entryOffsetMapX * worldScale;
     }
     spawnX = std::clamp(spawnX, minimumX, maximumX);
     knight->setPosition({spawnX, player.getPosition().y});
@@ -309,8 +444,8 @@ void PastLevel3::moveDragonTowardsPlayer(
         const float direction = difference > 0.f ? 1.f : -1.f;
         const float movement = std::min(
             distance - preferredDistance,
-            GameConfig::PastLevel3::DragonChaseSpeed *
-                worldScale * std::max(0.f, deltaTime));
+            dragonData.chaseSpeed * worldScale *
+                std::max(0.f, deltaTime));
         const float minimumX =
             worldBounds.position.x +
             GameConfig::PastLevel3::BodyHalfWidth * worldScale;
@@ -347,13 +482,11 @@ void PastLevel3::updateDragon(float deltaTime)
             {
                 stompImpactPosition = stompTargetPosition;
                 stompImpactRemaining =
-                    GameConfig::PastLevel3::StompImpactDuration;
+                    dragonData.stompImpactDuration;
                 if (distanceSquared(playerPosition, stompTargetPosition) <=
-                    std::pow(
-                        GameConfig::PastLevel3::StompRadius * worldScale,
-                        2.f))
+                    std::pow(dragonData.stompRadius * worldScale, 2.f))
                 {
-                    damagePlayer(GameConfig::PastLevel3::StompDamage);
+                    damagePlayer(dragonData.stompDamage);
                 }
             }
             dragon->playAnimation("idle");
@@ -361,7 +494,7 @@ void PastLevel3::updateDragon(float deltaTime)
         else
         {
             const float approachDistance =
-                GameConfig::PastLevel3::StompApproachDistance * worldScale;
+                dragonData.stompApproachDistance * worldScale;
             moveDragonTowardsPlayer(dt, approachDistance);
             dragonPosition = dragon->getPosition();
             stompCooldown = std::max(0.f, stompCooldown - dt);
@@ -371,9 +504,8 @@ void PastLevel3::updateDragon(float deltaTime)
             {
                 stompTargetPosition = playerPosition;
                 stompWindupRemaining =
-                    GameConfig::PastLevel3::StompWindup;
-                stompCooldown =
-                    GameConfig::PastLevel3::StompCooldown;
+                    dragonData.stompWindup;
+                stompCooldown = dragonData.stompCooldown;
                 dragon->playAnimation("idle");
             }
             else if (std::abs(playerPosition.x - dragonPosition.x) >
@@ -394,78 +526,79 @@ void PastLevel3::updateDragon(float deltaTime)
             flightRemaining -= dt;
             fallingFireballTimer -= dt;
             const float flightHeight =
-                GameConfig::PastLevel3::FlightAltitudeMapY * worldScale;
+                dragonData.flightAltitudeMapY * worldScale;
             dragonFlightHeight = std::min(
                 flightHeight,
                 dragonFlightHeight +
                     flightHeight /
-                        GameConfig::PastLevel3::FlightTransitionDuration *
+                        dragonData.flightTransitionDuration *
                         dt);
             moveDragonTowardsPlayer(
                 dt,
-                GameConfig::PastLevel3::DragonFollowDistance * worldScale);
+                dragonData.followDistance * worldScale);
             dragonPosition = dragon->getPosition();
             dragonPosition.y =
-                GameConfig::PastLevel3::DragonMapY * worldScale -
-                dragonFlightHeight;
+                dragonData.spawnMapY * worldScale - dragonFlightHeight;
             dragon->setPosition(dragonPosition);
             dragon->playAnimation("walk");
 
             if (fallingFireballTimer <= 0.f)
             {
                 fireProjectiles.push_back({
-                    {playerPosition.x, dragonPosition.y + 35.f * worldScale},
-                    {0.f, GameConfig::PastLevel3::FallingFireballSpeed *
-                              worldScale},
-                    2.f,
+                    {
+                        playerPosition.x,
+                        dragonPosition.y +
+                            dragonData.fallingFireballSpawnOffsetY *
+                                worldScale
+                    },
+                    {0.f, dragonData.fallingFireballSpeed * worldScale},
+                    dragonData.fallingFireballLifetime,
                     playerPosition.y,
-                    18.f * worldScale,
-                    GameConfig::PastLevel3::FallingFireballDamage,
+                    dragonData.fallingFireballRadius * worldScale,
+                    dragonData.fallingFireballDamage,
                     true
                 });
                 fallingFireballTimer =
-                    GameConfig::PastLevel3::FallingFireballInterval;
+                    dragonData.fallingFireballInterval;
             }
             if (flightRemaining <= 0.f)
             {
                 dragonFlying = false;
                 landingRemaining =
-                    GameConfig::PastLevel3::FlightTransitionDuration;
+                    dragonData.flightTransitionDuration;
             }
         }
         else if (dragonFlightHeight > 0.f)
         {
             landingRemaining = std::max(0.f, landingRemaining - dt);
             const float flightHeight =
-                GameConfig::PastLevel3::FlightAltitudeMapY * worldScale;
+                dragonData.flightAltitudeMapY * worldScale;
             dragonFlightHeight = std::max(
                 0.f,
                 dragonFlightHeight -
                     flightHeight /
-                        GameConfig::PastLevel3::FlightTransitionDuration *
+                        dragonData.flightTransitionDuration *
                         dt);
             dragonPosition.y =
-                GameConfig::PastLevel3::DragonMapY * worldScale -
-                dragonFlightHeight;
+                dragonData.spawnMapY * worldScale - dragonFlightHeight;
             dragon->setPosition(dragonPosition);
             dragon->playAnimation("idle");
             if (dragonFlightHeight <= 0.f)
             {
-                landingImpactRemaining = 0.45f;
+                landingImpactRemaining = dragonData.landingImpactDuration;
                 landingImpactPosition = {
                     dragonPosition.x,
-                    GameConfig::PastLevel3::DragonMapY * worldScale
+                    dragonData.spawnMapY * worldScale
                 };
-                landingRemaining =
-                    GameConfig::PastLevel3::LandingDuration;
-                biteTimer = 0.45f;
+                landingRemaining = dragonData.landingDuration;
+                biteTimer = dragonData.biteAfterLandingDelay;
             }
         }
         else
         {
             moveDragonTowardsPlayer(
                 dt,
-                GameConfig::PastLevel3::DragonFollowDistance * worldScale);
+                dragonData.followDistance * worldScale);
             dragonPosition = dragon->getPosition();
             landingRemaining = std::max(0.f, landingRemaining - dt);
             if (biteWindupRemaining > 0.f)
@@ -475,22 +608,21 @@ void PastLevel3::updateDragon(float deltaTime)
                 if (biteWindupRemaining <= 0.f)
                 {
                     biteImpactRemaining =
-                        GameConfig::PastLevel3::BiteImpactDuration;
+                        dragonData.biteImpactDuration;
                     biteImpactPosition = playerPosition;
-                    biteTimer = GameConfig::PastLevel3::BiteCooldown;
+                    biteTimer = dragonData.biteCooldown;
                     const sf::Vector2f difference =
                         playerPosition - dragonPosition;
                     const bool inFront = dragon->isFacingRight()
                         ? difference.x >= 0.f
                         : difference.x <= 0.f;
                     if (inFront &&
-                        std::abs(difference.y) <= 58.f * worldScale &&
+                        std::abs(difference.y) <=
+                            dragonData.biteVerticalRange * worldScale &&
                         distanceSquared(playerPosition, dragonPosition) <=
-                            std::pow(
-                                GameConfig::PastLevel3::BiteRange * worldScale,
-                                2.f))
+                            std::pow(dragonData.biteRange * worldScale, 2.f))
                     {
-                        damagePlayer(GameConfig::PastLevel3::BiteDamage);
+                        damagePlayer(dragonData.biteDamage);
                     }
                 }
             }
@@ -499,27 +631,25 @@ void PastLevel3::updateDragon(float deltaTime)
                 biteTimer = std::max(0.f, biteTimer - dt);
                 if (biteTimer <= 0.f &&
                     std::abs(playerPosition.x - dragonPosition.x) <=
-                        GameConfig::PastLevel3::BiteRange * worldScale)
+                        dragonData.biteRange * worldScale)
                 {
                     biteWindupRemaining =
-                        GameConfig::PastLevel3::BiteWindup;
+                        dragonData.biteWindup;
                 }
             }
             dragon->playAnimation(
                 std::abs(playerPosition.x - dragonPosition.x) >
-                        GameConfig::PastLevel3::DragonFollowDistance *
-                            worldScale
+                        dragonData.followDistance * worldScale
                     ? "walk"
                     : "idle");
             if (landingRemaining <= 0.f)
             {
                 dragonFlying = true;
-                flightRemaining =
-                    GameConfig::PastLevel3::FlightDuration;
+                flightRemaining = dragonData.flightDuration;
                 fallingFireballTimer =
-                    GameConfig::PastLevel3::FallingFireballInterval;
+                    dragonData.fallingFireballInterval;
                 biteWindupRemaining = 0.f;
-                biteTimer = GameConfig::PastLevel3::BiteCooldown;
+                biteTimer = dragonData.biteCooldown;
             }
         }
     }
@@ -529,12 +659,11 @@ void PastLevel3::updateDragon(float deltaTime)
         {
             moveDragonTowardsPlayer(
                 dt,
-                GameConfig::PastLevel3::DragonFollowDistance * worldScale);
+                dragonData.followDistance * worldScale);
             dragonPosition = dragon->getPosition();
             dragon->playAnimation(
                 std::abs(playerPosition.x - dragonPosition.x) >
-                        GameConfig::PastLevel3::DragonFollowDistance *
-                            worldScale
+                        dragonData.followDistance * worldScale
                     ? "walk"
                     : "idle");
         }
@@ -544,7 +673,7 @@ void PastLevel3::updateDragon(float deltaTime)
         {
             breathRemaining = std::max(0.f, breathRemaining - dt);
             if (std::abs(playerPosition.y - dragonPosition.y) <=
-                    58.f * worldScale &&
+                    dragonData.breathVerticalRange * worldScale &&
                 ((dragon->isFacingRight() &&
                   playerPosition.x >= dragonPosition.x) ||
                  (!dragon->isFacingRight() &&
@@ -552,7 +681,7 @@ void PastLevel3::updateDragon(float deltaTime)
             {
                 if (!breathHit)
                 {
-                    damagePlayer(GameConfig::PastLevel3::BreathDamage);
+                    damagePlayer(dragonData.breathDamage);
                     breathHit = true;
                 }
                 startBurning();
@@ -564,7 +693,7 @@ void PastLevel3::updateDragon(float deltaTime)
             if (breathWindupRemaining <= 0.f)
             {
                 breathRemaining =
-                    GameConfig::PastLevel3::BreathDuration;
+                    dragonData.breathDuration;
                 breathHit = false;
             }
         }
@@ -574,9 +703,8 @@ void PastLevel3::updateDragon(float deltaTime)
             if (breathCooldown <= 0.f)
             {
                 breathWindupRemaining =
-                    GameConfig::PastLevel3::BreathWindup;
-                breathCooldown =
-                    GameConfig::PastLevel3::BreathCooldown;
+                    dragonData.breathWindup;
+                breathCooldown = dragonData.breathCooldown;
             }
         }
 
@@ -584,20 +712,23 @@ void PastLevel3::updateDragon(float deltaTime)
         {
             const float direction = dragon->isFacingRight() ? 1.f : -1.f;
             fireProjectiles.push_back({
-                {dragonPosition.x + direction * 65.f * worldScale,
+                {
+                    dragonPosition.x +
+                        direction *
+                            dragonData.horizontalFireballSpawnOffsetX *
+                            worldScale,
                  playerPosition.y},
                 {direction *
-                     GameConfig::PastLevel3::HorizontalFireballSpeed *
-                     worldScale,
+                     dragonData.horizontalFireballSpeed * worldScale,
                  0.f},
-                2.5f,
+                dragonData.horizontalFireballLifetime,
                 playerPosition.y,
-                16.f * worldScale,
-                GameConfig::PastLevel3::HorizontalFireballDamage,
+                dragonData.horizontalFireballRadius * worldScale,
+                dragonData.horizontalFireballDamage,
                 false
             });
             horizontalFireballTimer =
-                GameConfig::PastLevel3::HorizontalFireballInterval;
+                dragonData.horizontalFireballInterval;
         }
     }
 
@@ -711,8 +842,8 @@ void PastLevel3::updateFireEffects(float deltaTime)
             projectile.position.y = projectile.targetY;
             firePatches.push_back({
                 projectile.position,
-                GameConfig::PastLevel3::FireballImpactRadius * worldScale,
-                2.3f,
+                dragonData.fireballImpactRadius * worldScale,
+                dragonData.firePatchDuration,
                 0.f
             });
             remove = true;
@@ -758,9 +889,9 @@ void PastLevel3::updateFireEffects(float deltaTime)
                         GameConfig::PastLevel3::BodyHalfWidth * worldScale,
                     2.f))
         {
-            damagePlayer(GameConfig::PastLevel3::FallingFireballDamage);
+            damagePlayer(dragonData.fallingFireballDamage);
             startBurning();
-            patch.damageTimer = 0.8f;
+            patch.damageTimer = dragonData.firePatchDamageInterval;
         }
         ++index;
     }
@@ -780,13 +911,16 @@ void PastLevel3::updatePhaseThresholds()
         return;
     }
 
+    const float healthFraction =
+        static_cast<float>(dragon->getHp()) /
+        static_cast<float>(dragonData.health);
     if (phase == 1 &&
-        dragon->getHp() * 3 <= GameConfig::PastLevel3::DragonHealth * 2)
+        healthFraction <= dragonData.phaseTwoHealthFraction)
     {
         beginPhase(2);
     }
     else if (phase == 2 &&
-             dragon->getHp() * 3 <= GameConfig::PastLevel3::DragonHealth)
+             healthFraction <= dragonData.phaseThreeHealthFraction)
     {
         beginPhase(3);
     }
@@ -807,11 +941,11 @@ void PastLevel3::beginPhase(int nextPhase)
         if (phase == 2)
         {
             dragonFlying = true;
-            flightRemaining = GameConfig::PastLevel3::FlightDuration;
+            flightRemaining = dragonData.flightDuration;
             fallingFireballTimer =
-                GameConfig::PastLevel3::FallingFireballInterval;
+                dragonData.fallingFireballInterval;
             landingRemaining = 0.f;
-            biteTimer = GameConfig::PastLevel3::BiteCooldown;
+            biteTimer = dragonData.biteCooldown;
             dragon->playAnimation("walk", true);
         }
         else
@@ -820,11 +954,11 @@ void PastLevel3::beginPhase(int nextPhase)
             flightRemaining = 0.f;
             dragon->setPosition({
                 dragon->getPosition().x,
-                GameConfig::PastLevel3::DragonMapY * worldScale
+                dragonData.spawnMapY * worldScale
             });
-            breathCooldown = GameConfig::PastLevel3::BreathCooldown;
+            breathCooldown = dragonData.breathCooldown;
             horizontalFireballTimer =
-                GameConfig::PastLevel3::HorizontalFireballInterval;
+                dragonData.horizontalFireballInterval;
             dragon->playAnimation("idle", true);
         }
     }
@@ -838,14 +972,13 @@ void PastLevel3::updateGem()
     }
 
     if (distanceSquared(player.getPosition(), dragon->getPosition()) <=
-        std::pow(78.f * worldScale, 2.f))
+        std::pow(dragonData.gemPickupRadius * worldScale, 2.f))
     {
         gemCollected = true;
-        player.addCoins(GameConfig::PastLevel3::DragonRewardCoins);
+        player.addCoins(dragonData.rewardCoins);
         if (game != nullptr)
         {
-            game->addAccumulatedCoins(
-                GameConfig::PastLevel3::DragonRewardCoins);
+            game->addAccumulatedCoins(dragonData.rewardCoins);
         }
         if (activeEncounterIndex >= 0)
         {
@@ -864,9 +997,9 @@ void PastLevel3::startBurning()
 {
     if (burnRemaining <= 0.f)
     {
-        burnDamageTimer = GameConfig::PastLevel3::BurnDamageInterval;
+        burnDamageTimer = dragonData.burnDamageInterval;
     }
-    burnRemaining = GameConfig::PastLevel3::BurnDuration;
+    burnRemaining = dragonData.burnDuration;
 }
 
 void PastLevel3::damagePlayer(int damage)
@@ -947,7 +1080,7 @@ void PastLevel3::drawWorld()
         shadow.setScale({1.8f, 0.45f});
         shadow.setPosition({
             dragon->getPosition().x,
-            GameConfig::PastLevel3::DragonMapY * worldScale
+            dragonData.spawnMapY * worldScale
         });
         shadow.setFillColor(sf::Color(30, 25, 30, 105));
         window->draw(shadow);
@@ -973,8 +1106,9 @@ void PastLevel3::drawWorld()
     if (landingImpactRemaining > 0.f)
     {
         const float progress =
-            1.f - landingImpactRemaining / 0.45f;
-        const float radius = 72.f * worldScale * progress;
+            1.f - landingImpactRemaining / dragonData.landingImpactDuration;
+        const float radius =
+            dragonData.landingImpactRadius * worldScale * progress;
         sf::CircleShape landingShockwave(radius);
         landingShockwave.setOrigin({radius, radius});
         landingShockwave.setPosition(landingImpactPosition);
@@ -1091,10 +1225,10 @@ void PastLevel3::drawWorld()
         if (phase == 1 && stompWindupRemaining > 0.f)
         {
             sf::CircleShape warning(
-                GameConfig::PastLevel3::StompRadius * worldScale);
+                dragonData.stompRadius * worldScale);
             warning.setOrigin({
-                GameConfig::PastLevel3::StompRadius * worldScale,
-                GameConfig::PastLevel3::StompRadius * worldScale
+                dragonData.stompRadius * worldScale,
+                dragonData.stompRadius * worldScale
             });
             warning.setPosition(stompTargetPosition);
             warning.setFillColor(sf::Color(210, 45, 37, 45));
@@ -1106,11 +1240,10 @@ void PastLevel3::drawWorld()
         {
             const float progress =
                 1.f - stompImpactRemaining /
-                      GameConfig::PastLevel3::StompImpactDuration;
+                      dragonData.stompImpactDuration;
             const float radius = std::max(
                 12.f * worldScale,
-                GameConfig::PastLevel3::StompRadius *
-                worldScale * progress);
+                dragonData.stompRadius * worldScale * progress);
             sf::CircleShape shockwave(radius);
             shockwave.setOrigin({radius, radius});
             shockwave.setPosition(stompImpactPosition);
@@ -1122,18 +1255,18 @@ void PastLevel3::drawWorld()
         if (phase == 2 && !dragonFlying &&
             biteWindupRemaining > 0.f)
         {
-            const float length =
-                GameConfig::PastLevel3::BiteRange * worldScale;
+            const float length = dragonData.biteRange * worldScale;
             const float direction = dragon->isFacingRight() ? 1.f : -1.f;
             sf::RectangleShape biteWarning({
                 length,
-                36.f * worldScale
+                dragonData.biteTelegraphHeight * worldScale
             });
             biteWarning.setPosition({
                 direction > 0.f
                     ? dragon->getPosition().x
                     : dragon->getPosition().x - length,
-                dragon->getPosition().y - 48.f * worldScale
+                dragon->getPosition().y -
+                    dragonData.biteTelegraphOffsetY * worldScale
             });
             biteWarning.setFillColor(sf::Color(235, 47, 42, 55));
             biteWarning.setOutlineColor(sf::Color(255, 115, 64, 190));
@@ -1142,7 +1275,7 @@ void PastLevel3::drawWorld()
         }
         if (phase == 2 && biteImpactRemaining > 0.f)
         {
-            const float radius = 30.f * worldScale;
+            const float radius = dragonData.biteImpactRadius * worldScale;
             sf::CircleShape biteImpact(radius);
             biteImpact.setOrigin({radius, radius});
             biteImpact.setPosition(biteImpactPosition);
@@ -1288,7 +1421,7 @@ void PastLevel3::drawHud()
 
         const float healthRatio = static_cast<float>(dragon->getHp()) /
                                   static_cast<float>(
-                                      GameConfig::PastLevel3::DragonHealth);
+                                      dragonData.health);
         sf::RectangleShape health({
             GameConfig::PastLevel3::HealthBarWidth *
                 std::clamp(healthRatio, 0.f, 1.f),
@@ -1463,7 +1596,7 @@ void PastLevel3::drawDragonHealthBar()
 
     sf::RectangleShape health({
         width * static_cast<float>(dragon->getHp()) /
-            static_cast<float>(GameConfig::PastLevel3::DragonHealth),
+            static_cast<float>(dragonData.health),
         height
     });
     health.setPosition(background.getPosition());
