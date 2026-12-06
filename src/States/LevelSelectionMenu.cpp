@@ -233,8 +233,8 @@ void LevelSelectionMenu::updateNodeColors()
         const bool eraCompleted = tree.is_era_completed(era);
         const auto* miniBoss = tree.get_mini_boss(era);
         const bool miniBossAvailable =
-            tree.can_fight_mini_boss(era) &&
-            miniBoss != nullptr && miniBoss->get_key().has_state();
+            miniBoss != nullptr && miniBoss->get_key().has_state() &&
+            (allUnlocked || tree.can_fight_mini_boss(era));
 
         eraLabels[eraIndex].setFillColor(
             eraCompleted
@@ -488,8 +488,9 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
     }
 
     const auto* miniBoss = game->getLevelTree().get_mini_boss(era);
-    if (game->getLevelTree().can_fight_mini_boss(era) &&
-        miniBoss != nullptr && miniBoss->get_key().has_state())
+    if (miniBoss != nullptr && miniBoss->get_key().has_state() &&
+        (game->areAllLevelsUnlocked() ||
+         game->getLevelTree().can_fight_mini_boss(era)))
     {
         game->popState();
         game->startMiniBoss(era);

@@ -8,6 +8,7 @@
 #include "States/LevelSelectionMenu.hpp"
 #include "levels/level_past/Level1.hpp"
 #include "levels/level_past/PastLevel2.hpp"
+#include "levels/level_past/PastLevel3.hpp"
 #include "levels/Level_present/level2.hpp"
 #include "levels/Level_present/level2_present.hpp"
 #include "levels/Level_Future/FutureLevel1.hpp"
@@ -82,6 +83,15 @@ Game::~Game() {}
 
 void Game::initializeLevelTreeStates()
 {
+    levelTree.bind_state(
+        LevelInfo::Type::MiniBoss,
+        LevelEra::Past,
+        0,
+        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
+        {
+            return std::make_shared<PastLevel3>(win, g);
+        });
+
     levelTree.bind_state(
         LevelInfo::Type::Level,
         LevelEra::Past,
@@ -339,7 +349,8 @@ bool Game::startLevel(LevelEra era, int number)
 
 bool Game::startMiniBoss(LevelEra era)
 {
-    if (!levelTree.can_fight_mini_boss(era) || !selectEra(era))
+    if ((!unlockAllLevels && !levelTree.can_fight_mini_boss(era)) ||
+        !selectEra(era))
     {
         return false;
     }
@@ -432,12 +443,14 @@ bool Game::completeCurrentLevel()
 
 bool Game::canFightCurrentMiniBoss() const
 {
-    return hasActiveEra && levelTree.can_fight_mini_boss(activeEra);
+    return hasActiveEra &&
+           (unlockAllLevels || levelTree.can_fight_mini_boss(activeEra));
 }
 
 bool Game::completeCurrentMiniBoss()
 {
-    if (!canFightCurrentMiniBoss() || !levelTree.complete_mini_boss(activeEra))
+    if (!canFightCurrentMiniBoss() ||
+        (!unlockAllLevels && !levelTree.complete_mini_boss(activeEra)))
     {
         return false;
     }

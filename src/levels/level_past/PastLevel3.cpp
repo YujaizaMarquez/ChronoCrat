@@ -1,0 +1,1514 @@
+#include "levels/level_past/PastLevel3.hpp"
+#include "Game.hpp"
+#include "GameConfig.hpp"
+#include "item/Weapon.hpp"
+#include <SFML/Graphics/ConvexShape.hpp>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <stdexcept>
+#include <utility>
+
+namespace
+{
+float getWorldScale(const sf::RenderWindow* window)
+{
+    return static_cast<float>(window->getSize().y) /
+           GameConfig::PastLevel3::MapImageHeight;
+}
+
+LevelWorldBounds getWorldBounds(const sf::RenderWindow* window)
+{
+    const float scale = getWorldScale(window);
+    return {
+        {0.f, 0.f},
+        {
+            GameConfig::PastLevel3::MapImageWidth * scale,
+            GameConfig::PastLevel3::MapImageHeight * scale
+        }
+    };
+}
+
+Designar::DynArray<LevelEncounter> createEncounters(float scale)
+{
+    Designar::DynArray<LevelEncounter> encounters;
+    LevelEncounter bossEncounter{
+        LevelEncounter::Type::Boss,
+        LevelEncounter::Trigger::AtPosition,
+        GameConfig::PastLevel3::DragonTriggerMapX * scale,
+        Designar::DynArray<LevelEnemySpawn>()
+    };
+    bossEncounter.enemies.append({
+        "soldier",
+        {
+            GameConfig::PastLevel3::DragonMapX * scale,
+            GameConfig::PastLevel3::DragonMapY * scale
+        }
+    });
+    encounters.append(std::move(bossEncounter));
+    return encounters;
+}
+
+float distanceSquared(const sf::Vector2f& first, const sf::Vector2f& second)
+{
+    const sf::Vector2f difference = first - second;
+    return difference.x * difference.x + difference.y * difference.y;
+}
+
+sf::FloatRect toFloatRect(const GameConfig::Rect& rectangle, float scale)
+{
+    return {
+        {rectangle.x * scale, rectangle.y * scale},
+        {rectangle.width * scale, rectangle.height * scale}
+    };
+}
+
+void drawFlameTongue(
+    sf::RenderWindow& window,
+    const sf::Vector2f& base,
+    float width,
+    float height,
+    float sway,
+    const sf::Color& color)
+{
+    sf::ConvexShape flame;
+    flame.setPointCount(7);
+    flame.setPoint(0, {-width, 0.f});
+    flame.setPoint(1, {-width * 0.72f, -height * 0.4f});
+    flame.setPoint(2, {-width * 0.34f, -height * 0.58f});
+    flame.setPoint(3, {sway, -height});
+    flame.setPoint(4, {width * 0.3f, -height * 0.66f});
+    flame.setPoint(5, {width * 0.7f, -height * 0.36f});
+    flame.setPoint(6, {width, 0.f});
+    flame.setPosition(base);
+    flame.setFillColor(color);
+    window.draw(flame);
+}
+}
+
+PastLevel3::PastLevel3(sf::RenderWindow* window, Game* game)
+    : LevelState(
+          window,
+          game,
+          GameConfig::PastLevel3::BackgroundPath,
+          createEncounters(getWorldScale(window)),
+          getWorldBounds(window)),
+      worldScale(getWorldScale(window))
+{
+    const LevelWorldBounds bounds = getWorldBounds(window);
+    worldBounds = sf::FloatRect(
+        bounds.minimum,
+        bounds.maximum - bounds.minimum);
+    initializeCollisionAreas();
+
+    player.setPosition({
+        GameConfig::PastLevel3::PlayerStartMapX * worldScale,
+        GameConfig::PastLevel3::PlayerStartMapY * worldScale
+    });
+    player.setVisualScale(GameConfig::PastLevel3::PlayerVisualScale);
+    player.setCombatStats(
+        GameConfig::Player::AttackDamage,
+        GameConfig::Player::AttackRange,
+        GameConfig::Player::AttackCooldown);
+
+    for (const GameConfig::MapPoint& point :
+         GameConfig::PastLevel3::CoinPositions)
+    {
+        addWorldCoin({point.x * worldScale, point.y * worldScale});
+    }
+}
+
+Player& PastLevel3::getPlayer()
+{
+    return player;
+}
+
+sf::Vector2f PastLevel3::getPlayerPosition() const
+{
+    return player.getPosition();
+}
+
+void PastLevel3::handleLevelEvent(sf::Event&)
+{
+}
+
+void PastLevel3::spawnEncounter(
+    int encounterIndex,
+    const LevelEncounter& encounter)
+{
+    activeEncounterIndex = encounterIndex;
+    Designar::DynArray<std::unique_ptr<Enemy>> created =
+        enemyFactory.createEnemies(
+            encounter.enemies[0].enemyType,
+            encounter.enemies.size());
+    if (created.is_empty())
+    {
+        throw std::runtime_error(
+            "No se pudo crear el dragon del nivel medieval");
+    }
+
+    dragon = std::move(created[0]);
+    dragon->setMaxHp(GameConfig::PastLevel3::DragonHealth);
+    dragon->setHp(GameConfig::PastLevel3::DragonHealth);
+    dragon->setIsBoss(true);
+    dragon->setVisualScale(GameConfig::PastLevel3::DragonVisualScale);
+    dragon->setPosition({
+        GameConfig::PastLevel3::DragonMapX * worldScale,
+        GameConfig::PastLevel3::DragonMapY * worldScale
+    });
+
+    stompTargetPosition = player.getPosition();
+    stompWindupRemaining = 0.f;
+    stompCooldown = 0.f;
+    fallingFireballTimer = GameConfig::PastLevel3::FallingFireballInterval;
+    biteTimer = GameConfig::PastLevel3::BiteCooldown;
+    breathCooldown = GameConfig::PastLevel3::BreathCooldown;
+    horizontalFireballTimer =
+        GameConfig::PastLevel3::HorizontalFireballInterval;
+}
+
+void PastLevel3::updateLevel(
+    float deltaTime,
+    bool,
+    std::optional<LevelArenaBounds> activeArenaBounds)
+{
+    const float dt = std::max(0.f, deltaTime);
+    const sf::Vector2f previousPlayerPosition = player.getPosition();
+    player.update(dt, !playerDefeated);
+    resolveMovement(player, previousPlayerPosition, activeArenaBounds);
+    fogTimer += dt;
+    gemPulseTimer += dt;
+    stompImpactRemaining =
+        std::max(0.f, stompImpactRemaining - dt);
+    biteImpactRemaining = std::max(0.f, biteImpactRemaining - dt);
+    landingImpactRemaining =
+        std::max(0.f, landingImpactRemaining - dt);
+
+    if (burnRemaining > 0.f)
+    {
+        burnRemaining = std::max(0.f, burnRemaining - dt);
+        burnDamageTimer -= dt;
+        if (burnRemaining > 0.f && burnDamageTimer <= 0.f)
+        {
+            damagePlayer(GameConfig::PastLevel3::BurnDamage);
+            burnDamageTimer = GameConfig::PastLevel3::BurnDamageInterval;
+        }
+    }
+
+    if (player.isDead() && !playerDefeated)
+    {
+        playerDefeated = true;
+        triggerDefeat();
+        return;
+    }
+
+    updateKnights(dt, activeArenaBounds);
+    updatePlayerAttacks();
+    updateKnightSpawns();
+    updatePlayerWeapon(dt);
+    updatePlayerBullets(dt);
+    updatePhaseThresholds();
+    updateDragon(dt);
+    updateFireEffects(dt);
+    updateGem();
+
+    if (player.isDead() && !playerDefeated)
+    {
+        playerDefeated = true;
+        triggerDefeat();
+    }
+}
+
+void PastLevel3::updateKnights(
+    float deltaTime,
+    const std::optional<LevelArenaBounds>& activeArenaBounds)
+{
+    const float dt = std::max(0.f, deltaTime);
+    for (std::size_t index = 0; index < knights.size();)
+    {
+        Knight& knight = *knights[index];
+        if (knight.getHp() <= 0)
+        {
+            spawnEnemyDrop(knight.getPosition());
+            knights.erase(knights.begin() + index);
+            continue;
+        }
+
+        const sf::Vector2f previousPosition = knight.getPosition();
+        if (!playerDefeated)
+        {
+            knight.updateCombat(dt, player, worldScale);
+        }
+        else
+        {
+            knight.update(dt);
+        }
+        resolveMovement(knight, previousPosition, activeArenaBounds);
+        ++index;
+    }
+
+}
+
+void PastLevel3::updateKnightSpawns()
+{
+    if (dragon == nullptr || dragon->getHp() <= 0)
+    {
+        return;
+    }
+
+    while (nextKnightSpawnIndex <
+               GameConfig::PastLevel3::KnightSpawnMapPositions.size() &&
+           knights.size() < GameConfig::PastLevel3::MaximumActiveKnights &&
+           player.getPosition().x >=
+               GameConfig::PastLevel3::KnightSpawnMapPositions[
+                   nextKnightSpawnIndex] * worldScale)
+    {
+        spawnKnight();
+        ++nextKnightSpawnIndex;
+    }
+}
+
+void PastLevel3::spawnKnight()
+{
+    auto knight = std::make_unique<Knight>();
+    const float minimumX =
+        worldBounds.position.x +
+        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
+    const float maximumX =
+        worldBounds.position.x + worldBounds.size.x -
+        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
+    const float playerX = player.getPosition().x;
+    float spawnX = playerX +
+        GameConfig::PastLevel3::KnightEntryOffsetMapX * worldScale;
+    if (spawnX > maximumX)
+    {
+        spawnX = playerX -
+            GameConfig::PastLevel3::KnightEntryOffsetMapX * worldScale;
+    }
+    spawnX = std::clamp(spawnX, minimumX, maximumX);
+    knight->setPosition({spawnX, player.getPosition().y});
+    knights.push_back(std::move(knight));
+}
+
+void PastLevel3::moveDragonTowardsPlayer(
+    float deltaTime,
+    float preferredDistance)
+{
+    if (dragon == nullptr)
+    {
+        return;
+    }
+
+    sf::Vector2f position = dragon->getPosition();
+    const float difference = player.getPosition().x - position.x;
+    dragon->setFacingRight(difference >= 0.f);
+    const float distance = std::abs(difference);
+    if (distance > preferredDistance)
+    {
+        const float direction = difference > 0.f ? 1.f : -1.f;
+        const float movement = std::min(
+            distance - preferredDistance,
+            GameConfig::PastLevel3::DragonChaseSpeed *
+                worldScale * std::max(0.f, deltaTime));
+        const float minimumX =
+            worldBounds.position.x +
+            GameConfig::PastLevel3::BodyHalfWidth * worldScale;
+        const float maximumX =
+            worldBounds.position.x + worldBounds.size.x -
+            GameConfig::PastLevel3::BodyHalfWidth * worldScale;
+        position.x = std::clamp(
+            position.x + direction * movement,
+            minimumX,
+            maximumX);
+        dragon->setPosition(position);
+    }
+}
+
+void PastLevel3::updateDragon(float deltaTime)
+{
+    if (dragon == nullptr || dragon->getHp() <= 0 || playerDefeated)
+    {
+        return;
+    }
+
+    const float dt = std::max(0.f, deltaTime);
+    sf::Vector2f dragonPosition = dragon->getPosition();
+    const sf::Vector2f playerPosition = player.getPosition();
+    dragon->setFacingRight(playerPosition.x >= dragonPosition.x);
+
+    if (phase == 1)
+    {
+        if (stompWindupRemaining > 0.f)
+        {
+            stompWindupRemaining =
+                std::max(0.f, stompWindupRemaining - dt);
+            if (stompWindupRemaining <= 0.f)
+            {
+                stompImpactPosition = stompTargetPosition;
+                stompImpactRemaining =
+                    GameConfig::PastLevel3::StompImpactDuration;
+                if (distanceSquared(playerPosition, stompTargetPosition) <=
+                    std::pow(
+                        GameConfig::PastLevel3::StompRadius * worldScale,
+                        2.f))
+                {
+                    damagePlayer(GameConfig::PastLevel3::StompDamage);
+                }
+            }
+            dragon->playAnimation("idle");
+        }
+        else
+        {
+            const float approachDistance =
+                GameConfig::PastLevel3::StompApproachDistance * worldScale;
+            moveDragonTowardsPlayer(dt, approachDistance);
+            dragonPosition = dragon->getPosition();
+            stompCooldown = std::max(0.f, stompCooldown - dt);
+            if (stompCooldown <= 0.f &&
+                std::abs(playerPosition.x - dragonPosition.x) <=
+                    approachDistance)
+            {
+                stompTargetPosition = playerPosition;
+                stompWindupRemaining =
+                    GameConfig::PastLevel3::StompWindup;
+                stompCooldown =
+                    GameConfig::PastLevel3::StompCooldown;
+                dragon->playAnimation("idle");
+            }
+            else if (std::abs(playerPosition.x - dragonPosition.x) >
+                     approachDistance)
+            {
+                dragon->playAnimation("walk");
+            }
+            else
+            {
+                dragon->playAnimation("idle");
+            }
+        }
+    }
+    else if (phase == 2)
+    {
+        if (dragonFlying)
+        {
+            flightRemaining -= dt;
+            fallingFireballTimer -= dt;
+            const float flightHeight =
+                GameConfig::PastLevel3::FlightAltitudeMapY * worldScale;
+            dragonFlightHeight = std::min(
+                flightHeight,
+                dragonFlightHeight +
+                    flightHeight /
+                        GameConfig::PastLevel3::FlightTransitionDuration *
+                        dt);
+            moveDragonTowardsPlayer(
+                dt,
+                GameConfig::PastLevel3::DragonFollowDistance * worldScale);
+            dragonPosition = dragon->getPosition();
+            dragonPosition.y =
+                GameConfig::PastLevel3::DragonMapY * worldScale -
+                dragonFlightHeight;
+            dragon->setPosition(dragonPosition);
+            dragon->playAnimation("walk");
+
+            if (fallingFireballTimer <= 0.f)
+            {
+                fireProjectiles.push_back({
+                    {playerPosition.x, dragonPosition.y + 35.f * worldScale},
+                    {0.f, GameConfig::PastLevel3::FallingFireballSpeed *
+                              worldScale},
+                    2.f,
+                    playerPosition.y,
+                    18.f * worldScale,
+                    GameConfig::PastLevel3::FallingFireballDamage,
+                    true
+                });
+                fallingFireballTimer =
+                    GameConfig::PastLevel3::FallingFireballInterval;
+            }
+            if (flightRemaining <= 0.f)
+            {
+                dragonFlying = false;
+                landingRemaining =
+                    GameConfig::PastLevel3::FlightTransitionDuration;
+            }
+        }
+        else if (dragonFlightHeight > 0.f)
+        {
+            landingRemaining = std::max(0.f, landingRemaining - dt);
+            const float flightHeight =
+                GameConfig::PastLevel3::FlightAltitudeMapY * worldScale;
+            dragonFlightHeight = std::max(
+                0.f,
+                dragonFlightHeight -
+                    flightHeight /
+                        GameConfig::PastLevel3::FlightTransitionDuration *
+                        dt);
+            dragonPosition.y =
+                GameConfig::PastLevel3::DragonMapY * worldScale -
+                dragonFlightHeight;
+            dragon->setPosition(dragonPosition);
+            dragon->playAnimation("idle");
+            if (dragonFlightHeight <= 0.f)
+            {
+                landingImpactRemaining = 0.45f;
+                landingImpactPosition = {
+                    dragonPosition.x,
+                    GameConfig::PastLevel3::DragonMapY * worldScale
+                };
+                landingRemaining =
+                    GameConfig::PastLevel3::LandingDuration;
+                biteTimer = 0.45f;
+            }
+        }
+        else
+        {
+            moveDragonTowardsPlayer(
+                dt,
+                GameConfig::PastLevel3::DragonFollowDistance * worldScale);
+            dragonPosition = dragon->getPosition();
+            landingRemaining = std::max(0.f, landingRemaining - dt);
+            if (biteWindupRemaining > 0.f)
+            {
+                biteWindupRemaining =
+                    std::max(0.f, biteWindupRemaining - dt);
+                if (biteWindupRemaining <= 0.f)
+                {
+                    biteImpactRemaining =
+                        GameConfig::PastLevel3::BiteImpactDuration;
+                    biteImpactPosition = playerPosition;
+                    biteTimer = GameConfig::PastLevel3::BiteCooldown;
+                    const sf::Vector2f difference =
+                        playerPosition - dragonPosition;
+                    const bool inFront = dragon->isFacingRight()
+                        ? difference.x >= 0.f
+                        : difference.x <= 0.f;
+                    if (inFront &&
+                        std::abs(difference.y) <= 58.f * worldScale &&
+                        distanceSquared(playerPosition, dragonPosition) <=
+                            std::pow(
+                                GameConfig::PastLevel3::BiteRange * worldScale,
+                                2.f))
+                    {
+                        damagePlayer(GameConfig::PastLevel3::BiteDamage);
+                    }
+                }
+            }
+            else
+            {
+                biteTimer = std::max(0.f, biteTimer - dt);
+                if (biteTimer <= 0.f &&
+                    std::abs(playerPosition.x - dragonPosition.x) <=
+                        GameConfig::PastLevel3::BiteRange * worldScale)
+                {
+                    biteWindupRemaining =
+                        GameConfig::PastLevel3::BiteWindup;
+                }
+            }
+            dragon->playAnimation(
+                std::abs(playerPosition.x - dragonPosition.x) >
+                        GameConfig::PastLevel3::DragonFollowDistance *
+                            worldScale
+                    ? "walk"
+                    : "idle");
+            if (landingRemaining <= 0.f)
+            {
+                dragonFlying = true;
+                flightRemaining =
+                    GameConfig::PastLevel3::FlightDuration;
+                fallingFireballTimer =
+                    GameConfig::PastLevel3::FallingFireballInterval;
+                biteWindupRemaining = 0.f;
+                biteTimer = GameConfig::PastLevel3::BiteCooldown;
+            }
+        }
+    }
+    else if (phase == 3)
+    {
+        if (breathRemaining <= 0.f && breathWindupRemaining <= 0.f)
+        {
+            moveDragonTowardsPlayer(
+                dt,
+                GameConfig::PastLevel3::DragonFollowDistance * worldScale);
+            dragonPosition = dragon->getPosition();
+            dragon->playAnimation(
+                std::abs(playerPosition.x - dragonPosition.x) >
+                        GameConfig::PastLevel3::DragonFollowDistance *
+                            worldScale
+                    ? "walk"
+                    : "idle");
+        }
+
+        horizontalFireballTimer -= dt;
+        if (breathRemaining > 0.f)
+        {
+            breathRemaining = std::max(0.f, breathRemaining - dt);
+            if (std::abs(playerPosition.y - dragonPosition.y) <=
+                    58.f * worldScale &&
+                ((dragon->isFacingRight() &&
+                  playerPosition.x >= dragonPosition.x) ||
+                 (!dragon->isFacingRight() &&
+                  playerPosition.x <= dragonPosition.x)))
+            {
+                if (!breathHit)
+                {
+                    damagePlayer(GameConfig::PastLevel3::BreathDamage);
+                    breathHit = true;
+                }
+                startBurning();
+            }
+        }
+        else if (breathWindupRemaining > 0.f)
+        {
+            breathWindupRemaining -= dt;
+            if (breathWindupRemaining <= 0.f)
+            {
+                breathRemaining =
+                    GameConfig::PastLevel3::BreathDuration;
+                breathHit = false;
+            }
+        }
+        else
+        {
+            breathCooldown -= dt;
+            if (breathCooldown <= 0.f)
+            {
+                breathWindupRemaining =
+                    GameConfig::PastLevel3::BreathWindup;
+                breathCooldown =
+                    GameConfig::PastLevel3::BreathCooldown;
+            }
+        }
+
+        if (horizontalFireballTimer <= 0.f)
+        {
+            const float direction = dragon->isFacingRight() ? 1.f : -1.f;
+            fireProjectiles.push_back({
+                {dragonPosition.x + direction * 65.f * worldScale,
+                 playerPosition.y},
+                {direction *
+                     GameConfig::PastLevel3::HorizontalFireballSpeed *
+                     worldScale,
+                 0.f},
+                2.5f,
+                playerPosition.y,
+                16.f * worldScale,
+                GameConfig::PastLevel3::HorizontalFireballDamage,
+                false
+            });
+            horizontalFireballTimer =
+                GameConfig::PastLevel3::HorizontalFireballInterval;
+        }
+    }
+
+    dragon->update(dt);
+}
+
+void PastLevel3::updatePlayerAttacks()
+{
+    if (playerDefeated || !player.isAttacking())
+    {
+        return;
+    }
+
+    for (const std::unique_ptr<Knight>& knight : knights)
+    {
+        if (player.attackTarget(*knight))
+        {
+            return;
+        }
+    }
+    if (dragon != nullptr && isDragonVulnerable())
+    {
+        player.attackTarget(*dragon);
+    }
+}
+
+void PastLevel3::updatePlayerWeapon(float deltaTime)
+{
+    Weapon* weapon = player.getEquippedWeapon();
+    if (weapon == nullptr)
+    {
+        return;
+    }
+
+    weapon->updateFireCooldown(deltaTime);
+    if (playerDefeated ||
+        !sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space) ||
+        !weapon->tryFire())
+    {
+        return;
+    }
+
+    const float direction = player.isFacingRight() ? 1.f : -1.f;
+    const sf::Vector2f position = player.getPosition();
+    playerBullets.append(Bullet(
+        {position.x + direction * 34.f * worldScale,
+         position.y - 28.f * worldScale},
+        direction,
+        950.f * worldScale,
+        weapon->getDamage(),
+        sf::Color(255, 227, 125),
+        GameConfig::Bullet::Radius * worldScale,
+        weapon->getRangeMultiplier()));
+
+    Inventory& inventory = player.getInventory();
+    const bool weaponDepleted = weapon->getAmmo() == 0;
+    inventory.refreshPriorities();
+    if (weaponDepleted)
+    {
+        inventory.removeItem(weapon);
+    }
+    player.selectInventorySlot(0);
+}
+
+void PastLevel3::updatePlayerBullets(float deltaTime)
+{
+    for (std::size_t index = 0; index < playerBullets.size();)
+    {
+        Designar::DynArray<Entity*> targets;
+        for (const std::unique_ptr<Knight>& knight : knights)
+        {
+            if (knight->getHp() > 0)
+            {
+                targets.append(knight.get());
+            }
+        }
+        if (dragon != nullptr && dragon->getHp() > 0 &&
+            isDragonVulnerable())
+        {
+            targets.append(dragon.get());
+        }
+
+        if (!playerBullets[index].update(
+                deltaTime,
+                targets,
+                projectileCollisionAreas,
+                worldBounds))
+        {
+            playerBullets.remove_pos_closing_breach(index);
+        }
+        else
+        {
+            ++index;
+        }
+    }
+}
+
+void PastLevel3::updateFireEffects(float deltaTime)
+{
+    const sf::Vector2f playerPosition = player.getPosition();
+    for (std::size_t index = 0; index < fireProjectiles.size();)
+    {
+        FireProjectile& projectile = fireProjectiles[index];
+        projectile.remainingTime -= deltaTime;
+        projectile.position += projectile.velocity * deltaTime;
+        bool remove = projectile.remainingTime <= 0.f;
+
+        if (projectile.falling &&
+            projectile.position.y >= projectile.targetY)
+        {
+            projectile.position.y = projectile.targetY;
+            firePatches.push_back({
+                projectile.position,
+                GameConfig::PastLevel3::FireballImpactRadius * worldScale,
+                2.3f,
+                0.f
+            });
+            remove = true;
+        }
+        else if (!projectile.falling &&
+                 distanceSquared(projectile.position, playerPosition) <=
+                     std::pow(
+                         projectile.radius +
+                             GameConfig::PastLevel3::BodyHalfWidth *
+                                 worldScale,
+                         2.f))
+        {
+            damagePlayer(projectile.damage);
+            startBurning();
+            remove = true;
+        }
+
+        if (remove)
+        {
+            fireProjectiles.erase(fireProjectiles.begin() + index);
+        }
+        else
+        {
+            ++index;
+        }
+    }
+
+    for (std::size_t index = 0; index < firePatches.size();)
+    {
+        FirePatch& patch = firePatches[index];
+        patch.remainingTime -= deltaTime;
+        patch.damageTimer -= deltaTime;
+        if (patch.remainingTime <= 0.f)
+        {
+            firePatches.erase(firePatches.begin() + index);
+            continue;
+        }
+
+        if (patch.damageTimer <= 0.f &&
+            distanceSquared(patch.position, playerPosition) <=
+                std::pow(
+                    patch.radius +
+                        GameConfig::PastLevel3::BodyHalfWidth * worldScale,
+                    2.f))
+        {
+            damagePlayer(GameConfig::PastLevel3::FallingFireballDamage);
+            startBurning();
+            patch.damageTimer = 0.8f;
+        }
+        ++index;
+    }
+}
+
+void PastLevel3::updatePhaseThresholds()
+{
+    if (dragon == nullptr)
+    {
+        return;
+    }
+
+    if (dragon->getHp() <= 0)
+    {
+        gemAvailable = true;
+        dragon->setHp(0);
+        return;
+    }
+
+    if (phase == 1 &&
+        dragon->getHp() * 3 <= GameConfig::PastLevel3::DragonHealth * 2)
+    {
+        beginPhase(2);
+    }
+    else if (phase == 2 &&
+             dragon->getHp() * 3 <= GameConfig::PastLevel3::DragonHealth)
+    {
+        beginPhase(3);
+    }
+}
+
+void PastLevel3::beginPhase(int nextPhase)
+{
+    phase = nextPhase;
+    stompWindupRemaining = 0.f;
+    biteWindupRemaining = 0.f;
+    dragonFlightHeight = 0.f;
+    landingImpactRemaining = 0.f;
+    breathRemaining = 0.f;
+    breathWindupRemaining = 0.f;
+
+    if (dragon != nullptr)
+    {
+        if (phase == 2)
+        {
+            dragonFlying = true;
+            flightRemaining = GameConfig::PastLevel3::FlightDuration;
+            fallingFireballTimer =
+                GameConfig::PastLevel3::FallingFireballInterval;
+            landingRemaining = 0.f;
+            biteTimer = GameConfig::PastLevel3::BiteCooldown;
+            dragon->playAnimation("walk", true);
+        }
+        else
+        {
+            dragonFlying = false;
+            flightRemaining = 0.f;
+            dragon->setPosition({
+                dragon->getPosition().x,
+                GameConfig::PastLevel3::DragonMapY * worldScale
+            });
+            breathCooldown = GameConfig::PastLevel3::BreathCooldown;
+            horizontalFireballTimer =
+                GameConfig::PastLevel3::HorizontalFireballInterval;
+            dragon->playAnimation("idle", true);
+        }
+    }
+}
+
+void PastLevel3::updateGem()
+{
+    if (!gemAvailable || gemCollected || dragon == nullptr)
+    {
+        return;
+    }
+
+    if (distanceSquared(player.getPosition(), dragon->getPosition()) <=
+        std::pow(78.f * worldScale, 2.f))
+    {
+        gemCollected = true;
+        player.addCoins(GameConfig::PastLevel3::DragonRewardCoins);
+        if (game != nullptr)
+        {
+            game->addAccumulatedCoins(
+                GameConfig::PastLevel3::DragonRewardCoins);
+        }
+        if (activeEncounterIndex >= 0)
+        {
+            completeEncounter(activeEncounterIndex);
+            activeEncounterIndex = -1;
+        }
+        if (!levelCompleted)
+        {
+            levelCompleted = true;
+            triggerMiniBossVictory();
+        }
+    }
+}
+
+void PastLevel3::startBurning()
+{
+    if (burnRemaining <= 0.f)
+    {
+        burnDamageTimer = GameConfig::PastLevel3::BurnDamageInterval;
+    }
+    burnRemaining = GameConfig::PastLevel3::BurnDuration;
+}
+
+void PastLevel3::damagePlayer(int damage)
+{
+    if (!playerDefeated)
+    {
+        player.takeHazardDamage(damage);
+    }
+}
+
+bool PastLevel3::isDragonVulnerable() const
+{
+    return dragon != nullptr &&
+           (phase != 2 ||
+            (!dragonFlying && dragonFlightHeight <= 0.f));
+}
+
+void PastLevel3::drawWorld()
+{
+    for (const FirePatch& patch : firePatches)
+    {
+        const float pulse = 0.9f +
+            0.1f * std::sin(fogTimer * 13.f + patch.position.x * 0.025f);
+        const float radius = patch.radius;
+        sf::CircleShape glow(radius * 1.35f);
+        glow.setOrigin({radius * 1.35f, radius * 1.35f});
+        glow.setPosition(patch.position);
+        glow.setFillColor(sf::Color(255, 74, 9, 55));
+        window->draw(glow);
+
+        sf::CircleShape base(radius * 0.62f);
+        base.setOrigin({radius * 0.62f, radius * 0.62f});
+        base.setScale({1.55f, 0.42f});
+        base.setPosition({patch.position.x, patch.position.y + 3.f * worldScale});
+        base.setFillColor(sf::Color(155, 38, 9, 205));
+        base.setOutlineColor(sf::Color(255, 125, 22, 185));
+        base.setOutlineThickness(2.f * worldScale);
+        window->draw(base);
+
+        for (int tongueIndex = 0; tongueIndex < 3; ++tongueIndex)
+        {
+            const float index = static_cast<float>(tongueIndex);
+            const float sway =
+                std::sin(fogTimer * 15.f + index * 2.1f) *
+                radius * 0.12f;
+            const float xOffset = (index - 1.f) * radius * 0.48f;
+            const float height =
+                radius * (0.72f + 0.22f * pulse - index * 0.035f);
+            const float width = radius * (0.22f - index * 0.025f);
+            const sf::Vector2f tongueBase(
+                patch.position.x + xOffset,
+                patch.position.y + 4.f * worldScale);
+            drawFlameTongue(
+                *window,
+                tongueBase,
+                width,
+                height,
+                sway,
+                sf::Color(255, 91 + tongueIndex * 12, 12, 230));
+            if (tongueIndex == 1)
+            {
+                drawFlameTongue(
+                    *window,
+                    tongueBase,
+                    width * 0.48f,
+                    height * 0.65f,
+                    sway * 0.45f,
+                    sf::Color(255, 214, 75, 235));
+            }
+        }
+    }
+
+    if (dragon != nullptr && dragonFlightHeight > 0.f)
+    {
+        const float radius = 44.f * worldScale;
+        sf::CircleShape shadow(radius);
+        shadow.setOrigin({radius, radius});
+        shadow.setScale({1.8f, 0.45f});
+        shadow.setPosition({
+            dragon->getPosition().x,
+            GameConfig::PastLevel3::DragonMapY * worldScale
+        });
+        shadow.setFillColor(sf::Color(30, 25, 30, 105));
+        window->draw(shadow);
+    }
+
+    player.draw(*window);
+    if (Weapon* weapon = player.getEquippedWeapon())
+    {
+        const sf::Vector2f position = player.getPosition();
+        const float facingOffset = player.isFacingRight() ? 34.f : -34.f;
+        weapon->setPosition({
+            position.x + facingOffset * worldScale,
+            position.y - 18.f * worldScale
+        });
+        weapon->getAnimation().setFacingRight(player.isFacingRight());
+        weapon->drawHeld(*window);
+    }
+
+    if (dragon != nullptr)
+    {
+        dragon->draw(*window);
+    }
+    if (landingImpactRemaining > 0.f)
+    {
+        const float progress =
+            1.f - landingImpactRemaining / 0.45f;
+        const float radius = 72.f * worldScale * progress;
+        sf::CircleShape landingShockwave(radius);
+        landingShockwave.setOrigin({radius, radius});
+        landingShockwave.setPosition(landingImpactPosition);
+        landingShockwave.setFillColor(sf::Color::Transparent);
+        landingShockwave.setOutlineColor(sf::Color(212, 196, 171, 190));
+        landingShockwave.setOutlineThickness(4.f * worldScale);
+        window->draw(landingShockwave);
+    }
+    for (const std::unique_ptr<Knight>& knight : knights)
+    {
+        knight->draw(*window);
+    }
+
+    for (const Bullet& bullet : playerBullets)
+    {
+        bullet.draw(*window);
+    }
+    for (const FireProjectile& projectile : fireProjectiles)
+    {
+        const float radius = projectile.radius;
+        const float speed = std::sqrt(
+            projectile.velocity.x * projectile.velocity.x +
+            projectile.velocity.y * projectile.velocity.y);
+        const sf::Vector2f trailDirection = speed > 0.f
+            ? -projectile.velocity / speed
+            : sf::Vector2f(0.f, -1.f);
+        for (int trailIndex = 3; trailIndex > 0; --trailIndex)
+        {
+            const float trailScale =
+                1.f - static_cast<float>(trailIndex) * 0.17f;
+            const float trailRadius = radius * trailScale;
+            sf::CircleShape trail(trailRadius);
+            trail.setOrigin({trailRadius, trailRadius});
+            trail.setPosition(
+                projectile.position +
+                trailDirection * radius *
+                    static_cast<float>(trailIndex) * 0.78f);
+            trail.setFillColor(sf::Color(
+                255,
+                91,
+                16,
+                static_cast<std::uint8_t>(75 + (3 - trailIndex) * 35)));
+            window->draw(trail);
+        }
+
+        sf::CircleShape glow(radius * 1.65f);
+        glow.setOrigin({radius * 1.65f, radius * 1.65f});
+        glow.setPosition(projectile.position);
+        glow.setFillColor(sf::Color(255, 61, 8, 105));
+        window->draw(glow);
+
+        sf::CircleShape fireball(radius);
+        fireball.setOrigin({radius, radius});
+        fireball.setPosition(projectile.position);
+        fireball.setFillColor(sf::Color(255, 105, 18));
+        fireball.setOutlineColor(sf::Color(255, 220, 92));
+        fireball.setOutlineThickness(2.5f * worldScale);
+        window->draw(fireball);
+
+        const float coreRadius = radius * 0.48f;
+        sf::CircleShape core(coreRadius);
+        core.setOrigin({coreRadius, coreRadius});
+        core.setPosition(
+            projectile.position +
+            sf::Vector2f(-radius * 0.16f, -radius * 0.16f));
+        core.setFillColor(sf::Color(255, 238, 150));
+        window->draw(core);
+    }
+
+    if (burnRemaining > 0.f)
+    {
+        const sf::Vector2f position = player.getPosition();
+        const float pulse = std::sin(fogTimer * 18.f);
+        const float radius = 36.f * worldScale;
+        sf::CircleShape glow(radius);
+        glow.setOrigin({radius, radius});
+        glow.setPosition({position.x, position.y - 20.f * worldScale});
+        glow.setFillColor(sf::Color(255, 70, 10, 78));
+        window->draw(glow);
+        for (int tongueIndex = 0; tongueIndex < 3; ++tongueIndex)
+        {
+            const float index = static_cast<float>(tongueIndex);
+            const float width = (9.f + (2.f - index) * 2.f) * worldScale;
+            const float height =
+                (34.f + 10.f * std::sin(fogTimer * 17.f + index)) *
+                worldScale;
+            const sf::Vector2f base(
+                position.x + (index - 1.f) * 16.f * worldScale,
+                position.y + 4.f * worldScale);
+            drawFlameTongue(
+                *window,
+                base,
+                width,
+                height,
+                pulse * 3.f * worldScale,
+                sf::Color(255, 105 + tongueIndex * 22, 15, 225));
+            if (tongueIndex == 1)
+            {
+                drawFlameTongue(
+                    *window,
+                    base,
+                    width * 0.45f,
+                    height * 0.58f,
+                    pulse * 1.5f * worldScale,
+                    sf::Color(255, 224, 90, 235));
+            }
+        }
+    }
+
+    drawMagicGem();
+    if (dragon != nullptr)
+    {
+        drawDragonHealthBar();
+        if (phase == 1 && stompWindupRemaining > 0.f)
+        {
+            sf::CircleShape warning(
+                GameConfig::PastLevel3::StompRadius * worldScale);
+            warning.setOrigin({
+                GameConfig::PastLevel3::StompRadius * worldScale,
+                GameConfig::PastLevel3::StompRadius * worldScale
+            });
+            warning.setPosition(stompTargetPosition);
+            warning.setFillColor(sf::Color(210, 45, 37, 45));
+            warning.setOutlineColor(sf::Color(255, 118, 76, 195));
+            warning.setOutlineThickness(4.f * worldScale);
+            window->draw(warning);
+        }
+        if (phase == 1 && stompImpactRemaining > 0.f)
+        {
+            const float progress =
+                1.f - stompImpactRemaining /
+                      GameConfig::PastLevel3::StompImpactDuration;
+            const float radius = std::max(
+                12.f * worldScale,
+                GameConfig::PastLevel3::StompRadius *
+                worldScale * progress);
+            sf::CircleShape shockwave(radius);
+            shockwave.setOrigin({radius, radius});
+            shockwave.setPosition(stompImpactPosition);
+            shockwave.setFillColor(sf::Color::Transparent);
+            shockwave.setOutlineColor(sf::Color(255, 190, 75, 220));
+            shockwave.setOutlineThickness(5.f * worldScale);
+            window->draw(shockwave);
+        }
+        if (phase == 2 && !dragonFlying &&
+            biteWindupRemaining > 0.f)
+        {
+            const float length =
+                GameConfig::PastLevel3::BiteRange * worldScale;
+            const float direction = dragon->isFacingRight() ? 1.f : -1.f;
+            sf::RectangleShape biteWarning({
+                length,
+                36.f * worldScale
+            });
+            biteWarning.setPosition({
+                direction > 0.f
+                    ? dragon->getPosition().x
+                    : dragon->getPosition().x - length,
+                dragon->getPosition().y - 48.f * worldScale
+            });
+            biteWarning.setFillColor(sf::Color(235, 47, 42, 55));
+            biteWarning.setOutlineColor(sf::Color(255, 115, 64, 190));
+            biteWarning.setOutlineThickness(3.f * worldScale);
+            window->draw(biteWarning);
+        }
+        if (phase == 2 && biteImpactRemaining > 0.f)
+        {
+            const float radius = 30.f * worldScale;
+            sf::CircleShape biteImpact(radius);
+            biteImpact.setOrigin({radius, radius});
+            biteImpact.setPosition(biteImpactPosition);
+            biteImpact.setFillColor(sf::Color(255, 98, 45, 110));
+            biteImpact.setOutlineColor(sf::Color(255, 215, 120, 220));
+            biteImpact.setOutlineThickness(3.f * worldScale);
+            window->draw(biteImpact);
+        }
+        if (phase == 3 &&
+            (breathWindupRemaining > 0.f || breathRemaining > 0.f))
+        {
+            const float direction = dragon->isFacingRight() ? 1.f : -1.f;
+            const sf::Vector2f position = dragon->getPosition();
+            const float worldLeft = worldBounds.position.x;
+            const float worldRight =
+                worldBounds.position.x + worldBounds.size.x;
+            const sf::View& view = getCameraView();
+            const float viewLeft = view.getCenter().x - view.getSize().x / 2.f;
+            const float viewRight = view.getCenter().x + view.getSize().x / 2.f;
+            const float fireStart = direction > 0.f ? position.x : worldLeft;
+            const float fireEnd = direction > 0.f ? worldRight : position.x;
+            const float visibleStart = std::max(fireStart, viewLeft);
+            const float visibleEnd = std::min(fireEnd, viewRight);
+            const bool active = breathRemaining > 0.f;
+            if (visibleEnd > visibleStart)
+            {
+                const float beamHeight = (active ? 48.f : 12.f) * worldScale;
+                const float beamCenterY = position.y - 25.f * worldScale;
+                sf::RectangleShape glow({
+                    visibleEnd - visibleStart,
+                    beamHeight
+                });
+                glow.setPosition({
+                    visibleStart,
+                    beamCenterY - beamHeight / 2.f
+                });
+                glow.setFillColor(
+                    active
+                        ? sf::Color(255, 76, 11, 92)
+                        : sf::Color(255, 200, 57, 55));
+                glow.setOutlineColor(
+                    active
+                        ? sf::Color(255, 150, 33, 155)
+                        : sf::Color(255, 227, 112, 145));
+                glow.setOutlineThickness(2.f * worldScale);
+                window->draw(glow);
+
+                if (active)
+                {
+                    sf::RectangleShape core({
+                        visibleEnd - visibleStart,
+                        12.f * worldScale
+                    });
+                    core.setPosition({
+                        visibleStart,
+                        beamCenterY - 6.f * worldScale
+                    });
+                    core.setFillColor(sf::Color(255, 184, 39, 195));
+                    window->draw(core);
+
+                    const float step = 46.f * worldScale;
+                    for (float x = visibleStart; x < visibleEnd; x += step)
+                    {
+                        const float flicker =
+                            std::sin(fogTimer * 16.f + x * 0.025f);
+                        const sf::Vector2f base(
+                            x,
+                            beamCenterY + 13.f * worldScale);
+                        drawFlameTongue(
+                            *window,
+                            base,
+                            14.f * worldScale,
+                            (26.f + 9.f * flicker) * worldScale,
+                            4.f * flicker * worldScale,
+                            sf::Color(255, 99, 14, 220));
+                        drawFlameTongue(
+                            *window,
+                            base,
+                            6.f * worldScale,
+                            (17.f + 5.f * flicker) * worldScale,
+                            2.f * flicker * worldScale,
+                            sf::Color(255, 224, 89, 235));
+                    }
+                }
+            }
+        }
+    }
+
+    window->setView(window->getDefaultView());
+    drawFog();
+    window->setView(getCameraView());
+}
+
+void PastLevel3::drawHud()
+{
+    const sf::Vector2f playerBarPosition(
+        GameConfig::PastLevel3::PlayerHealthBarMargin,
+        GameConfig::PastLevel3::PlayerHealthBarTop);
+    const sf::Vector2f playerBarSize(
+        GameConfig::PastLevel3::PlayerHealthBarWidth,
+        GameConfig::PastLevel3::HealthBarHeight);
+    sf::RectangleShape playerBarBackground(playerBarSize);
+    playerBarBackground.setPosition(playerBarPosition);
+    playerBarBackground.setFillColor(
+        GameConfig::PastLevel3::HealthBarBackground);
+    playerBarBackground.setOutlineColor(sf::Color(225, 225, 225, 190));
+    playerBarBackground.setOutlineThickness(1.f);
+    window->draw(playerBarBackground);
+
+    const float playerHealthRatio = player.getMaxHp() > 0
+        ? std::clamp(
+              static_cast<float>(player.getHp()) /
+                  static_cast<float>(player.getMaxHp()),
+              0.f,
+              1.f)
+        : 0.f;
+    sf::RectangleShape playerHealth({
+        playerBarSize.x * playerHealthRatio,
+        playerBarSize.y
+    });
+    playerHealth.setPosition(playerBarPosition);
+    playerHealth.setFillColor(
+        GameConfig::PastLevel3::PlayerHealthBarColor);
+    window->draw(playerHealth);
+
+    if (dragon != nullptr && !gemCollected)
+    {
+        const sf::Vector2u size = window->getSize();
+        const float left =
+            (static_cast<float>(size.x) -
+             GameConfig::PastLevel3::HealthBarWidth) * 0.5f;
+        const float top = 38.f;
+        sf::RectangleShape background({
+            GameConfig::PastLevel3::HealthBarWidth,
+            GameConfig::PastLevel3::HealthBarHeight
+        });
+        background.setPosition({left, top});
+        background.setFillColor(
+            GameConfig::PastLevel3::HealthBarBackground);
+        background.setOutlineColor(sf::Color(218, 196, 224));
+        background.setOutlineThickness(2.f);
+        window->draw(background);
+
+        const float healthRatio = static_cast<float>(dragon->getHp()) /
+                                  static_cast<float>(
+                                      GameConfig::PastLevel3::DragonHealth);
+        sf::RectangleShape health({
+            GameConfig::PastLevel3::HealthBarWidth *
+                std::clamp(healthRatio, 0.f, 1.f),
+            GameConfig::PastLevel3::HealthBarHeight
+        });
+        health.setPosition({left, top});
+        health.setFillColor(
+            GameConfig::PastLevel3::DragonHealthBarColor);
+        window->draw(health);
+
+        for (int threshold = 1; threshold <= 2; ++threshold)
+        {
+            sf::RectangleShape divider({2.f, 22.f});
+            divider.setPosition({
+                left + GameConfig::PastLevel3::HealthBarWidth *
+                           static_cast<float>(threshold) / 3.f,
+                top - 2.f
+            });
+            divider.setFillColor(sf::Color(255, 238, 255));
+            window->draw(divider);
+        }
+    }
+
+    if (dragon != nullptr && !gemCollected)
+    {
+        const sf::Vector2u size = window->getSize();
+        const float indicatorWidth = 28.f;
+        const float gap = 9.f;
+        const float startX =
+            (static_cast<float>(size.x) -
+             (3.f * indicatorWidth + 2.f * gap)) * 0.5f;
+        for (int index = 0; index < 3; ++index)
+        {
+            sf::RectangleShape marker({indicatorWidth, 6.f});
+            marker.setPosition({
+                startX + static_cast<float>(index) * (indicatorWidth + gap),
+                64.f
+            });
+            marker.setFillColor(
+                index + 1 == phase
+                    ? sf::Color(198, 83, 223)
+                    : sf::Color(92, 75, 96, 220));
+            window->draw(marker);
+        }
+    }
+}
+
+void PastLevel3::initializeCollisionAreas()
+{
+    movementCollisionAreas.clear();
+    projectileCollisionAreas.clear();
+    for (const GameConfig::CollisionObstacle& obstacle :
+         GameConfig::PastLevel3::CollisionObstacles)
+    {
+        const sf::FloatRect area = toFloatRect(obstacle.bounds, worldScale);
+        if (obstacle.blocksMovement)
+        {
+            movementCollisionAreas.append(area);
+        }
+        if (obstacle.blocksProjectiles)
+        {
+            projectileCollisionAreas.append(area);
+        }
+    }
+}
+
+bool PastLevel3::collidesAt(const sf::Vector2f& position) const
+{
+    const float halfWidth =
+        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
+    const float bodyHeight =
+        GameConfig::PastLevel3::BodyHeight * worldScale;
+    const sf::FloatRect body(
+        {position.x - halfWidth, position.y - bodyHeight},
+        {halfWidth * 2.f, bodyHeight});
+    for (const sf::FloatRect& area : movementCollisionAreas)
+    {
+        if (area.findIntersection(body).has_value())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void PastLevel3::resolveMovement(
+    Entity& entity,
+    const sf::Vector2f& previousPosition,
+    const std::optional<LevelArenaBounds>& activeArenaBounds)
+{
+    const float halfWidth =
+        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
+    const sf::Vector2f target = entity.getPosition();
+    sf::Vector2f resolved = previousPosition;
+    float minimumX = worldBounds.position.x + halfWidth;
+    float maximumX =
+        worldBounds.position.x + worldBounds.size.x - halfWidth;
+    if (activeArenaBounds.has_value())
+    {
+        minimumX = std::max(minimumX, activeArenaBounds->minimumX);
+        maximumX = std::min(maximumX, activeArenaBounds->maximumX);
+    }
+
+    sf::Vector2f candidate(
+        std::clamp(target.x, minimumX, maximumX),
+        resolved.y);
+    if (!collidesAt(candidate))
+    {
+        resolved.x = candidate.x;
+    }
+
+    candidate = {
+        resolved.x,
+        std::clamp(
+            target.y,
+            GameConfig::PastLevel3::WalkableMinimumMapY * worldScale,
+            GameConfig::PastLevel3::WalkableMaximumMapY * worldScale)
+    };
+    if (!collidesAt(candidate))
+    {
+        resolved.y = candidate.y;
+    }
+    entity.setPosition(resolved);
+}
+
+void PastLevel3::drawFog()
+{
+    const sf::Vector2u size = window->getSize();
+    const float width = static_cast<float>(size.x);
+    const float height = static_cast<float>(size.y);
+    const float drift = std::sin(fogTimer * 0.18f) * width * 0.025f;
+    const std::array<sf::Vector2f, 6> centers{{
+        {width * 0.07f + drift, height * 0.18f},
+        {width * 0.28f - drift, height * 0.12f},
+        {width * 0.49f + drift, height * 0.2f},
+        {width * 0.69f - drift, height * 0.12f},
+        {width * 0.9f + drift, height * 0.18f},
+        {width * 0.47f - drift, height * 0.02f}
+    }};
+    const std::array<float, 6> radii{{
+        width * 0.28f, width * 0.3f, width * 0.31f,
+        width * 0.29f, width * 0.28f, width * 0.35f
+    }};
+
+    for (std::size_t index = 0; index < centers.size(); ++index)
+    {
+        sf::CircleShape cloud(radii[index]);
+        cloud.setOrigin({radii[index], radii[index]});
+        cloud.setPosition(centers[index]);
+        cloud.setFillColor(sf::Color(174, 181, 193, 42));
+        window->draw(cloud);
+    }
+
+    sf::RectangleShape veil({width, height * 0.3f});
+    veil.setPosition({0.f, 0.f});
+    veil.setFillColor(sf::Color(179, 185, 198, 18));
+    window->draw(veil);
+}
+
+void PastLevel3::drawDragonHealthBar()
+{
+    const sf::Vector2f position = dragon->getPosition();
+    const float width = 145.f * worldScale;
+    const float height = 10.f * worldScale;
+    sf::RectangleShape background({width, height});
+    background.setPosition({
+        position.x - width * 0.5f,
+        position.y - 180.f * worldScale
+    });
+    background.setFillColor(sf::Color(35, 25, 32, 220));
+    window->draw(background);
+
+    sf::RectangleShape health({
+        width * static_cast<float>(dragon->getHp()) /
+            static_cast<float>(GameConfig::PastLevel3::DragonHealth),
+        height
+    });
+    health.setPosition(background.getPosition());
+    health.setFillColor(GameConfig::PastLevel3::DragonHealthBarColor);
+    window->draw(health);
+}
+
+void PastLevel3::drawMagicGem() const
+{
+    if (!gemAvailable || gemCollected || dragon == nullptr)
+    {
+        return;
+    }
+
+    const float scale = worldScale;
+    const sf::Vector2f position = dragon->getPosition();
+    const float pulse = 1.f + 0.12f * std::sin(gemPulseTimer * 5.f);
+    sf::ConvexShape gem(6);
+    gem.setPoint(0, {0.f, -30.f * scale * pulse});
+    gem.setPoint(1, {23.f * scale * pulse, -9.f * scale});
+    gem.setPoint(2, {17.f * scale, 22.f * scale * pulse});
+    gem.setPoint(3, {0.f, 34.f * scale * pulse});
+    gem.setPoint(4, {-17.f * scale, 22.f * scale * pulse});
+    gem.setPoint(5, {-23.f * scale * pulse, -9.f * scale});
+    gem.setPosition({
+        position.x,
+        position.y - 65.f * scale
+    });
+    gem.setFillColor(sf::Color(120, 74, 226, 245));
+    gem.setOutlineColor(sf::Color(117, 231, 255));
+    gem.setOutlineThickness(3.f * scale);
+    window->draw(gem);
+
+    for (int index = 0; index < 4; ++index)
+    {
+        const float angle = gemPulseTimer * 2.f +
+                            static_cast<float>(index) * 1.5708f;
+        sf::CircleShape sparkle(3.f * scale);
+        sparkle.setOrigin({3.f * scale, 3.f * scale});
+        sparkle.setPosition({
+            position.x + std::cos(angle) * 32.f * scale,
+            position.y - 65.f * scale +
+                std::sin(angle) * 36.f * scale
+        });
+        sparkle.setFillColor(sf::Color(235, 255, 255, 240));
+        window->draw(sparkle);
+    }
+}
