@@ -1,24 +1,57 @@
 {
     "id": "robot_futuro",
-    "name": "Centinela Autómata",
+    "name": "Centinela Automata",
     "maxHp": 130,
     "attack": 18,
     "speed": 120.0,
     "frameWidth": 64,
     "frameHeight": 64,
-    "spriteSheet": "assets/level_maduro/guardias/guardia_caminando.png",
+    "spriteSheet": "assets/futuro/robot_caminar.png",
     "animations": {
         "idle": {
             "row": 0,
             "frames": 1,
             "duration": 0.15,
-            "loop": true
+            "loop": true,
+            "spriteSheet": "assets/futuro/robot_caminar.png",
+            "frameWidth": 64,
+            "frameHeight": 64
         },
         "walk": {
             "row": 0,
-            "frames": 4,
+            "frames": 5,
             "duration": 0.12,
-            "loop": true
+            "loop": true,
+            "spriteSheet": "assets/futuro/robot_caminar.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "attack": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/futuro/robot_golpear.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "fire": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/futuro/robot_disparar.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "die": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.12,
+            "loop": false,
+            "spriteSheet": "assets/futuro/robot_morir.png",
+            "frameWidth": 64,
+            "frameHeight": 64
         }
     }
 }

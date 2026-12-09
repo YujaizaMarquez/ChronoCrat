@@ -313,6 +313,12 @@ NodeStatus Chavezneitor::stepSummonSignal(float deltaTime, const Player& player)
         pendingSummonRequest = true;
         pendingOrbitalRequest = true;
         return NodeStatus::Running;
+
+        if (hasAnimationClip("summon"))
+        {
+            playAnimation("summon", true);
+        }
+
     }
 
     summonTimer -= deltaTime;
@@ -348,6 +354,11 @@ NodeStatus Chavezneitor::stepBossMelee(float deltaTime, Player& player)
     }
 
     meleeWindingUp = false;
+
+    if (hasAnimationClip("attack"))
+    {
+        playAnimation("attack", true);
+    }
     attackTimer = getCurrentMeleeCooldown();
 
     const sf::Vector2f diff = player.getPosition() - getPosition();
@@ -401,6 +412,11 @@ NodeStatus Chavezneitor::stepBurstAttack(float deltaTime, const Player& player)
         phaseTwoActive
             ? GameConfig::Chavezneitor::Phase2BulletColor
             : GameConfig::Chavezneitor::Phase1BulletColor));
+    
+    if (hasAnimationClip("fire"))
+    {
+        playAnimation("fire", true);
+    }
 
     --burstShotsRemaining;
     if (burstShotsRemaining > 0)

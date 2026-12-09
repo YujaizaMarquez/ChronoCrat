@@ -856,12 +856,32 @@ inline constexpr std::array<Rect, 7> VehicleCollisionAreas{{
     {5480.f, 435.f, 370.f, 110.f}
 }};
 
-// Barricadas en el asfalto: frenan a infectados y jugador, pero permiten disparar por encima
-inline constexpr std::array<CollisionObstacle, 3> Barricades{{
-    {{MapImageWidth * 0.140f, MapImageHeight * 0.845f, MapImageWidth * 0.022f, MapImageHeight * 0.042f}, true, false},
-    {{MapImageWidth * 0.455f, MapImageHeight * 0.845f, MapImageWidth * 0.022f, MapImageHeight * 0.042f}, true, false},
-    {{MapImageWidth * 0.770f, MapImageHeight * 0.845f, MapImageWidth * 0.022f, MapImageHeight * 0.042f}, true, false}
+// Posiciones de los huecos de gusanos (ajusta mapX/mapY si quieres alinearlos
+// exactamente con algún hoyo pintado en mapa_desierto_madmax_6400x704.png)
+inline constexpr std::array<MapPoint, 5> SandWormPositions{{
+    {MapImageWidth * 0.198f, MapImageHeight * 0.835f},
+    {MapImageWidth * 0.433f, MapImageHeight * 0.860f},
+    {MapImageWidth * 0.568f, MapImageHeight * 0.815f},
+    {MapImageWidth * 0.684f, MapImageHeight * 0.890f},
+    {MapImageWidth * 0.916f, MapImageHeight * 0.912f}
 }};
+
+// Gusanos del desierto invencibles
+inline constexpr float WormHiddenDuration = 1.85f;
+inline constexpr float WormWarningDuration = 0.75f;
+inline constexpr float WormEmergeDuration = 0.24f;
+inline constexpr float WormHoldDuration = 1.15f;
+inline constexpr float WormRetractDuration = 0.36f;
+inline constexpr float WormPhaseStagger = 1.25f;
+
+inline constexpr float WormBurrowRadiusXMap = 95.f;
+inline constexpr float WormBurrowRadiusYMap = 28.f;
+inline constexpr float WormBodyRadiusMap = 72.f;
+inline constexpr float WormMaxHeightMap = 285.f;
+inline constexpr float WormHitHalfWidthMap = 66.f;
+inline constexpr float WormHitHalfDepthMap = 30.f;
+inline constexpr int WormPlayerDamage = 18;
+inline constexpr float WormDamageCooldown = 0.75f;
 
 // Barriles explosivos (explotan al recibir 2 disparos y dañan en área)
 inline constexpr std::array<MapPoint, 4> ExplosiveBarrelPositions{{
@@ -877,24 +897,12 @@ inline constexpr float BarrelExplosionRadiusMap = 165.f;
 inline constexpr int BarrelEnemyDamage = 95;
 inline constexpr int BarrelPlayerDamage = 20;
 
-// Cables eléctricos por ciclos (apagado -> aviso con chispas -> descarga activa)
-inline constexpr std::array<MapPoint, 2> ElectricHazardPositions{{
-    {MapImageWidth * 0.515f, MapImageHeight * 0.905f},
-    {MapImageWidth * 0.840f, MapImageHeight * 0.895f}
-}};
 inline constexpr std::array<GameConfig::MapPoint, 10> CoinPositions{{
     {300.f, 605.f}, {780.f, 575.f}, {1250.f, 635.f}, {1950.f, 585.f},
     {2650.f, 635.f}, {3550.f, 580.f}, {4100.f, 640.f}, {4750.f, 575.f},
     {5650.f, 645.f}, {6180.f, 600.f}
 }};
-inline constexpr float ElectricRadiusXMap = MapImageWidth * 0.015f;
-inline constexpr float ElectricRadiusYMap = MapImageHeight * 0.036f;
-inline constexpr float ElectricOffDuration = 2.6f;
-inline constexpr float ElectricWarningDuration = 0.9f;
-inline constexpr float ElectricActiveDuration = 2.0f;
-inline constexpr int ElectricPlayerDamage = 12;
-inline constexpr int ElectricEnemyDamage = 16;
-inline constexpr float ElectricDamageInterval = 0.55f;
+
 
 // Sangrado/infección al recibir una mordida (se limpia al usar botiquín con F)
 inline constexpr float BleedDuration = 3.2f;

@@ -57,12 +57,11 @@ private:
         float maxRadius;
     };
 
-    struct ElectricHazard
+    struct SandWorm
     {
         sf::Vector2f position;
         float cycleTime;
         float playerDamageTimer;
-        float enemyDamageTimer;
     };
 
     Player player;
@@ -72,11 +71,10 @@ private:
     Designar::DynArray<Bullet> playerBullets;
     Designar::DynArray<BulletTracker> playerBulletTrackers;
     Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
-    Designar::DynArray<sf::FloatRect> movementObstacles;
     Designar::DynArray<sf::FloatRect> vehicleCollisionAreas;
     Designar::DynArray<ExplosiveBarrel> explosiveBarrels;
     Designar::DynArray<ExplosionEffect> explosions;
-    Designar::DynArray<ElectricHazard> electricHazards;
+    Designar::DynArray<SandWorm> sandWorms;
 
     sf::FloatRect worldBounds;
     float bleedRemainingTimer = 0.f;
@@ -97,10 +95,11 @@ private:
     void updatePlayerBullets(float deltaTime);
     void detonateBarrel(std::size_t barrelIndex);
     void updateExplosions(float deltaTime);
-    void updateElectricHazards(float deltaTime);
     void updateBleedEffect(float deltaTime);
-    void drawElectricHazards();
-    void drawBarricades();
+    float getSandWormExtension(float cycleTime) const;
+    void updateSandWorms(float deltaTime);
+    void drawSandWormBurrows();
+    void drawSandWorm(const SandWorm& worm);
     void drawBarrelsAndExplosions();
     void drawAmmoCounter(int ammo);
     void drawBleedIndicator();

@@ -101,7 +101,13 @@ void Infected::buildBehaviorTree()
             return stepBiteAttack(ctx.dt, ctx.player);
         }
         setFacingRight(ctx.player.getPosition().x >= getPosition().x);
-        return stepAttack(ctx.dt, ctx.player);
+        const bool attackReady = attackTimer <= 0.f;
+        const NodeStatus status = stepAttack(ctx.dt, ctx.player);
+        if (attackReady && hasAnimationClip("attack"))
+        {
+            playAnimation("attack", true);
+        }
+        return status;
     }));
     root->addChild(std::move(meleeSequence));
 
@@ -158,8 +164,13 @@ void Infected::updateAdditionalSystems(float deltaTime, Player&)
 NodeStatus Infected::stepBiteAttack(float deltaTime, Player& player)
 {
     setFacingRight(player.getPosition().x >= getPosition().x);
+    const bool attackReady = attackTimer <= 0.f;
     const int hpBefore = player.getHp();
     const NodeStatus status = stepAttack(deltaTime, player);
+    if (attackReady && hasAnimationClip("attack"))
+    {
+        playAnimation("attack", true);
+    }
     if (player.getHp() < hpBefore)
     {
         bleedInflicted = true;
@@ -197,6 +208,10 @@ NodeStatus Infected::stepMacheteLunge(float deltaTime, Player& player)
             lungePhase = LungePhase::Dash;
             lungePhaseTimer = GameConfig::Infected::MacheteLungeDuration;
             lungeHitApplied = false;
+            if (hasAnimationClip("attack"))
+            {
+                playAnimation("attack", true);
+            }
         }
         return NodeStatus::Running;
     }

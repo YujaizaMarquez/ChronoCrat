@@ -129,16 +129,6 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
         GameConfig::FutureLevel2::PlayerAttackRange,
         GameConfig::FutureLevel2::PlayerAttackCooldown);
 
-    for (const auto& obstacle : GameConfig::FutureLevel2::Barricades)
-    {
-        if (obstacle.blocksMovement)
-        {
-            movementObstacles.append(sf::FloatRect(
-                {obstacle.bounds.x * scale, obstacle.bounds.y * scale},
-                {obstacle.bounds.width * scale, obstacle.bounds.height * scale}));
-        }
-    }
-
     for (const GameConfig::Rect& area :
          GameConfig::FutureLevel2::VehicleCollisionAreas)
     {
@@ -157,13 +147,12 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
         });
     }
 
-    for (std::size_t i = 0; i < GameConfig::FutureLevel2::ElectricHazardPositions.size(); ++i)
+    for (std::size_t i = 0; i < GameConfig::FutureLevel2::SandWormPositions.size(); ++i)
     {
-        const auto& hazardPos = GameConfig::FutureLevel2::ElectricHazardPositions[i];
-        electricHazards.append(ElectricHazard{
-            {hazardPos.mapX * scale, hazardPos.mapY * scale},
-            static_cast<float>(i) * 1.4f,
-            0.f,
+        const auto& wormPos = GameConfig::FutureLevel2::SandWormPositions[i];
+        sandWorms.append(SandWorm{
+            {wormPos.mapX * scale, wormPos.mapY * scale},
+            static_cast<float>(i) * GameConfig::FutureLevel2::WormPhaseStagger,
             0.f
         });
     }
@@ -344,19 +333,19 @@ void FutureLevel2::updateLevel(
     updatePlayerBullets(deltaTime);
     updateExplosions(deltaTime);
 
-    const int hpBeforeElectric = player.getHp();
-    updateElectricHazards(deltaTime);
-    const bool damagedByElectric = player.getHp() < hpBeforeElectric;
+    const int hpBeforeWorm = player.getHp();
+    updateSandWorms(deltaTime);
+    const bool damagedByWorm = player.getHp() < hpBeforeWorm;
 
     const int hpBeforeBleed = player.getHp();
     updateBleedEffect(deltaTime);
     const bool damagedByBleed = player.getHp() < hpBeforeBleed;
 
-    if (player.getHp() < previousPlayerHp)
+   if (player.getHp() < previousPlayerHp)
     {
-        if (damagedByElectric)
+        if (damagedByWorm)
         {
-            damageFlashColor = sf::Color(70, 200, 255);
+            damageFlashColor = sf::Color(150, 75, 35);
         }
         else if (damagedByBleed)
         {
@@ -393,8 +382,7 @@ void FutureLevel2::updateLevel(
 
 void FutureLevel2::drawWorld()
 {
-    drawElectricHazards();
-    drawBarricades();
+    drawSandWormBurrows();
     drawBarrelsAndExplosions();
 
     for (std::size_t i = 0; i < worldWeapons.size(); ++i)
@@ -402,19 +390,30 @@ void FutureLevel2::drawWorld()
         worldWeapons[i]->draw(*window);
     }
 
-    Designar::DynArray<Entity*> renderOrder;
-    renderOrder.reserve(enemies.size() + 1);
-    renderOrder.append(&player);
+    struct RenderItem
+    {
+        float sortY;
+        Entity* entity;
+        const SandWorm* worm;
+    };
+
+    Designar::DynArray<RenderItem> renderOrder;
+    renderOrder.reserve(enemies.size() + sandWorms.size() + 1);
+    renderOrder.append({player.getPosition().y, &player, nullptr});
     for (std::size_t i = 0; i < enemies.size(); ++i)
     {
-        renderOrder.append(enemies[i].get());
+        renderOrder.append({enemies[i]->getPosition().y, enemies[i].get(), nullptr});
+    }
+    for (std::size_t i = 0; i < sandWorms.size(); ++i)
+    {
+        renderOrder.append({sandWorms[i].position.y, nullptr, &sandWorms[i]});
     }
 
     for (std::size_t i = 1; i < renderOrder.size(); ++i)
     {
-        Entity* key = renderOrder[i];
+        const RenderItem key = renderOrder[i];
         std::size_t j = i;
-        while (j > 0 && renderOrder[j - 1]->getPosition().y > key->getPosition().y)
+        while (j > 0 && renderOrder[j - 1].sortY > key.sortY)
         {
             renderOrder[j] = renderOrder[j - 1];
             --j;
@@ -424,8 +423,14 @@ void FutureLevel2::drawWorld()
 
     for (std::size_t i = 0; i < renderOrder.size(); ++i)
     {
-        renderOrder[i]->draw(*window);
-        if (renderOrder[i] == &player)
+        if (renderOrder[i].worm != nullptr)
+        {
+            drawSandWorm(*renderOrder[i].worm);
+            continue;
+        }
+
+        renderOrder[i].entity->draw(*window);
+        if (renderOrder[i].entity == &player)
         {
             if (Weapon* weapon = player.getEquippedWeapon())
             {
@@ -716,69 +721,224 @@ void FutureLevel2::updateExplosions(float deltaTime)
     }
 }
 
-void FutureLevel2::updateElectricHazards(float deltaTime)
+float FutureLevel2::getSandWormExtension(float cycleTime) const
+{
+    const float tWarning = GameConfig::FutureLevel2::WormHiddenDuration;
+    const float tEmerge = tWarning + GameConfig::FutureLevel2::WormWarningDuration;
+    const float tHold = tEmerge + GameConfig::FutureLevel2::WormEmergeDuration;
+    const float tRetract = tHold + GameConfig::FutureLevel2::WormHoldDuration;
+
+    if (cycleTime < tEmerge)
+    {
+        return 0.f;
+    }
+    if (cycleTime < tHold)
+    {
+        const float u = std::clamp(
+            (cycleTime - tEmerge) / GameConfig::FutureLevel2::WormEmergeDuration,
+            0.f,
+            1.f);
+        const float inv = 1.f - u;
+        return 1.f - inv * inv * inv;
+    }
+    if (cycleTime < tRetract)
+    {
+        return 1.f;
+    }
+
+    const float u = std::clamp(
+        (cycleTime - tRetract) / GameConfig::FutureLevel2::WormRetractDuration,
+        0.f,
+        1.f);
+    return std::max(0.f, 1.f - u * u);
+}
+
+void FutureLevel2::updateSandWorms(float deltaTime)
 {
     const float scale = getWorldScale(window);
-    const float radiusX = GameConfig::FutureLevel2::ElectricRadiusXMap * scale;
-    const float radiusY = GameConfig::FutureLevel2::ElectricRadiusYMap * scale;
-    const float activeStart =
-        GameConfig::FutureLevel2::ElectricOffDuration +
-        GameConfig::FutureLevel2::ElectricWarningDuration;
+    const float hitHalfW = GameConfig::FutureLevel2::WormHitHalfWidthMap * scale;
+    const float hitHalfY = GameConfig::FutureLevel2::WormHitHalfDepthMap * scale;
     const float fullCycle =
-        activeStart + GameConfig::FutureLevel2::ElectricActiveDuration;
+        GameConfig::FutureLevel2::WormHiddenDuration +
+        GameConfig::FutureLevel2::WormWarningDuration +
+        GameConfig::FutureLevel2::WormEmergeDuration +
+        GameConfig::FutureLevel2::WormHoldDuration +
+        GameConfig::FutureLevel2::WormRetractDuration;
 
-    for (std::size_t i = 0; i < electricHazards.size(); ++i)
+    for (std::size_t i = 0; i < sandWorms.size(); ++i)
     {
-        ElectricHazard& hazard = electricHazards[i];
-        hazard.cycleTime = std::fmod(hazard.cycleTime + deltaTime, fullCycle);
-        hazard.playerDamageTimer = std::max(0.f, hazard.playerDamageTimer - deltaTime);
-        hazard.enemyDamageTimer = std::max(0.f, hazard.enemyDamageTimer - deltaTime);
+        SandWorm& worm = sandWorms[i];
+        worm.cycleTime = std::fmod(worm.cycleTime + deltaTime, fullCycle);
+        worm.playerDamageTimer = std::max(0.f, worm.playerDamageTimer - deltaTime);
 
-        if (hazard.cycleTime < activeStart)
+        const float extension = getSandWormExtension(worm.cycleTime);
+        if (playerDefeated || extension < 0.22f || worm.playerDamageTimer > 0.f)
         {
             continue;
         }
 
-        // Daño al jugador
-        if (!playerDefeated && hazard.playerDamageTimer <= 0.f)
+        const sf::Vector2f diff = player.getPosition() - worm.position;
+        if (std::abs(diff.x) <= hitHalfW && std::abs(diff.y) <= hitHalfY)
         {
-            const sf::Vector2f diff = player.getPosition() - hazard.position;
-            const float normX = diff.x / radiusX;
-            const float normY = diff.y / radiusY;
-            if (normX * normX + normY * normY <= 1.f)
-            {
-                player.takeHazardDamage(GameConfig::FutureLevel2::ElectricPlayerDamage);
-                hazard.playerDamageTimer = GameConfig::FutureLevel2::ElectricDamageInterval;
-            }
-        }
-
-        // También electrocuta a los infectados si los atraes hacia la zona
-        if (hazard.enemyDamageTimer <= 0.f)
-        {
-            bool damagedAnyEnemy = false;
-            for (std::size_t e = 0; e < enemies.size(); ++e)
-            {
-                if (enemies[e]->getHp() <= 0)
-                {
-                    continue;
-                }
-                const sf::Vector2f diff = enemies[e]->getPosition() - hazard.position;
-                const float normX = diff.x / radiusX;
-                const float normY = diff.y / radiusY;
-                if (normX * normX + normY * normY <= 1.f)
-                {
-                    enemies[e]->setHp(std::max(
-                        0,
-                        enemies[e]->getHp() - GameConfig::FutureLevel2::ElectricEnemyDamage));
-                    damagedAnyEnemy = true;
-                }
-            }
-            if (damagedAnyEnemy)
-            {
-                hazard.enemyDamageTimer = GameConfig::FutureLevel2::ElectricDamageInterval;
-            }
+            player.takeHazardDamage(GameConfig::FutureLevel2::WormPlayerDamage);
+            worm.playerDamageTimer = GameConfig::FutureLevel2::WormDamageCooldown;
         }
     }
+}
+
+void FutureLevel2::drawSandWormBurrows()
+{
+    const float scale = getWorldScale(window);
+    const float burrowRx = GameConfig::FutureLevel2::WormBurrowRadiusXMap * scale;
+    const float burrowRy = GameConfig::FutureLevel2::WormBurrowRadiusYMap * scale;
+    const float warningStart = GameConfig::FutureLevel2::WormHiddenDuration;
+    const float emergeStart = warningStart + GameConfig::FutureLevel2::WormWarningDuration;
+
+    for (std::size_t i = 0; i < sandWorms.size(); ++i)
+    {
+        const SandWorm& worm = sandWorms[i];
+        const bool isWarning =
+            worm.cycleTime >= warningStart && worm.cycleTime < emergeStart;
+
+        if (!isWarning)
+        {
+            continue;
+        }
+
+        const float t = (worm.cycleTime - warningStart) /
+                        GameConfig::FutureLevel2::WormWarningDuration;
+
+        // Pulso oscuro dentro del cráter del mapa antes de emerger
+        sf::CircleShape rumble(burrowRx * (0.88f + 0.12f * t));
+        rumble.setOrigin({rumble.getRadius(), rumble.getRadius()});
+        rumble.setScale({1.f, burrowRy / burrowRx});
+        rumble.setPosition(worm.position);
+        rumble.setFillColor(sf::Color(48, 24, 12, static_cast<std::uint8_t>(65.f + 95.f * t)));
+        window->draw(rumble);
+
+        // Tierra y piedras saltando a lo ancho del cráter
+        for (int p = -4; p <= 4; ++p)
+        {
+            const float phase = worm.cycleTime * 24.f + static_cast<float>(p) * 1.15f;
+            const float offsetX = static_cast<float>(p) * burrowRx * 0.20f +
+                                  std::sin(phase) * 5.f * scale;
+            const float jumpY = std::abs(std::sin(phase)) * (18.f + 16.f * t) * scale;
+            const float pebbleR = (4.5f + (p % 2 == 0 ? 2.5f : 0.f)) * scale;
+
+            sf::CircleShape pebble(pebbleR);
+            pebble.setOrigin({pebbleR, pebbleR});
+            pebble.setPosition({
+                worm.position.x + offsetX,
+                worm.position.y - jumpY
+            });
+            pebble.setFillColor(sf::Color(92, 50, 26, 225));
+            window->draw(pebble);
+        }
+    }
+}
+
+void FutureLevel2::drawSandWorm(const SandWorm& worm)
+{
+    const float extension = getSandWormExtension(worm.cycleTime);
+    if (extension <= 0.02f)
+    {
+        return;
+    }
+
+    const float scale = getWorldScale(window);
+    const float baseRadius = GameConfig::FutureLevel2::WormBodyRadiusMap * scale;
+    const float maxHeight = GameConfig::FutureLevel2::WormMaxHeightMap * scale;
+    const float currentHeight = maxHeight * extension;
+    constexpr int SegmentCount = 10;
+
+    float tipX = worm.position.x;
+    float tipY = worm.position.y - currentHeight;
+
+    // Segmentos blindados en marrón chocolate oscuro y siena tostado
+    for (int s = 0; s < SegmentCount; ++s)
+    {
+        const float frac = static_cast<float>(s) / static_cast<float>(SegmentCount - 1);
+        const float sway = std::sin(worm.cycleTime * 7.5f + frac * 3.4f) *
+                           (9.f * scale) * frac * extension;
+        const float segX = worm.position.x + sway;
+        const float segY = worm.position.y - currentHeight * frac;
+        const float segRx = baseRadius * (1.06f - 0.16f * frac);
+        const float segRy = segRx * 0.50f;
+
+        if (s == SegmentCount - 1)
+        {
+            tipX = segX;
+            tipY = segY;
+        }
+
+        // Espinas laterales de quitina (estilo Goam)
+        for (int side : {-1, 1})
+        {
+            sf::ConvexShape spine(3);
+            spine.setPoint(0, {0.f, -segRy * 0.48f});
+            spine.setPoint(1, {static_cast<float>(side) * segRx * 0.45f, -segRy * 0.08f});
+            spine.setPoint(2, {0.f, segRy * 0.42f});
+            spine.setPosition({segX + static_cast<float>(side) * segRx * 0.80f, segY});
+            spine.setFillColor(sf::Color(46, 22, 13));
+            window->draw(spine);
+        }
+
+        // Anillo principal del cuerpo
+        sf::CircleShape segment(segRx);
+        segment.setOrigin({segRx, segRx});
+        segment.setScale({1.f, segRy / segRx});
+        segment.setPosition({segX, segY});
+        segment.setFillColor(
+            (s % 2 == 0) ? sf::Color(68, 34, 20) : sf::Color(96, 48, 26));
+        segment.setOutlineThickness(2.5f);
+        segment.setOutlineColor(sf::Color(30, 14, 8));
+        window->draw(segment);
+
+        // Placa dorsal ligeramente más clara para dar volumen
+        const float plateRx = segRx * 0.48f;
+        sf::CircleShape plate(plateRx);
+        plate.setOrigin({plateRx, plateRx});
+        plate.setScale({1.f, 0.42f});
+        plate.setPosition({segX, segY - segRy * 0.16f});
+        plate.setFillColor(sf::Color(124, 68, 38, 195));
+        window->draw(plate);
+    }
+
+    // Boca oscura y mandíbulas color hueso que muerden en la punta
+    const float headR = baseRadius * 0.86f;
+    const float bite = 0.5f + 0.5f * std::sin(worm.cycleTime * 14.f);
+
+    sf::CircleShape maw(headR * 0.62f);
+    maw.setOrigin({headR * 0.62f, headR * 0.62f});
+    maw.setScale({1.f, 0.68f});
+    maw.setPosition({tipX, tipY - headR * 0.28f});
+    maw.setFillColor(sf::Color(22, 9, 9));
+    window->draw(maw);
+
+    for (int side : {-1, 1})
+    {
+        const float fSide = static_cast<float>(side);
+        const float spread = (0.34f + 0.24f * bite) * headR;
+        sf::ConvexShape fang(3);
+        fang.setPoint(0, {0.f, 0.f});
+        fang.setPoint(1, {fSide * headR * 0.50f, -headR * 0.18f});
+        fang.setPoint(2, {fSide * headR * 0.16f, -headR * 0.88f});
+        fang.setPosition({tipX + fSide * spread * 0.55f, tipY - headR * 0.22f});
+        fang.setFillColor(sf::Color(228, 214, 182));
+        fang.setOutlineThickness(2.f);
+        fang.setOutlineColor(sf::Color(55, 28, 16));
+        window->draw(fang);
+    }
+
+    // Polvo y tierra en el borde inferior para que se vea saliendo desde dentro del cráter
+    const float lipRx = GameConfig::FutureLevel2::WormBurrowRadiusXMap * scale * 0.92f;
+    const float lipRy = GameConfig::FutureLevel2::WormBurrowRadiusYMap * scale * 0.45f;
+    sf::CircleShape frontLip(lipRx);
+    frontLip.setOrigin({lipRx, lipRx});
+    frontLip.setScale({1.f, lipRy / lipRx});
+    frontLip.setPosition({worm.position.x, worm.position.y + lipRy * 0.85f});
+    frontLip.setFillColor(sf::Color(74, 43, 25, 195));
+    window->draw(frontLip);
 }
 
 void FutureLevel2::updateBleedEffect(float deltaTime)
@@ -797,107 +957,6 @@ void FutureLevel2::updateBleedEffect(float deltaTime)
             0,
             player.getHp() - GameConfig::FutureLevel2::BleedDamagePerTick));
         bleedTickTimer = GameConfig::FutureLevel2::BleedTickInterval;
-    }
-}
-
-void FutureLevel2::drawElectricHazards()
-{
-    const float scale = getWorldScale(window);
-    const float radiusX = GameConfig::FutureLevel2::ElectricRadiusXMap * scale;
-    const float radiusY = GameConfig::FutureLevel2::ElectricRadiusYMap * scale;
-    const float warningStart = GameConfig::FutureLevel2::ElectricOffDuration;
-    const float activeStart =
-        warningStart + GameConfig::FutureLevel2::ElectricWarningDuration;
-
-    for (std::size_t i = 0; i < electricHazards.size(); ++i)
-    {
-        const ElectricHazard& hazard = electricHazards[i];
-        const bool isWarning =
-            hazard.cycleTime >= warningStart && hazard.cycleTime < activeStart;
-        const bool isActive = hazard.cycleTime >= activeStart;
-
-        sf::CircleShape basePlate(radiusX);
-        basePlate.setOrigin({radiusX, radiusX});
-        basePlate.setScale({1.f, radiusY / radiusX});
-        basePlate.setPosition(hazard.position);
-
-        if (isActive)
-        {
-            const float flicker = 0.5f + 0.5f * std::sin(hazard.cycleTime * 35.f);
-            basePlate.setFillColor(sf::Color(
-                65,
-                215,
-                255,
-                static_cast<std::uint8_t>(95.f + flicker * 85.f)));
-            window->draw(basePlate);
-
-            // Chispas verticales de arco eléctrico
-            for (int spark = -1; spark <= 1; ++spark)
-            {
-                const float offsetX = static_cast<float>(spark) * radiusX * 0.42f;
-                const float sparkHeight =
-                    (22.f + 16.f * std::abs(std::sin(hazard.cycleTime * 28.f + static_cast<float>(spark)))) *
-                    scale;
-                sf::RectangleShape bolt({4.f * scale, sparkHeight});
-                bolt.setOrigin({2.f * scale, sparkHeight});
-                bolt.setPosition({hazard.position.x + offsetX, hazard.position.y});
-                bolt.setFillColor(sf::Color(215, 250, 255, 220));
-                window->draw(bolt);
-            }
-        }
-        else if (isWarning)
-        {
-            const float blink = 0.5f + 0.5f * std::sin(hazard.cycleTime * 24.f);
-            basePlate.setFillColor(sf::Color(
-                250,
-                210,
-                45,
-                static_cast<std::uint8_t>(45.f + blink * 90.f)));
-            window->draw(basePlate);
-        }
-        else
-        {
-            basePlate.setFillColor(sf::Color(35, 45, 55, 110));
-            window->draw(basePlate);
-        }
-
-        // Cable central en el suelo
-        sf::RectangleShape cable({radiusX * 1.3f, 5.f * scale});
-        cable.setOrigin({radiusX * 0.65f, 2.5f * scale});
-        cable.setPosition(hazard.position);
-        cable.setFillColor(sf::Color(25, 28, 32));
-        window->draw(cable);
-    }
-}
-
-void FutureLevel2::drawBarricades()
-{
-    const float scale = getWorldScale(window);
-    const float visualHeight = 32.f * scale;
-
-    for (std::size_t i = 0; i < movementObstacles.size(); ++i)
-    {
-        const sf::FloatRect& rect = movementObstacles[i];
-
-        // Sombra en el asfalto
-        sf::RectangleShape shadow(rect.size);
-        shadow.setPosition(rect.position);
-        shadow.setFillColor(sf::Color(15, 18, 22, 140));
-        window->draw(shadow);
-
-        // Cuerpo metálico de la barricada
-        sf::RectangleShape body({rect.size.x, visualHeight});
-        body.setPosition({rect.position.x, rect.position.y + rect.size.y - visualHeight});
-        body.setFillColor(sf::Color(78, 86, 94));
-        body.setOutlineThickness(2.f);
-        body.setOutlineColor(sf::Color(35, 40, 46));
-        window->draw(body);
-
-        // Franja de advertencia amarilla superior
-        sf::RectangleShape stripe({rect.size.x, 8.f * scale});
-        stripe.setPosition({rect.position.x, rect.position.y + rect.size.y - visualHeight + 4.f * scale});
-        stripe.setFillColor(sf::Color(230, 185, 40));
-        window->draw(stripe);
     }
 }
 
@@ -1130,35 +1189,6 @@ void FutureLevel2::clampToWalkableArea(
     for (std::size_t i = 0; i < vehicleCollisionAreas.size(); ++i)
     {
         const sf::FloatRect& obstacle = vehicleCollisionAreas[i];
-        const sf::FloatRect entityFoot(
-            {pos.x - bodyHalfWidth, pos.y - footHalfHeight},
-            {bodyHalfWidth * 2.f, footHalfHeight * 2.f});
-
-        if (const auto overlap = entityFoot.findIntersection(obstacle))
-        {
-            if (overlap->size.x < overlap->size.y)
-            {
-                const float obstacleCenterX =
-                    obstacle.position.x + obstacle.size.x * 0.5f;
-                pos.x += pos.x < obstacleCenterX
-                    ? -overlap->size.x
-                    : overlap->size.x;
-            }
-            else
-            {
-                const float obstacleCenterY =
-                    obstacle.position.y + obstacle.size.y * 0.5f;
-                pos.y += pos.y < obstacleCenterY
-                    ? -overlap->size.y
-                    : overlap->size.y;
-            }
-        }
-    }
-
-    // Resolver colisión con barricadas (empuja por el eje más corto para rodearlas sin trabarse)
-    for (std::size_t i = 0; i < movementObstacles.size(); ++i)
-    {
-        const sf::FloatRect& obstacle = movementObstacles[i];
         const sf::FloatRect entityFoot(
             {pos.x - bodyHalfWidth, pos.y - footHalfHeight},
             {bodyHalfWidth * 2.f, footHalfHeight * 2.f});

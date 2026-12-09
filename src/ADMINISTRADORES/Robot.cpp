@@ -42,8 +42,14 @@ void Robot::buildBehaviorTree()
                ctx.distanceToPlayer <= ctx.enemy.getAttackRange();
     }));
     meleeSequence->addChild(std::make_unique<ActionNode>([this](BTContext& ctx) {
-        setFacingRight(ctx.player.getPosition().x >= getPosition().x);
-        return stepAttack(ctx.dt, ctx.player);
+    setFacingRight(ctx.player.getPosition().x >= getPosition().x);
+    const bool attackReady = attackTimer <= 0.f;
+    const NodeStatus status = stepAttack(ctx.dt, ctx.player);
+    if (attackReady && hasAnimationClip("attack"))
+    {
+        playAnimation("attack", true);
+    }
+    return status;
     }));
 
     // 3. Si el jugador entra en distancia corta, acorta para golpear cuerpo a cuerpo
@@ -183,13 +189,17 @@ NodeStatus Robot::stepLaserAttack(float deltaTime, const Player& player)
 
     const float direction = playerIsRight ? 1.f : -1.f;
     lasers.append(Bullet(
-        sf::Vector2f(
-            getPosition().x + direction * muzzleOffset,
-            getPosition().y - muzzleHeight),
-        direction,
-        laserSpeed,
-        laserDamage,
-        GameConfig::Robot::LaserColor));
+    sf::Vector2f(
+        getPosition().x + direction * muzzleOffset,
+        getPosition().y - muzzleHeight),
+    direction,
+    laserSpeed,
+    laserDamage,
+    GameConfig::Robot::LaserColor));
+    if (hasAnimationClip("fire"))
+    {
+        playAnimation("fire", true);
+    }
     laserTimer = laserCooldown;
     return NodeStatus::Success;
 }
