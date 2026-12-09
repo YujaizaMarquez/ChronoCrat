@@ -102,6 +102,7 @@ class Game
         const std::string& category,
         const std::string& upgradeId,
         const std::string& weaponId = "");
+    const std::vector<int>& getPendingMedkitHealAmounts() const;
     void applyPendingMedkits(Player& player);
     void applyShopUpgrades(Player& player) const;
     const std::vector<std::string>& getOwnedWeaponIds() const;

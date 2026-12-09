@@ -215,13 +215,8 @@ int DefensiveEquipmentItem::applyProtection(int incomingDamage)
 
 void DefensiveEquipmentItem::wear(float amount)
 {
+    // Keep the queue order stable until this item breaks.
     durability = std::max(0.f, durability - std::max(0.f, amount));
-    priorityScore = effectiveInCurrentLevel
-        ? std::max(
-              0,
-              priorityScore -
-                  static_cast<int>(std::lround(amount * 10.f)))
-        : 0;
 }
 
 void DefensiveEquipmentItem::use()

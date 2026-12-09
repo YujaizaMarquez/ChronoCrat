@@ -529,26 +529,88 @@ void UpgradeShopState::draw()
                 1.4f * interfaceScale,
                 sf::Color(245, 220, 155));
 
-            std::size_t itemCount = inventory == nullptr
-                ? (slot == 0 ? game->getOwnedWeaponIds().size() : 0)
+            std::vector<std::string> persistentItemNames;
+            if (inventory == nullptr)
+            {
+                const ShopUpgradeCatalog& catalog =
+                    game->getShopUpgradeCatalog();
+                if (slot == 0)
+                {
+                    const auto weapons =
+                        catalog.find(ShopUpgradeIds::Weapons);
+                    const std::string topWeaponId =
+                        game->getTopOwnedWeaponIdExcept();
+                    const auto appendWeaponName =
+                        [&](const std::string& weaponId)
+                    {
+                        if (weapons == catalog.end())
+                        {
+                            persistentItemNames.push_back(weaponId);
+                            return;
+                        }
+                        const auto weapon = weapons->second.find(weaponId);
+                        persistentItemNames.push_back(
+                            weapon == weapons->second.end()
+                                ? weaponId
+                                : weapon->second.name);
+                    };
+                    if (!topWeaponId.empty())
+                    {
+                        appendWeaponName(topWeaponId);
+                    }
+                    for (const std::string& weaponId :
+                         game->getOwnedWeaponIds())
+                    {
+                        if (weaponId != topWeaponId)
+                        {
+                            appendWeaponName(weaponId);
+                        }
+                    }
+                }
+                else if (slot == 1)
+                {
+                    for (const int healAmount :
+                         game->getPendingMedkitHealAmounts())
+                    {
+                        persistentItemNames.push_back(
+                            "BOTIQUIN +" + std::to_string(healAmount));
+                    }
+                }
+                else if (slot == 3 || slot == 4)
+                {
+                    const std::size_t categoryIndex = slot == 3 ? 1 : 2;
+                    const std::string& categoryId =
+                        categories[categoryIndex];
+                    const auto category = catalog.find(categoryId);
+                    if (category != catalog.end())
+                    {
+                        for (const std::string& itemId :
+                             categoryUpgradeIds[categoryIndex])
+                        {
+                            if (game->getShopUpgradeLevel(
+                                    categoryId,
+                                    itemId) == 0)
+                            {
+                                continue;
+                            }
+                            const auto item = category->second.find(itemId);
+                            persistentItemNames.push_back(
+                                item == category->second.end()
+                                    ? itemId
+                                    : item->second.name);
+                        }
+                    }
+                }
+            }
+
+            const std::size_t itemCount = inventory == nullptr
+                ? persistentItemNames.size()
                 : inventory->countAt(slot);
             const Item* topItem =
                 inventory == nullptr ? nullptr : inventory->get(slot);
             std::string itemName = "VACIO";
 
-            if (slot == 0 && inventory == nullptr)
-            {
-                const std::string topWeaponId =
-                    game->getTopOwnedWeaponIdExcept();
-                if (!topWeaponId.empty())
-                {
-                    const auto& weapons =
-                        game->getShopUpgradeCatalog().at(
-                            ShopUpgradeIds::Weapons);
-                    itemName = weapons.at(topWeaponId).name;
-                }
-            }
-            else if (topItem != nullptr)
+            if (topItem != nullptr)
             {
                 switch (topItem->getType())
                 {
@@ -609,53 +671,95 @@ void UpgradeShopState::draw()
                 1.25f * interfaceScale,
                 sf::Color(205, 212, 224));
             drawPixelText(
-                itemName,
+                inventory == nullptr
+                    ? (itemCount == 0 ? "VACIO" : persistentItemNames[0])
+                    : itemName,
                 {cardLeft + cardWidth * 0.5f,
                  cardTop + 112.f * interfaceScale},
-                1.25f * interfaceScale,
+                1.1f * interfaceScale,
                 itemCount == 0
                     ? sf::Color(145, 155, 170)
                     : sf::Color(255, 230, 160));
 
-            if (const auto* weapon = dynamic_cast<const Weapon*>(topItem))
+            if (inventory == nullptr && itemCount > 1)
             {
-                drawPixelText(
-                    "DANO " +
-                        std::to_string(static_cast<int>(weapon->getDamage())),
-                    {cardLeft + cardWidth * 0.5f,
-                     cardTop + 150.f * interfaceScale},
-                    1.15f * interfaceScale,
-                    sf::Color(220, 225, 233));
-                drawPixelText(
-                    "BALAS " + std::to_string(weapon->getAmmo()),
-                    {cardLeft + cardWidth * 0.5f,
-                     cardTop + 178.f * interfaceScale},
-                    1.15f * interfaceScale,
-                    sf::Color(220, 225, 233));
+                const std::size_t visibleItemCount =
+                    std::min<std::size_t>(itemCount, 4);
+                for (std::size_t itemIndex = 1;
+                     itemIndex < visibleItemCount;
+                     ++itemIndex)
+                {
+                    drawPixelText(
+                        persistentItemNames[itemIndex],
+                        {
+                            cardLeft + cardWidth * 0.5f,
+                            cardTop +
+                                (112.f + 20.f * static_cast<float>(itemIndex)) *
+                                    interfaceScale
+                        },
+                        1.f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                }
+                if (itemCount > visibleItemCount)
+                {
+                    drawPixelText(
+                        "+" + std::to_string(itemCount - visibleItemCount) +
+                            " MAS",
+                        {
+                            cardLeft + cardWidth * 0.5f,
+                            cardTop + 190.f * interfaceScale
+                        },
+                        1.f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                }
             }
-            else if (const auto* equipment =
-                         dynamic_cast<const DefensiveEquipmentItem*>(topItem))
+
+            if (inventory != nullptr)
             {
-                drawPixelText(
-                    "DURACION " +
-                        std::to_string(static_cast<int>(
-                            equipment->getDurabilityFraction() * 100.f)) +
-                        "%",
-                    {cardLeft + cardWidth * 0.5f,
-                     cardTop + 154.f * interfaceScale},
-                    1.15f * interfaceScale,
-                    sf::Color(220, 225, 233));
-                drawPixelText(
-                    equipment->getType() == ItemType::Mask
-                        ? "PROTEGE DE VIRUS"
-                        : "PROTECCION " +
-                              std::to_string(static_cast<int>(
-                                  equipment->getDamageReduction() * 100.f)) +
-                              "%",
-                    {cardLeft + cardWidth * 0.5f,
-                     cardTop + 180.f * interfaceScale},
-                    1.05f * interfaceScale,
-                    sf::Color(220, 225, 233));
+                if (const auto* weapon =
+                        dynamic_cast<const Weapon*>(topItem))
+                {
+                    drawPixelText(
+                        "DANO " +
+                            std::to_string(
+                                static_cast<int>(weapon->getDamage())),
+                        {cardLeft + cardWidth * 0.5f,
+                         cardTop + 150.f * interfaceScale},
+                        1.15f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                    drawPixelText(
+                        "BALAS " + std::to_string(weapon->getAmmo()),
+                        {cardLeft + cardWidth * 0.5f,
+                         cardTop + 178.f * interfaceScale},
+                        1.15f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                }
+                else if (const auto* equipment =
+                             dynamic_cast<const DefensiveEquipmentItem*>(
+                                 topItem))
+                {
+                    drawPixelText(
+                        "DURACION " +
+                            std::to_string(static_cast<int>(
+                                equipment->getDurabilityFraction() * 100.f)) +
+                            "%",
+                        {cardLeft + cardWidth * 0.5f,
+                         cardTop + 154.f * interfaceScale},
+                        1.15f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                    drawPixelText(
+                        equipment->getType() == ItemType::Mask
+                            ? "PROTEGE DE VIRUS"
+                            : "PROTECCION " +
+                                  std::to_string(static_cast<int>(
+                                      equipment->getDamageReduction() *
+                                      100.f)) +
+                                  "%",
+                        {cardLeft + cardWidth * 0.5f,
+                         cardTop + 180.f * interfaceScale},
+                        1.05f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                }
             }
         }
 

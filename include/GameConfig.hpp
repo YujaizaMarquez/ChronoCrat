@@ -350,6 +350,7 @@ inline constexpr char BackgroundPath[] =
     "assets/era1/prehistoria/prehistoria.png";
 inline constexpr char MeleeDataPath[] = "data/cavernicola_melee.json";
 inline constexpr char SpearDataPath[] = "data/cavernicola_lancero.json";
+inline constexpr char DinosaurDataPath[] = "data/dinosaurio.json";
 inline constexpr float MapImageWidth = 6400.f;
 inline constexpr float MapImageHeight = 704.f;
 inline constexpr float PlayerStartMapX = 150.f;
@@ -364,9 +365,23 @@ inline constexpr float EnemyMaximumSpawnMapY = 640.f;
 inline constexpr float EnemyEntryOffsetMapX = 180.f;
 inline constexpr float EnemyEntryArrivalDistance = 10.f;
 inline constexpr float EnemyVisualScale = 3.0f;
+inline constexpr float DinosaurVisualScale = 2.0f;
 inline constexpr ArenaLayout FirstArena{700.f, 1900.f, 1000.f, 1550.f, 3, 1};
 inline constexpr ArenaLayout SecondArena{2300.f, 3650.f, 2700.f, 3200.f, 2, 2};
 inline constexpr ArenaLayout ThirdArena{4100.f, 5850.f, 4650.f, 5300.f, 3, 2};
+inline constexpr float DinosaurEncounterTriggerMapX = 5200.f;
+inline constexpr float DinosaurArenaMinimumMapX = 5150.f;
+inline constexpr float DinosaurArenaMaximumMapX = 5850.f;
+inline constexpr std::array<MapPoint, 2> DinosaurPositions{{
+    {5360.f, 560.f}, {5525.f, 600.f}
+}};
+inline constexpr float DinosaurDetectionRange = 1800.f;
+inline constexpr float DinosaurAttackRange = 115.f;
+inline constexpr int DinosaurAttackDamage = 24;
+inline constexpr float DinosaurAttackCooldown = 1.3f;
+inline constexpr int DinosaurExperienceReward = 70;
+inline constexpr float DinosaurRetreatDuration = 1.1f;
+inline constexpr float DinosaurRetreatSpeedMultiplier = 1.8f;
 inline constexpr float WestCaveSpawnTriggerMapX = 250.f;
 inline constexpr std::array<MapPoint, 2> WestCaveEnemyPositions{{
     {360.f, 520.f}, {800.f, 520.f}

@@ -931,6 +931,11 @@ bool Game::purchaseShopUpgrade(
     return true;
 }
 
+const std::vector<int>& Game::getPendingMedkitHealAmounts() const
+{
+    return pendingMedkitHealAmounts;
+}
+
 void Game::applyPendingMedkits(Player& player)
 {
     for (std::size_t index = 0; index < pendingMedkitHealAmounts.size();)

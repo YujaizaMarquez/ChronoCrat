@@ -1,5 +1,6 @@
 #include "levels/level_past/PastLevel2.hpp"
 #include "Caveman.hpp"
+#include "Dinosaur.hpp"
 #include "GameConfig.hpp"
 #include "item/BoneItem.hpp"
 #include "item/Medkit.hpp"
@@ -103,6 +104,31 @@ LevelEncounter createShelterEncounter(
     return encounter;
 }
 
+LevelEncounter createDinosaurEggEncounter(float scale)
+{
+    LevelEncounter encounter{
+        LevelEncounter::Type::Wave,
+        LevelEncounter::Trigger::AtPosition,
+        GameConfig::PastLevel2::DinosaurEncounterTriggerMapX * scale,
+        Designar::DynArray<LevelEnemySpawn>()
+    };
+    encounter.arenaBounds = LevelArenaBounds{
+        GameConfig::PastLevel2::DinosaurArenaMinimumMapX * scale,
+        GameConfig::PastLevel2::DinosaurArenaMaximumMapX * scale
+    };
+
+    for (const GameConfig::MapPoint& position :
+         GameConfig::PastLevel2::DinosaurPositions)
+    {
+        encounter.enemies.append({
+            "dinosaur",
+            {position.x * scale, position.y * scale}
+        });
+    }
+
+    return encounter;
+}
+
 Designar::DynArray<LevelEncounter> createPastLevel2Encounters(
     const sf::RenderWindow* window)
 {
@@ -126,6 +152,7 @@ Designar::DynArray<LevelEncounter> createPastLevel2Encounters(
         GameConfig::PastLevel2::EastCaveSpawnTriggerMapX,
         GameConfig::PastLevel2::EastCaveEnemyPositions,
         scale));
+    encounters.append(createDinosaurEggEncounter(scale));
     return encounters;
 }
 }
@@ -547,7 +574,12 @@ void PastLevel2::spawnEncounter(
             const sf::Vector2f target =
                 encounter.enemies[spawnIndex + index].position;
             const float scale = getWorldScale(window);
-            enemy->setVisualScale(GameConfig::PastLevel2::EnemyVisualScale);
+            const bool isDinosaur =
+                dynamic_cast<Dinosaur*>(enemy.get()) != nullptr;
+            enemy->setVisualScale(
+                isDinosaur
+                    ? GameConfig::PastLevel2::DinosaurVisualScale
+                    : GameConfig::PastLevel2::EnemyVisualScale);
 
             if (Caveman* caveman = dynamic_cast<Caveman*>(enemy.get()))
             {

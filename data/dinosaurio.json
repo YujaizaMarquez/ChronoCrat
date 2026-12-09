@@ -1,0 +1,48 @@
+{
+    "id": "dinosaurio",
+    "name": "Dinosaurio",
+    "maxHp": 220,
+    "attack": 24,
+    "speed": 270.0,
+    "frameWidth": 128,
+    "frameHeight": 96,
+    "spriteSheet": "assets/era1/prehistoria/dinosaurio_caminar.png",
+    "animations": {
+        "idle": {
+            "row": 0,
+            "frames": 1,
+            "duration": 0.12,
+            "loop": true,
+            "spriteSheet": "assets/era1/prehistoria/dinosaurio_caminar.png",
+            "frameWidth": 128,
+            "frameHeight": 96
+        },
+        "walk": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": true,
+            "spriteSheet": "assets/era1/prehistoria/dinosaurio_caminar.png",
+            "frameWidth": 128,
+            "frameHeight": 96
+        },
+        "attack": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.08,
+            "loop": false,
+            "spriteSheet": "assets/era1/prehistoria/dinosaurio_morder.png",
+            "frameWidth": 128,
+            "frameHeight": 96
+        },
+        "die": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.12,
+            "loop": false,
+            "spriteSheet": "assets/era1/prehistoria/dinosaurio_morir.png",
+            "frameWidth": 128,
+            "frameHeight": 96
+        }
+    }
+}

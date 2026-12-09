@@ -1,5 +1,6 @@
 #include "EnemyFactory.hpp"
 #include "Caveman.hpp"
+#include "Dinosaur.hpp"
 #include "Serpent.hpp"
 #include "levels/Level_present/Scientist.hpp"
 #include "Soldier.hpp"
@@ -40,6 +41,10 @@ EnemyFactory::EnemyFactory()
 
     registerEnemyType("caveman_spear", [] {
         return std::make_unique<Caveman>(Caveman::Variant::Spear);
+    });
+
+    registerEnemyType("dinosaur", [] {
+        return std::make_unique<Dinosaur>();
     });
 
     registerEnemyType("future_soldier", [] {
