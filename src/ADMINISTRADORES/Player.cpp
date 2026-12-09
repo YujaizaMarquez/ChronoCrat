@@ -24,6 +24,12 @@ Player::Player()
         std::cerr << "[ERROR] No se pudo cargar " << GameConfig::Player::DataPath
                   << " en Player\n";
     }
+
+    configureSpriteAnimations(
+        GameConfig::Level2::PlayerWalkSpritePath,
+        GameConfig::Level2::PlayerMaskedWalkSpritePath,
+        GameConfig::Level2::PlayerAttackSpritePath,
+        GameConfig::Level2::PlayerDeathSpritePath);
 }
 
 void Player::handleInput(float deltaTime)
@@ -54,6 +60,7 @@ void Player::configureSpriteAnimations(
     const std::string& attackPath,
     const std::string& deathPath)
 {
+    clearAnimationSources();
     walkSpriteSheet = walkPath;
     maskedWalkSpriteSheet = maskedWalkPath;
     attackSpriteSheet = attackPath;

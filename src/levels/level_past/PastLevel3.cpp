@@ -365,8 +365,17 @@ void PastLevel3::updateKnights(
         Knight& knight = *knights[index];
         if (knight.getHp() <= 0)
         {
-            spawnEnemyDrop(knight.getPosition());
-            knights.erase(knights.begin() + index);
+            knight.beginDeathAnimation();
+            knight.update(dt);
+            if (knight.isDeathAnimationFinished())
+            {
+                spawnEnemyDrop(knight.getPosition());
+                knights.erase(knights.begin() + index);
+            }
+            else
+            {
+                ++index;
+            }
             continue;
         }
 

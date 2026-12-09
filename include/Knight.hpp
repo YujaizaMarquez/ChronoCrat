@@ -34,9 +34,12 @@ public:
     explicit Knight(const KnightData& data);
 
     void updateCombat(float deltaTime, Player& player, float worldScale);
+    void beginDeathAnimation();
+    bool isDeathAnimationFinished() const;
 
 private:
     KnightData data;
+    bool deathAnimationStarted = false;
 
     enum class Action
     {

@@ -75,7 +75,13 @@ void Caveman::buildBehaviorTree()
         }));
         meleeSequence->addChild(std::make_unique<ActionNode>([this](BTContext& ctx) {
             setFacingRight(ctx.player.getPosition().x >= getPosition().x);
-            return stepAttack(ctx.dt, ctx.player);
+            const bool attackReady = attackTimer <= 0.f;
+            const NodeStatus status = stepAttack(ctx.dt, ctx.player);
+            if (attackReady)
+            {
+                playAnimation("attack", true);
+            }
+            return status;
         }));
         root->addChild(std::move(meleeSequence));
 
@@ -205,6 +211,7 @@ NodeStatus Caveman::stepLunge(float deltaTime, Player& player)
             lungePhase = LungePhase::Charge;
             lungePhaseTimer = GameConfig::PastLevel2::MeleeLungeDuration;
             lungeHitApplied = false;
+            playAnimation("attack", true);
             return NodeStatus::Running;
         }
 
@@ -280,6 +287,7 @@ NodeStatus Caveman::stepSpearAttack(float deltaTime, Player& player)
             direction,
             GameConfig::PastLevel2::SpearProjectileLifetime
         });
+        playAnimation("spear", true);
         spearCooldownTimer = GameConfig::PastLevel2::SpearAttackCooldown;
     }
 

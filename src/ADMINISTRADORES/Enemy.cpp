@@ -17,7 +17,8 @@ Enemy::Enemy()
       expReward(GameConfig::Enemy::ExperienceReward),
       isBoss(false),
       rewardGranted(false),
-      dead(false)
+      dead(false),
+      deathAnimationStarted(false)
 {
 }
 
@@ -160,8 +161,13 @@ void Enemy::updateAdditionalSystems(float, Player&)
 
 NodeStatus Enemy::stepDeath(float dt, Player& player)
 {
-    dead = true;
-    move({0.f, 0.f}, dt);
+    const bool hasDeathAnimation = hasAnimationClip("die");
+    if (!deathAnimationStarted) {
+        deathAnimationStarted = true;
+        if (hasDeathAnimation) {
+            playAnimation("die", true);
+        }
+    }
 
     if (!rewardGranted) {
         player.addExp(expReward);
@@ -172,6 +178,12 @@ NodeStatus Enemy::stepDeath(float dt, Player& player)
         std::cout << "[IA] Enemigo derrotado (" << getId() << "). +" << expReward << " EXP.\n";
     }
 
+    if (hasDeathAnimation && !isAnimationFinished()) {
+        move({0.f, 0.f}, dt);
+        return NodeStatus::Running;
+    }
+
+    dead = true;
     return NodeStatus::Success;
 }
 

@@ -123,6 +123,14 @@ void Animation::update(float dt) {
     }
 }
 
+bool Animation::hasClip(const std::string& name) const {
+    return findClipIndex(name) != -1;
+}
+
+bool Animation::isCurrentClipLooping() const {
+    return currentClipIndex >= 0 && clips[currentClipIndex].loop;
+}
+
 bool Animation::isFinished() const {
     return finished;
 }

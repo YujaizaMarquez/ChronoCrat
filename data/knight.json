@@ -6,8 +6,8 @@
   "speed": 190.0,
   "frameWidth": 64,
   "frameHeight": 64,
-  "spriteSheet": "assets/level_maduro/guardias/guardia_caminando.png",
-  "visualScale": 2.5,
+  "spriteSheet": "assets/era1/medieval/caballero_caminar.png",
+  "visualScale": 3.0,
   "combat": {
     "strikeRange": 100.0,
     "retreatSpeed": 460.0,
@@ -37,13 +37,37 @@
       "row": 0,
       "frames": 1,
       "duration": 0.15,
-      "loop": true
+      "loop": true,
+      "spriteSheet": "assets/era1/medieval/caballero_caminar.png",
+      "frameWidth": 64,
+      "frameHeight": 64
     },
     "walk": {
       "row": 0,
-      "frames": 4,
+      "frames": 5,
       "duration": 0.12,
-      "loop": true
+      "loop": true,
+      "spriteSheet": "assets/era1/medieval/caballero_caminar.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "attack": {
+      "row": 0,
+      "frames": 5,
+      "duration": 0.1,
+      "loop": false,
+      "spriteSheet": "assets/era1/medieval/caballero_golpear.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "die": {
+      "row": 0,
+      "frames": 5,
+      "duration": 0.12,
+      "loop": false,
+      "spriteSheet": "assets/era1/medieval/caballero_morir.png",
+      "frameWidth": 64,
+      "frameHeight": 64
     }
   }
 }

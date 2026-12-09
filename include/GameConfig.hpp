@@ -352,7 +352,7 @@ inline constexpr float EnemyMinimumSpawnMapY = 540.f;
 inline constexpr float EnemyMaximumSpawnMapY = 640.f;
 inline constexpr float EnemyEntryOffsetMapX = 180.f;
 inline constexpr float EnemyEntryArrivalDistance = 10.f;
-inline constexpr float EnemyVisualScale = 2.5f;
+inline constexpr float EnemyVisualScale = 3.0f;
 inline constexpr ArenaLayout FirstArena{700.f, 1900.f, 1000.f, 1550.f, 3, 1};
 inline constexpr ArenaLayout SecondArena{2300.f, 3650.f, 2700.f, 3200.f, 2, 2};
 inline constexpr ArenaLayout ThirdArena{4100.f, 5850.f, 4650.f, 5300.f, 3, 2};

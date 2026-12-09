@@ -94,7 +94,12 @@ void Soldier::buildBehaviorTree()
                (!isFlanker || hasReachedFlankPosition(ctx.player));
     }));
     meleeSequence->addChild(std::make_unique<ActionNode>([this](BTContext& ctx) {
+        const bool attackReady = attackTimer <= 0.f;
         Enemy::updateAttack(ctx.dt, ctx.player);
+        if (attackReady)
+        {
+            playAnimation("attack", true);
+        }
         return NodeStatus::Running;
     }));
 
@@ -226,7 +231,12 @@ void Soldier::updateAttack(float deltaTime, Player& player)
         difference.x * difference.x + difference.y * difference.y;
     if (distanceSquared <= meleeRange * meleeRange)
     {
+        const bool attackReady = attackTimer <= 0.f;
         Enemy::updateAttack(deltaTime, player);
+        if (attackReady)
+        {
+            playAnimation("attack", true);
+        }
         return;
     }
 
@@ -262,6 +272,7 @@ void Soldier::updateAttack(float deltaTime, Player& player)
         direction,
         projectileSpeed,
         projectileDamage));
+    playAnimation("fire", true);
     shotTimer = shotCooldown;
 }
 

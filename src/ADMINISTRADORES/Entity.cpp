@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <stdexcept>
 
 Entity::Entity()
     : sprite(texture),
@@ -29,6 +30,12 @@ bool Entity::loadFromJson(const std::string& jsonPath) {
         int fw = j.value("frameWidth", GameConfig::Animation::DefaultFrameWidth);
         int fh = j.value("frameHeight", GameConfig::Animation::DefaultFrameHeight);
         anim = Animation(fw, fh);
+        animationSources.clear();
+        animationTextures.clear();
+        baseTexturePath.clear();
+        activeTexturePath.clear();
+        activeFrameWidth = fw;
+        activeFrameHeight = fh;
 
         std::string texPath = j.value("spriteSheet", "");
         if (!texPath.empty()) {
@@ -36,13 +43,26 @@ bool Entity::loadFromJson(const std::string& jsonPath) {
                 std::cerr << "[Entity] Error al cargar textura: " << texPath << "\n";
                 return false;
             }
+            texture.setSmooth(false);
             sprite.setTexture(texture, true);
+            baseTexturePath = texPath;
+            activeTexturePath = texPath;
             anim.attachSprite(sprite);
         }
 
         if (j.contains("animations")) {
             anim.loadFromJson(j["animations"]);
-            anim.play("idle", true);
+            for (auto it = j["animations"].begin();
+                 it != j["animations"].end();
+                 ++it) {
+                const auto& animation = it.value();
+                animationSources[it.key()] = {
+                    animation.value("spriteSheet", texPath),
+                    animation.value("frameWidth", fw),
+                    animation.value("frameHeight", fh)
+                };
+            }
+            playAnimation("idle", true);
         }
 
         sprite.setPosition(position);
@@ -61,14 +81,62 @@ bool Entity::loadSpriteSheet(
         std::cerr << "[Entity] Error al cargar textura: " << texturePath << "\n";
         return false;
     }
+    texture.setSmooth(false);
 
     if (frameWidth > 0 && frameHeight > 0) {
         anim.setFrameSize(frameWidth, frameHeight);
+        activeFrameWidth = frameWidth;
+        activeFrameHeight = frameHeight;
     }
 
     sprite.setTexture(texture, true);
+    baseTexturePath = texturePath;
+    activeTexturePath = texturePath;
     anim.attachSprite(sprite);
     return true;
+}
+
+void Entity::useAnimationSource(const AnimationSource& source) {
+    if (source.texturePath.empty()) {
+        return;
+    }
+
+    if (activeTexturePath != source.texturePath) {
+        if (source.texturePath == baseTexturePath) {
+            sprite.setTexture(texture, true);
+        } else {
+            auto textureIt = animationTextures.find(source.texturePath);
+            if (textureIt == animationTextures.end()) {
+                auto animationTexture = std::make_unique<sf::Texture>();
+                if (!animationTexture->loadFromFile(source.texturePath)) {
+                    throw std::runtime_error(
+                        "[Entity] Error al cargar textura: " +
+                        source.texturePath);
+                }
+                animationTexture->setSmooth(false);
+                textureIt = animationTextures.emplace(
+                    source.texturePath,
+                    std::move(animationTexture)).first;
+            }
+            sprite.setTexture(*textureIt->second, true);
+        }
+
+        activeTexturePath = source.texturePath;
+        anim.attachSprite(sprite);
+        activeFrameWidth = 0;
+        activeFrameHeight = 0;
+    }
+
+    if (activeFrameWidth != source.frameWidth ||
+        activeFrameHeight != source.frameHeight) {
+        anim.setFrameSize(source.frameWidth, source.frameHeight);
+        activeFrameWidth = source.frameWidth;
+        activeFrameHeight = source.frameHeight;
+    }
+}
+
+void Entity::clearAnimationSources() {
+    animationSources.clear();
 }
 
 void Entity::addAnimationClip(
@@ -84,6 +152,21 @@ bool Entity::isAnimationFinished() const {
     return anim.isFinished();
 }
 
+bool Entity::hasAnimationClip(const std::string& clipName) const {
+    return anim.hasClip(clipName);
+}
+
+void Entity::playMovementAnimation(bool moving) {
+    const std::string& currentClip = anim.getCurrentClip();
+    if (currentClip.empty() ||
+        currentClip == "idle" ||
+        currentClip == "walk" ||
+        anim.isCurrentClipLooping() ||
+        anim.isFinished()) {
+        playAnimation(moving ? "walk" : "idle");
+    }
+}
+
 void Entity::move(const sf::Vector2f& direction, float dt) {
     if (direction.x != 0.f || direction.y != 0.f) {
         position.x += direction.x * speed * dt;
@@ -93,9 +176,9 @@ void Entity::move(const sf::Vector2f& direction, float dt) {
         if (direction.x > 0.f) setFacingRight(true);
         else if (direction.x < 0.f) setFacingRight(false);
 
-        anim.play("walk");
+        playMovementAnimation(true);
     } else {
-        anim.play("idle");
+        playMovementAnimation(false);
     }
 }
 
@@ -113,6 +196,10 @@ void Entity::setVisualScale(float scale) {
 }
 
 void Entity::playAnimation(const std::string& clipName, bool forceRestart) {
+    const auto sourceIt = animationSources.find(clipName);
+    if (sourceIt != animationSources.end()) {
+        useAnimationSource(sourceIt->second);
+    }
     anim.play(clipName, forceRestart);
 }
 

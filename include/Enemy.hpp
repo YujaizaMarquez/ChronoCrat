@@ -27,6 +27,7 @@ protected:
     bool isBoss;
     bool rewardGranted;
     bool dead;
+    bool deathAnimationStarted;
 
     // Las subclases pueden sobrescribir este método para armar su propio árbol
     virtual void buildBehaviorTree();

@@ -5,9 +5,17 @@
 #include "GameConfig.hpp"
 #include "json.hpp"
 #include "Savemanager.hpp"
+#include <memory>
+#include <unordered_map>
 
 class Entity {
 private:
+    struct AnimationSource {
+        std::string texturePath;
+        int frameWidth;
+        int frameHeight;
+    };
+
     std::string id = GameConfig::Entity::DefaultId;
     std::string name = GameConfig::Entity::DefaultName;
     int hp = GameConfig::Entity::DefaultHealth;
@@ -23,6 +31,17 @@ private:
     sf::Texture texture;
     sf::Sprite sprite;
     Animation anim;
+    std::string baseTexturePath;
+    std::string activeTexturePath;
+    int activeFrameWidth = GameConfig::Animation::DefaultFrameWidth;
+    int activeFrameHeight = GameConfig::Animation::DefaultFrameHeight;
+    std::unordered_map<std::string, AnimationSource> animationSources;
+    std::unordered_map<std::string, std::unique_ptr<sf::Texture>> animationTextures;
+
+    void useAnimationSource(const AnimationSource& source);
+
+protected:
+    void clearAnimationSources();
 
 public:
     Entity();
@@ -40,6 +59,8 @@ public:
         float duration,
         bool loop);
     bool isAnimationFinished() const;
+    bool hasAnimationClip(const std::string& clipName) const;
+    void playMovementAnimation(bool moving);
     void move(const sf::Vector2f& direction, float dt);
     void setVisualScale(float scale);
     void setFacingRight(bool right);

@@ -78,6 +78,25 @@ Knight::Knight(const KnightData& knightData)
     setVisualScale(data.visualScale);
 }
 
+void Knight::beginDeathAnimation()
+{
+    if (deathAnimationStarted)
+    {
+        return;
+    }
+
+    deathAnimationStarted = true;
+    if (hasAnimationClip("die"))
+    {
+        playAnimation("die", true);
+    }
+}
+
+bool Knight::isDeathAnimationFinished() const
+{
+    return !hasAnimationClip("die") || isAnimationFinished();
+}
+
 void Knight::updateCombat(float deltaTime, Player& player, float worldScale)
 {
     const float dt = std::max(0.f, deltaTime);
@@ -96,11 +115,11 @@ void Knight::updateCombat(float deltaTime, Player& player, float worldScale)
         if (length > 0.f)
         {
             setPosition(getPosition() + movement / length * speed * dt);
-            playAnimation("walk");
+            playMovementAnimation(true);
         }
         else
         {
-            playAnimation("idle");
+            playMovementAnimation(false);
         }
     };
     const auto strikePlayer = [&]()

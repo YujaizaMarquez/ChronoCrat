@@ -6,19 +6,52 @@
     "speed": 110.0,
     "frameWidth": 64,
     "frameHeight": 64,
-    "spriteSheet": "assets/level_maduro/guardias/guardia_caminando.png",
+    "spriteSheet": "assets/era1/guerra/soldado/guardia_caminando.png",
     "animations": {
         "idle": {
             "row": 0,
             "frames": 1,
             "duration": 0.15,
-            "loop": true
+            "loop": true,
+            "spriteSheet": "assets/era1/guerra/soldado/guardia_caminando.png",
+            "frameWidth": 64,
+            "frameHeight": 64
         },
         "walk": {
             "row": 0,
-            "frames": 4,
+            "frames": 5,
             "duration": 0.12,
-            "loop": true
+            "loop": true,
+            "spriteSheet": "assets/era1/guerra/soldado/guardia_caminando.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "attack": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/era1/guerra/soldado/guardia_atacando.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "fire": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/era1/guerra/soldado/disparando.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "die": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.12,
+            "loop": false,
+            "spriteSheet": "assets/era1/guerra/soldado/muerte.png",
+            "frameWidth": 64,
+            "frameHeight": 64
         }
     }
 }

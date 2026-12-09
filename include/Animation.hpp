@@ -49,6 +49,8 @@ public:
     void setFacingRight(bool right);
     void update(float dt);
 
+    bool hasClip(const std::string& name) const;
+    bool isCurrentClipLooping() const;
     bool isFinished() const;
     const std::string& getCurrentClip() const;
 };
