@@ -144,9 +144,22 @@ inline const sf::Color DefaultColor(235, 75, 55);
 namespace Weapon
 {
 inline constexpr char Mp40ImagePath[] = "assets/era1/guerra/mp40.jpeg";
+inline constexpr char RocketLauncherId[] = "rocket_launcher";
+inline constexpr char RocketLauncherImagePath[] = "assets/arma_lanzacohetes.png";
+inline constexpr char RocketLauncherFallbackImagePath[] = "assets/arma_escopeta.png";
 inline constexpr int Mp40ImageWidth = 1408;
 inline constexpr int Mp40ImageHeight = 768;
 inline constexpr float Mp40VisualScale = 0.08f;
+inline constexpr int RocketLauncherFrameWidth = 64;
+inline constexpr int RocketLauncherFrameHeight = 64;
+inline constexpr float RocketLauncherVisualScale = 1.5f;
+inline constexpr int RocketLauncherFallbackFrameWidth = 496;
+inline constexpr int RocketLauncherFallbackFrameHeight = 128;
+inline constexpr float RocketLauncherFallbackVisualScale = 0.22f;
+inline constexpr float RocketLauncherDamage = 400.f;
+inline constexpr int RocketLauncherMagazineCapacity = 2;
+inline constexpr float RocketLauncherFireInterval = 1.15f;
+inline constexpr float RocketLauncherRangeMultiplier = 1.65f;
 inline constexpr float Durability = 100.f;
 inline constexpr float Damage = 25.f;
 inline constexpr int MagazineCapacity = 30;
@@ -565,6 +578,7 @@ namespace Level2
     inline constexpr float InjectorPickupRadius = 90.f;
     inline constexpr char InjectorImagePath[] =
         "assets/level_pandemia/inyeccion.png";
+    inline constexpr char InjectorId[] = "injector";
     inline constexpr int InjectorFrameWidth = 32;
     inline constexpr int InjectorFrameHeight = 32;
     inline constexpr float InjectorVisualScale = 1.8f;

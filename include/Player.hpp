@@ -134,6 +134,7 @@ public:
     void clearInventory();
     Inventory& getInventory();
     const Inventory& getInventory() const;
+    void restoreInventorySelection(std::size_t index);
     Weapon* getEquippedWeapon();
     const Weapon* getEquippedWeapon() const;
     bool useMedkit();

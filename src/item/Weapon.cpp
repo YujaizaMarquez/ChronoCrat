@@ -96,6 +96,11 @@ int Weapon::getAmmo() const
     return ammo;
 }
 
+void Weapon::setAmmo(int ammo)
+{
+    this->ammo = std::clamp(ammo, 0, magazineCapacity);
+}
+
 float Weapon::getRangeMultiplier() const
 {
     return rangeMultiplier;

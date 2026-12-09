@@ -64,11 +64,7 @@ constexpr std::array<sf::Vector2f, 6> InitialBombPickups{{
 }};
 
 // Lanzacohetes raro (1 tiro destruye cualquier tanque)
-constexpr char RocketLauncherId[] = "rocket_launcher";
-constexpr char RocketLauncherSprite[] = "assets/arma_lanzacohetes.png";
-constexpr char RocketLauncherFallbackSprite[] = "assets/arma_escopeta.png";
 constexpr int RocketDropChancePercent = 6;
-constexpr int RocketMagazineCapacity = 2;
 constexpr float RocketSpeed = 1080.f;
 constexpr float RocketExplosionRadiusMap = 165.f;
 constexpr int RocketSplashDamage = 180;
@@ -96,17 +92,26 @@ LevelWorldBounds buildWorldBounds(const sf::RenderWindow* window)
 
 std::unique_ptr<Weapon> createRocketLauncher()
 {
-    const bool hasCustomSprite = std::filesystem::exists(RocketLauncherSprite);
+    const bool hasCustomSprite = std::filesystem::exists(
+        GameConfig::Weapon::RocketLauncherImagePath);
     return std::make_unique<Weapon>(
-        hasCustomSprite ? RocketLauncherSprite : RocketLauncherFallbackSprite,
-        hasCustomSprite ? 64 : 496,
-        hasCustomSprite ? 64 : 128,
-        hasCustomSprite ? 1.5f : 0.22f,
-        RocketLauncherId,
-        400.f,
-        RocketMagazineCapacity,
-        1.15f,
-        1.65f);
+        hasCustomSprite
+            ? GameConfig::Weapon::RocketLauncherImagePath
+            : GameConfig::Weapon::RocketLauncherFallbackImagePath,
+        hasCustomSprite
+            ? GameConfig::Weapon::RocketLauncherFrameWidth
+            : GameConfig::Weapon::RocketLauncherFallbackFrameWidth,
+        hasCustomSprite
+            ? GameConfig::Weapon::RocketLauncherFrameHeight
+            : GameConfig::Weapon::RocketLauncherFallbackFrameHeight,
+        hasCustomSprite
+            ? GameConfig::Weapon::RocketLauncherVisualScale
+            : GameConfig::Weapon::RocketLauncherFallbackVisualScale,
+        GameConfig::Weapon::RocketLauncherId,
+        GameConfig::Weapon::RocketLauncherDamage,
+        GameConfig::Weapon::RocketLauncherMagazineCapacity,
+        GameConfig::Weapon::RocketLauncherFireInterval,
+        GameConfig::Weapon::RocketLauncherRangeMultiplier);
 }
 }
 

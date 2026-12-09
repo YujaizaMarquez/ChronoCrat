@@ -18,6 +18,15 @@ enum class WeaponInventoryOrder
     Ammunition
 };
 
+struct InventoryItemSaveData
+{
+    ItemType type = ItemType::None;
+    std::string id;
+    int healAmount = 0;
+    int ammo = 0;
+    float durability = 0.f;
+};
+
 struct ItemPriorityComparator
 {
     WeaponInventoryOrder weaponOrder = WeaponInventoryOrder::Damage;

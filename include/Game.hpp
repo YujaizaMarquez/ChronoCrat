@@ -29,6 +29,9 @@ class Game
         int lastPlayedLevelNumber = 1;
         std::uint64_t accumulatedCoins = 0;
         std::vector<int> pendingMedkitHealAmounts;
+        std::vector<InventoryItemSaveData> savedInventoryItems;
+        std::size_t savedSelectedInventorySlot = 0;
+        bool hasSavedInventory = false;
         std::vector<std::string> ownedWeaponIds;
         WeaponInventoryOrder weaponInventoryOrder =
             WeaponInventoryOrder::Damage;
@@ -104,6 +107,10 @@ class Game
         const std::string& weaponId = "");
     void applyPendingMedkits(Player& player);
     void applyShopUpgrades(Player& player) const;
+    void initializePlayerInventory(Player& player);
+    void capturePlayerInventory(const Player& player);
+    const std::vector<InventoryItemSaveData>& getSavedInventoryItems() const;
+    const std::vector<int>& getPendingMedkitHealAmounts() const;
     const std::vector<std::string>& getOwnedWeaponIds() const;
     bool ownsWeapon(const std::string& weaponId) const;
     bool addOwnedWeapon(const std::string& weaponId);

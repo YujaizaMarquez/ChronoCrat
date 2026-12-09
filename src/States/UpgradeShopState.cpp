@@ -5,6 +5,7 @@
 #include "item/BoneItem.hpp"
 #include "item/DefensiveEquipmentItem.hpp"
 #include "item/KnifeItem.hpp"
+#include "item/Medkit.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
 #include <array>
@@ -497,6 +498,8 @@ void UpgradeShopState::draw()
         static constexpr std::array<const char*, 5> slotNames{
             "ARMAS", "SALUD", "POCIONES", "MELEE", "EQUIPO"
         };
+        const std::vector<int>& pendingMedkits =
+            game->getPendingMedkitHealAmounts();
         Inventory* inventory = activeLevel == nullptr
             ? nullptr
             : &activeLevel->getPlayerInventory();
@@ -530,11 +533,22 @@ void UpgradeShopState::draw()
                 sf::Color(245, 220, 155));
 
             std::size_t itemCount = inventory == nullptr
-                ? (slot == 0 ? game->getOwnedWeaponIds().size() : 0)
+                ? (slot == 0
+                       ? game->getOwnedWeaponIds().size()
+                       : (slot == 1 ? pendingMedkits.size() : 0))
                 : inventory->countAt(slot);
             const Item* topItem =
                 inventory == nullptr ? nullptr : inventory->get(slot);
             std::string itemName = "VACIO";
+
+            if (slot == 1 && itemCount == 0 && !pendingMedkits.empty())
+            {
+                itemName = "PROXIMO NIVEL";
+            }
+            else if (slot == 1 && inventory == nullptr && itemCount > 0)
+            {
+                itemName = "BOTIQUIN";
+            }
 
             if (slot == 0 && inventory == nullptr)
             {
@@ -613,9 +627,9 @@ void UpgradeShopState::draw()
                 {cardLeft + cardWidth * 0.5f,
                  cardTop + 112.f * interfaceScale},
                 1.25f * interfaceScale,
-                itemCount == 0
-                    ? sf::Color(145, 155, 170)
-                    : sf::Color(255, 230, 160));
+                itemCount > 0 || (slot == 1 && !pendingMedkits.empty())
+                    ? sf::Color(255, 230, 160)
+                    : sf::Color(145, 155, 170));
 
             if (const auto* weapon = dynamic_cast<const Weapon*>(topItem))
             {
@@ -656,6 +670,41 @@ void UpgradeShopState::draw()
                      cardTop + 180.f * interfaceScale},
                     1.05f * interfaceScale,
                     sf::Color(220, 225, 233));
+            }
+            else if (slot == 1)
+            {
+                const auto* medkit = dynamic_cast<const Medkit*>(topItem);
+                const int currentHealAmount = medkit == nullptr
+                    ? 0
+                    : medkit->getHealAmount();
+                const int pendingHealAmount = pendingMedkits.empty()
+                    ? 0
+                    : *std::max_element(
+                          pendingMedkits.begin(),
+                          pendingMedkits.end());
+                const int topHealAmount = currentHealAmount > 0
+                    ? currentHealAmount
+                    : pendingHealAmount;
+                if (topHealAmount > 0)
+                {
+                    drawPixelText(
+                        "CURACION: " + std::to_string(topHealAmount) + " HP",
+                        {cardLeft + cardWidth * 0.5f,
+                         cardTop + 150.f * interfaceScale},
+                        1.05f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                }
+
+                if (inventory != nullptr && !pendingMedkits.empty())
+                {
+                    drawPixelText(
+                        "SIG: " + std::to_string(pendingMedkits.size()) +
+                            "/" + std::to_string(pendingHealAmount) + "HP",
+                        {cardLeft + cardWidth * 0.5f,
+                         cardTop + 180.f * interfaceScale},
+                        1.15f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                }
             }
         }
 
