@@ -17,6 +17,7 @@ protected:
     Player& getPlayer() override;
     sf::Vector2f getPlayerPosition() const override;
     void handleLevelEvent(sf::Event& event) override;
+    void onMedkitUsed() override;
     void updateLevel(
         float deltaTime,
         bool playerMovementBlocked,

@@ -1,5 +1,6 @@
 #include "item/Inventory.hpp"
 #include "item/DefensiveEquipmentItem.hpp"
+#include "item/Medkit.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
 #include <cmath>
@@ -24,7 +25,11 @@ int ItemPriorityComparator::priority(const Item* item) const
         }
         break;
     case ItemType::HealthPotion:
-        return static_cast<int>(std::lround(item->getDurability() * 100.f));
+        if (const auto* medkit = dynamic_cast<const Medkit*>(item))
+        {
+            return medkit->getHealAmount();
+        }
+        return static_cast<int>(std::lround(item->getDurability()));
     case ItemType::GrayPotion:
         return 2;
     case ItemType::OrangePotion:

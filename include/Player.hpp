@@ -53,6 +53,9 @@ private:
     std::optional<sf::Sprite> fireAnimationSprite;
     float movementSpeedMultiplier = 1.f;
     float grayPotionRemaining = 0.f;
+    int healNoticeAmount = 0;
+    float healNoticeRemaining = 0.f;
+    sf::Vector2f healNoticePosition{0.f, 0.f};
     std::uint64_t accumulatedCoins = 0;
     std::string walkSpriteSheet;
     std::string maskedWalkSpriteSheet;
@@ -107,7 +110,6 @@ public:
     void applyShopUpgrades(
         const ShopUpgradeLevels& levels,
         const WeaponUpgradeLevels& weaponLevels);
-    void applyImmediateShopUpgrade(const std::string& upgradeId);
     void takeHazardDamage(int damage);
     void applyEquipmentLevel(EquipmentEra era, int level);
     bool blockVirusHazard();
@@ -135,6 +137,9 @@ public:
     Weapon* getEquippedWeapon();
     const Weapon* getEquippedWeapon() const;
     bool useMedkit();
+    int getHealNoticeAmount() const;
+    float getHealNoticeRemaining() const;
+    const sf::Vector2f& getHealNoticePosition() const;
     const Designar::DynArray<std::string>& getSavedInventoryIds() const;
 
     void addDefeatedBoss(const std::string& bossId);

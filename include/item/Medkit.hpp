@@ -8,12 +8,13 @@ class Medkit final : public Item
 {
 public:
     explicit Medkit(
-        const std::string& imagePath = GameConfig::Medkit::ImagePath,
-        int healAmount = GameConfig::Medkit::HealAmount);
+        const std::string& imagePath = GameConfig::Medkit::ImagePath);
+    Medkit(const std::string& imagePath, int healAmount);
 
     void use() override;
     int getHealAmount() const;
     bool isConsumed() const;
+    static int rollHealAmount();
 
 private:
     int healAmount;

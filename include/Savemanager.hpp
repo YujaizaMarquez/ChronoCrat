@@ -25,6 +25,7 @@ struct SaveData
 
     Designar::DynArray<std::string> defeatedBosses;
     Designar::DynArray<std::string> inventory;
+    Designar::DynArray<int> pendingMedkitHealAmounts;
     Designar::DynArray<std::string> completedNodes;
     ShopUpgradeLevels shopUpgradeLevels;
     WeaponUpgradeLevels weaponUpgradeLevels;

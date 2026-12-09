@@ -1,8 +1,10 @@
 #include "Game.hpp"
+#include "GameConfig.hpp"
 #include "Player.hpp"
 #include "item/BoneItem.hpp"
 #include "item/DefensiveEquipmentItem.hpp"
 #include "item/KnifeItem.hpp"
+#include "item/Medkit.hpp"
 #include "item/MeleeWeaponItem.hpp"
 #include "item/Weapon.hpp"
 #include "States/LevelSelectionMenu.hpp"
@@ -265,11 +267,14 @@ bool Game::startNewGame()
     }
 
     levelTree.reset_progress();
-    accumulatedCoins = 0;
+    accumulatedCoins = unlockAllLevels
+        ? GameConfig::Admin::CheatCoins
+        : 0;
     ownedWeaponIds.clear();
     weaponInventoryOrder = WeaponInventoryOrder::Damage;
     shopUpgradeLevels.clear();
     weaponUpgradeLevels.clear();
+    pendingMedkitHealAmounts.clear();
     pushState(std::make_shared<LobbyState>(window.get(), this));
 
     return true;
@@ -283,6 +288,20 @@ void Game::enableUnlockAllLevels()
 bool Game::areAllLevelsUnlocked() const
 {
     return unlockAllLevels;
+}
+
+void Game::applyAdminBenefits(Player& player) const
+{
+    if (!unlockAllLevels)
+    {
+        return;
+    }
+
+    player.setMaxHp(std::max(
+        player.getMaxHp(),
+        GameConfig::Admin::CheatPlayerMaxHealth));
+    player.setHp(player.getMaxHp());
+    player.setAccumulatedCoins(accumulatedCoins);
 }
 
 bool Game::processCheatEvent(const sf::Event& event)
@@ -314,6 +333,10 @@ bool Game::processCheatEvent(const sf::Event& event)
         cheatBuffer.clear();
         const bool wasUnlocked = unlockAllLevels;
         enableUnlockAllLevels();
+        if (!wasUnlocked)
+        {
+            addAccumulatedCoins(GameConfig::Admin::CheatCoins);
+        }
         return !wasUnlocked;
     }
 
@@ -672,12 +695,12 @@ void Game::initializeShopUpgradeCatalog()
                     }
                 },
                 {
-                    ShopUpgradeIds::RestoreHealth,
+                    ShopUpgradeIds::Medkit,
                     {
-                        "RECUPERAR SALUD",
-                        "RESTAURA HASTA 45 PUNTOS DE VIDA",
+                        "COMPRAR BOTIQUIN",
+                        "RECUPERA ENTRE 20 Y 100 PUNTOS DE VIDA",
                         "assets/mejora_recuperar_salud.png",
-                        8, 5, 5
+                        GameConfig::Medkit::ShopPrice, 0, 1
                     }
                 },
                 {
@@ -786,6 +809,12 @@ std::uint64_t Game::getShopUpgradePrice(
     const std::string& upgradeId,
     const std::string& weaponId) const
 {
+    if (category == ShopUpgradeIds::Health &&
+        upgradeId == ShopUpgradeIds::Medkit)
+    {
+        return weaponId.empty() ? GameConfig::Medkit::ShopPrice : 0;
+    }
+
     const auto categoryEntry = shopUpgradeCatalog.find(category);
     if (categoryEntry == shopUpgradeCatalog.end())
     {
@@ -831,6 +860,21 @@ bool Game::purchaseShopUpgrade(
     const std::string& upgradeId,
     const std::string& weaponId)
 {
+    if (category == ShopUpgradeIds::Health &&
+        upgradeId == ShopUpgradeIds::Medkit)
+    {
+        const std::uint64_t price =
+            getShopUpgradePrice(category, upgradeId, weaponId);
+        if (price == 0 || accumulatedCoins < price)
+        {
+            return false;
+        }
+
+        pendingMedkitHealAmounts.push_back(Medkit::rollHealAmount());
+        accumulatedCoins -= price;
+        return true;
+    }
+
     const auto categoryEntry = shopUpgradeCatalog.find(category);
     if (categoryEntry == shopUpgradeCatalog.end())
     {
@@ -885,6 +929,23 @@ bool Game::purchaseShopUpgrade(
         }
     }
     return true;
+}
+
+void Game::applyPendingMedkits(Player& player)
+{
+    for (std::size_t index = 0; index < pendingMedkitHealAmounts.size();)
+    {
+        auto medkit = std::make_unique<Medkit>(
+            GameConfig::Medkit::ImagePath,
+            pendingMedkitHealAmounts[index]);
+        if (!player.addItem(std::move(medkit)))
+        {
+            break;
+        }
+        pendingMedkitHealAmounts.erase(
+            pendingMedkitHealAmounts.begin() +
+            static_cast<std::ptrdiff_t>(index));
+    }
 }
 
 void Game::applyShopUpgrades(Player& player) const
@@ -1328,6 +1389,10 @@ SaveData Game::buildSaveData() const
     }
     data.shopUpgradeLevels = shopUpgradeLevels;
     data.weaponUpgradeLevels = weaponUpgradeLevels;
+    for (const int healAmount : pendingMedkitHealAmounts)
+    {
+        data.pendingMedkitHealAmounts.append(healAmount);
+    }
 
     const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
     const int levelsPerEra = levelTree.get_levels_per_era();
@@ -1406,6 +1471,14 @@ bool Game::loadGameFromSlot(int slot)
     }
 
     accumulatedCoins = data.accumulatedCoins;
+    pendingMedkitHealAmounts.clear();
+    for (std::size_t index = 0;
+         index < data.pendingMedkitHealAmounts.size();
+         ++index)
+    {
+        pendingMedkitHealAmounts.push_back(
+            data.pendingMedkitHealAmounts[index]);
+    }
     shopUpgradeLevels = data.shopUpgradeLevels;
     weaponUpgradeLevels = data.weaponUpgradeLevels;
     ownedWeaponIds.clear();

@@ -58,7 +58,7 @@ private:
         },
         std::vector<std::string>{
             ShopUpgradeIds::MaximumHealth,
-            ShopUpgradeIds::RestoreHealth,
+            ShopUpgradeIds::Medkit,
             ShopUpgradeIds::DamageResistance,
             ShopUpgradeIds::TemporaryShield
         },

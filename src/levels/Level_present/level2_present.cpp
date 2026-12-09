@@ -346,10 +346,6 @@ void Level2Present::handleLevelEvent(sf::Event& event)
     {
         throwExplosiveBomb(getWorldScale());
     }
-    else if (keyPressed->code == sf::Keyboard::Key::F)
-    {
-        player.useMedkit();
-    }
 }
 
 bool Level2Present::tryPickupExplosiveBomb(float scale)

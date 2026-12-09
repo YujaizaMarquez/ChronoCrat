@@ -178,12 +178,6 @@ void FutureLevel1::handleLevelEvent(sf::Event& event)
         return;
     }
 
-    if (keyPressed->code == sf::Keyboard::Key::F)
-    {
-        player.useMedkit();
-        return;
-    }
-
     if (keyPressed->code != sf::Keyboard::Key::E ||
         !player.getInventory().hasSpace())
     {

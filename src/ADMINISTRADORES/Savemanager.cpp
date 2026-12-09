@@ -1,4 +1,5 @@
 #include "Savemanager.hpp"
+#include "GameConfig.hpp"
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -100,6 +101,16 @@ bool SaveManager::saveGame(const SaveData& data, const std::string& filepath)
         }
         j["ownedWeaponIds"] = ownedWeaponsJson;
 
+        nlohmann::json pendingMedkitsJson = nlohmann::json::array();
+        for (std::size_t i = 0;
+             i < data.pendingMedkitHealAmounts.size();
+             ++i)
+        {
+            pendingMedkitsJson.push_back(
+                data.pendingMedkitHealAmounts[i]);
+        }
+        j["pendingMedkitHealAmounts"] = pendingMedkitsJson;
+
         nlohmann::json completedJson = nlohmann::json::array();
         for (std::size_t i = 0; i < data.completedNodes.size(); ++i)
         {
@@ -179,6 +190,26 @@ bool SaveManager::loadGame(SaveData& outData, const std::string& filepath)
                 {
                     outData.ownedWeaponIds.append(
                         weaponId.get<std::string>());
+                }
+            }
+        }
+
+        outData.pendingMedkitHealAmounts.clear();
+        if (j.contains("pendingMedkitHealAmounts") &&
+            j["pendingMedkitHealAmounts"].is_array())
+        {
+            for (const auto& healAmount : j["pendingMedkitHealAmounts"])
+            {
+                if (!healAmount.is_number_integer())
+                {
+                    continue;
+                }
+
+                const int amount = healAmount.get<int>();
+                if (amount >= GameConfig::Medkit::MinimumHealAmount &&
+                    amount <= GameConfig::Medkit::MaximumHealAmount)
+                {
+                    outData.pendingMedkitHealAmounts.append(amount);
                 }
             }
         }

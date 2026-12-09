@@ -62,6 +62,19 @@ void LevelState::update(float deltaTime)
         game->applyShopUpgrades(getPlayer());
         playerShopUpgradesApplied = true;
     }
+    if (!playerAdminBenefitsApplied)
+    {
+        if (game != nullptr)
+        {
+            game->applyAdminBenefits(getPlayer());
+        }
+        playerAdminBenefitsApplied = true;
+    }
+
+    if (game != nullptr)
+    {
+        game->applyPendingMedkits(getPlayer());
+    }
 
     updateLevel(
         deltaTime,
@@ -91,6 +104,15 @@ void LevelState::handleEvent(sf::Event& event)
             return;
         }
 
+        if (keyPressed->code == sf::Keyboard::Key::F)
+        {
+            if (getPlayer().useMedkit())
+            {
+                onMedkitUsed();
+            }
+            return;
+        }
+
         if (keyPressed->code == sf::Keyboard::Key::E && tryPickupWorldItem())
         {
             return;
@@ -108,6 +130,7 @@ void LevelState::draw()
     drawWorldItems();
     drawWorld();
     drawCoinPickupNotices();
+    drawHealingNotice();
     window->setView(window->getDefaultView());
     drawHud();
     const Player& player = getPlayer();
@@ -154,21 +177,6 @@ bool LevelState::discardWeaponFromPlayer(const std::string& weaponId)
     }
 
     player.selectInventorySlot(player.getSelectedInventorySlot());
-    return true;
-}
-
-void LevelState::applyImmediateShopUpgrade(const std::string& upgradeId)
-{
-    getPlayer().applyImmediateShopUpgrade(upgradeId);
-}
-
-bool LevelState::canApplyImmediateShopUpgrade(
-    const std::string& upgradeId)
-{
-    if (upgradeId == ShopUpgradeIds::RestoreHealth)
-    {
-        return getPlayer().getHp() < getPlayer().getMaxHp();
-    }
     return true;
 }
 
@@ -357,6 +365,40 @@ void LevelState::updateCoinPickupNotices(float deltaTime)
 
 void LevelState::drawCoinPickupNotices()
 {
+    for (const CoinPickupNotice& notice : coinPickupNotices)
+    {
+        drawAmountNotice(
+            notice.value,
+            notice.position,
+            sf::Color(255, 222, 112));
+    }
+}
+
+void LevelState::drawHealingNotice()
+{
+    const Player& player = getPlayer();
+    if (player.getHealNoticeAmount() <= 0 ||
+        player.getHealNoticeRemaining() <= 0.f)
+    {
+        return;
+    }
+
+    const float elapsed =
+        GameConfig::Medkit::HealNoticeDuration -
+        player.getHealNoticeRemaining();
+    sf::Vector2f position = player.getHealNoticePosition();
+    position.y -= 42.f + elapsed * GameConfig::Medkit::HealNoticeRiseSpeed;
+    drawAmountNotice(
+        static_cast<std::uint64_t>(player.getHealNoticeAmount()),
+        position,
+        sf::Color(112, 235, 145));
+}
+
+void LevelState::drawAmountNotice(
+    std::uint64_t amount,
+    const sf::Vector2f& position,
+    const sf::Color& color)
+{
     static constexpr bool segments[10][7] = {
         {true, true, true, true, true, true, false},
         {false, true, true, false, false, false, false},
@@ -370,52 +412,53 @@ void LevelState::drawCoinPickupNotices()
         {true, true, true, true, false, true, true}
     };
     constexpr float pixel = 2.f;
-    const auto drawBlock = [this](const sf::Vector2f& position,
-                                  const sf::Vector2f& size)
+    const auto drawBlock = [this, &color](const sf::Vector2f& blockPosition,
+                                         const sf::Vector2f& size)
     {
         sf::RectangleShape block(size);
-        block.setPosition(position);
-        block.setFillColor(sf::Color(255, 222, 112));
+        block.setPosition(blockPosition);
+        block.setFillColor(color);
         window->draw(block);
     };
 
-    for (const CoinPickupNotice& notice : coinPickupNotices)
+    const std::string amountText = std::to_string(amount);
+    const float contentWidth =
+        8.f + static_cast<float>(amountText.size()) * 14.f;
+    const sf::Vector2f panelPosition(
+        position.x - contentWidth * pixel * 0.5f,
+        position.y - 42.f);
+    sf::RectangleShape panel({
+        contentWidth * pixel,
+        15.f * pixel
+    });
+    panel.setPosition(panelPosition);
+    panel.setFillColor(sf::Color(20, 24, 30, 210));
+    panel.setOutlineColor(sf::Color(color.r, color.g, color.b, 230));
+    panel.setOutlineThickness(1.f);
+    window->draw(panel);
+
+    const float plusX = panelPosition.x + 5.f;
+    const float digitY = panelPosition.y + 4.f;
+    drawBlock({plusX, panelPosition.y + 12.f}, {6.f, pixel});
+    drawBlock({plusX + 2.f, panelPosition.y + 10.f}, {pixel, 6.f});
+
+    float digitX = panelPosition.x + 18.f;
+    for (const char digitChar : amountText)
     {
-        const std::string amount = std::to_string(notice.value);
-        const float contentWidth =
-            8.f + static_cast<float>(amount.size()) * 14.f;
-        const sf::Vector2f panelPosition(
-            notice.position.x - contentWidth * pixel * 0.5f,
-            notice.position.y - 42.f);
-        sf::RectangleShape panel({
-            contentWidth * pixel,
-            15.f * pixel
-        });
-        panel.setPosition(panelPosition);
-        panel.setFillColor(sf::Color(20, 24, 30, 210));
-        panel.setOutlineColor(sf::Color(245, 194, 55, 230));
-        panel.setOutlineThickness(1.f);
-        window->draw(panel);
-
-        const float plusX = panelPosition.x + 5.f;
-        const float digitY = panelPosition.y + 4.f;
-        drawBlock({plusX, panelPosition.y + 12.f}, {6.f, pixel});
-        drawBlock({plusX + 2.f, panelPosition.y + 10.f}, {pixel, 6.f});
-
-        float digitX = panelPosition.x + 18.f;
-        for (const char digitChar : amount)
-        {
-            const bool* enabled = segments[digitChar - '0'];
-            if (enabled[0]) drawBlock({digitX + 2.f, digitY}, {7.f, pixel});
-            if (enabled[1]) drawBlock({digitX + 9.f, digitY + 2.f}, {pixel, 6.f});
-            if (enabled[2]) drawBlock({digitX + 9.f, digitY + 10.f}, {pixel, 6.f});
-            if (enabled[3]) drawBlock({digitX + 2.f, digitY + 16.f}, {7.f, pixel});
-            if (enabled[4]) drawBlock({digitX, digitY + 10.f}, {pixel, 6.f});
-            if (enabled[5]) drawBlock({digitX, digitY + 2.f}, {pixel, 6.f});
-            if (enabled[6]) drawBlock({digitX + 2.f, digitY + 8.f}, {7.f, pixel});
-            digitX += 14.f;
-        }
+        const bool* enabled = segments[digitChar - '0'];
+        if (enabled[0]) drawBlock({digitX + 2.f, digitY}, {7.f, pixel});
+        if (enabled[1]) drawBlock({digitX + 9.f, digitY + 2.f}, {pixel, 6.f});
+        if (enabled[2]) drawBlock({digitX + 9.f, digitY + 10.f}, {pixel, 6.f});
+        if (enabled[3]) drawBlock({digitX + 2.f, digitY + 16.f}, {7.f, pixel});
+        if (enabled[4]) drawBlock({digitX, digitY + 10.f}, {pixel, 6.f});
+        if (enabled[5]) drawBlock({digitX, digitY + 2.f}, {pixel, 6.f});
+        if (enabled[6]) drawBlock({digitX + 2.f, digitY + 8.f}, {7.f, pixel});
+        digitX += 14.f;
     }
+}
+
+void LevelState::onMedkitUsed()
+{
 }
 
 void LevelState::drawCoinCounter()

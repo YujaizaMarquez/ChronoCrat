@@ -79,8 +79,6 @@ public:
     std::string getTopWeaponIdExcept(
         const std::string& excludedWeaponId = "");
     bool discardWeaponFromPlayer(const std::string& weaponId);
-    bool canApplyImmediateShopUpgrade(const std::string& upgradeId);
-    void applyImmediateShopUpgrade(const std::string& upgradeId);
 
 protected:
     virtual Player& getPlayer() = 0;
@@ -96,6 +94,7 @@ protected:
     virtual void drawWorld() = 0;
     virtual void drawHud() = 0;
     virtual void spawnEncounter(int encounterIndex, const LevelEncounter& encounter) = 0;
+    virtual void onMedkitUsed();
 
     void completeEncounter(int encounterIndex);
     bool areAllEncountersCompleted() const;
@@ -147,6 +146,7 @@ private:
     std::vector<CoinPickupNotice> coinPickupNotices;
     bool playerCoinCountInitialized = false;
     bool playerShopUpgradesApplied = false;
+    bool playerAdminBenefitsApplied = false;
     bool levelCompleted = false;
     bool resultShown = false;
     Designar::DynArray<EnemyDropRule> enemyDropRules;
@@ -165,4 +165,9 @@ private:
     bool tryPickupWorldItem();
     void updateWorldItems(float deltaTime);
     void drawWorldItems();
+    void drawHealingNotice();
+    void drawAmountNotice(
+        std::uint64_t amount,
+        const sf::Vector2f& position,
+        const sf::Color& color);
 };

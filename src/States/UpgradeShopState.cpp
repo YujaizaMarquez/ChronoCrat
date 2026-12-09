@@ -777,6 +777,10 @@ void UpgradeShopState::draw()
         {
             rowStatus = level > 0 ? "COMPRADO" : "DISPONIBLE";
         }
+        else if (id == ShopUpgradeIds::Medkit)
+        {
+            rowStatus = "BOTIQUIN";
+        }
         else
         {
             rowStatus = level >= upgrade.maximumLevel
@@ -891,9 +895,17 @@ void UpgradeShopState::draw()
         {detailsCenterX, textStartY},
         1.55f * interfaceScale,
         sf::Color(210, 216, 225));
+    const std::string progressionText =
+        selectedId == ShopUpgradeIds::Medkit
+            ? "CURACION: " +
+                std::to_string(GameConfig::Medkit::MinimumHealAmount) +
+                "-" +
+                std::to_string(GameConfig::Medkit::MaximumHealAmount) +
+                " HP"
+            : "NIVEL ACTUAL: " + std::to_string(currentLevel) + " / " +
+                std::to_string(selectedUpgrade.maximumLevel);
     drawPixelText(
-        "NIVEL ACTUAL: " + std::to_string(currentLevel) + " / " +
-            std::to_string(selectedUpgrade.maximumLevel),
+        progressionText,
         {detailsCenterX, textStartY + 45.f * interfaceScale},
         1.8f * interfaceScale,
         sf::Color(220, 225, 233));
@@ -1084,21 +1096,19 @@ void UpgradeShopState::draw()
             sf::Color(255, 201, 111));
     }
 
-    const bool restoreBlockedInLobby =
-        activeLevel == nullptr && selectedId == ShopUpgradeIds::RestoreHealth;
     const bool weaponList = selectedCategory == 0 && !viewingWeaponUpgrades;
     const bool weaponAlreadyUnlocked =
         weaponList &&
         game->getShopUpgradeLevel(ShopUpgradeIds::Weapons, selectedId) > 0;
     const bool weaponOwned =
         weaponList && game->ownsWeapon(selectedId);
-    const bool maxed = currentLevel >= selectedUpgrade.maximumLevel;
+    const bool maxed =
+        selectedId != ShopUpgradeIds::Medkit &&
+        currentLevel >= selectedUpgrade.maximumLevel;
     const bool affordable = game->getAccumulatedCoins() >= price;
-    const bool canBuy = restoreBlockedInLobby
-        ? false
-        : (weaponList
-               ? (weaponAlreadyUnlocked || affordable)
-               : (!maxed && affordable));
+    const bool canBuy = weaponList
+        ? (weaponAlreadyUnlocked || affordable)
+        : (!maxed && affordable);
     buyButton.setFillColor(
         canBuy ? sf::Color(57, 83, 62) : sf::Color(65, 53, 54));
     buyButton.setOutlineColor(
@@ -1113,11 +1123,7 @@ void UpgradeShopState::draw()
     std::string buyLabel = weaponList && weaponAlreadyUnlocked
         ? (weaponOwned ? "MEJORAS DEL ARMA" : "RECUPERAR ARMA")
         : "COMPRAR - " + std::to_string(price);
-    if (restoreBlockedInLobby)
-    {
-        buyLabel = "SOLO EN COMBATE";
-    }
-    else if (!weaponList && maxed)
+    if (!weaponList && maxed)
     {
         buyLabel = selectedUpgrade.unlocksMeleeWeapon
             ? "YA COMPRADA"
@@ -1376,6 +1382,24 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     const std::string& upgradeId = getVisibleUpgradeIds()[selectedItem];
     const ShopUpgradeDefinition& selectedUpgrade =
         game->getShopUpgradeCatalog().at(category).at(upgradeId);
+
+    if (upgradeId == ShopUpgradeIds::Medkit)
+    {
+        if (!game->purchaseShopUpgrade(category, upgradeId))
+        {
+            statusMessage = game->getAccumulatedCoins() <
+                    GameConfig::Medkit::ShopPrice
+                ? "MONEDAS INSUFICIENTES"
+                : "NO SE PUDO COMPRAR EL BOTIQUIN";
+            statusIsError = true;
+            return;
+        }
+
+        statusMessage = "BOTIQUIN COMPRADO PARA EL SIGUIENTE NIVEL";
+        statusIsError = false;
+        return;
+    }
+
     const bool meleeWeaponPurchase = selectedUpgrade.unlocksMeleeWeapon;
     const bool equipmentPurchase =
         selectedUpgrade.equipmentKind != ShopEquipmentKind::None;
@@ -1420,21 +1444,6 @@ void UpgradeShopState::purchaseSelectedUpgrade()
         return;
     }
 
-    if (upgradeId == ShopUpgradeIds::RestoreHealth && activeLevel == nullptr)
-    {
-        statusMessage = "SOLO EN COMBATE";
-        statusIsError = true;
-        return;
-    }
-
-    if (activeLevel != nullptr &&
-        !activeLevel->canApplyImmediateShopUpgrade(upgradeId))
-    {
-        statusMessage = "SALUD COMPLETA";
-        statusIsError = true;
-        return;
-    }
-
     const std::string weaponId =
         viewingWeaponUpgrades ? selectedWeaponId : "";
     if (!game->purchaseShopUpgrade(category, upgradeId, weaponId))
@@ -1450,10 +1459,6 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     if (activeLevel != nullptr)
     {
         activeLevel->applyShopUpgrades();
-        if (upgradeId == ShopUpgradeIds::RestoreHealth)
-        {
-            activeLevel->applyImmediateShopUpgrade(upgradeId);
-        }
     }
     statusMessage = meleeWeaponPurchase
         ? "ARMA MELEE COMPRADA Y ANADIDA AL INVENTARIO"

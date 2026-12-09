@@ -1,8 +1,15 @@
 #include "item/Medkit.hpp"
+#include <random>
 #include <stdexcept>
 
 namespace
 {
+std::mt19937& getHealRandomEngine()
+{
+    static std::mt19937 engine(std::random_device{}());
+    return engine;
+}
+
 sf::Image createProceduralMedkitImage()
 {
     constexpr unsigned int width = 32;
@@ -69,6 +76,11 @@ sf::Image createProceduralMedkitImage()
 }
 }
 
+Medkit::Medkit(const std::string& imagePath)
+    : Medkit(imagePath, rollHealAmount())
+{
+}
+
 Medkit::Medkit(const std::string& imagePath, int healAmount)
     : Item(
           ItemType::HealthPotion,
@@ -105,4 +117,12 @@ int Medkit::getHealAmount() const
 bool Medkit::isConsumed() const
 {
     return consumed;
+}
+
+int Medkit::rollHealAmount()
+{
+    std::uniform_int_distribution<int> distribution(
+        GameConfig::Medkit::MinimumHealAmount,
+        GameConfig::Medkit::MaximumHealAmount);
+    return distribution(getHealRandomEngine());
 }

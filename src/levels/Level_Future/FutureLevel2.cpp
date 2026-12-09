@@ -203,26 +203,6 @@ void FutureLevel2::handleLevelEvent(sf::Event& event)
         return;
     }
 
-    if (keyPressed->code == sf::Keyboard::Key::F)
-    {
-        const auto countInventoryItems = [this]() -> std::size_t
-        {
-            return player.getInventory().size();
-        };
-
-        const std::size_t itemsBefore = countInventoryItems();
-        const int hpBefore = player.getHp();
-        player.useMedkit();
-
-        // Si se consumió botiquín, también limpia la infección/sangrado
-        if (countInventoryItems() < itemsBefore || player.getHp() > hpBefore)
-        {
-            bleedRemainingTimer = 0.f;
-            bleedTickTimer = 0.f;
-        }
-        return;
-    }
-
     if (keyPressed->code != sf::Keyboard::Key::E ||
         !player.getInventory().hasSpace())
     {
@@ -238,6 +218,12 @@ void FutureLevel2::handleLevelEvent(sf::Event& event)
             break;
         }
     }
+}
+
+void FutureLevel2::onMedkitUsed()
+{
+    bleedRemainingTimer = 0.f;
+    bleedTickTimer = 0.f;
 }
 
 void FutureLevel2::updateWorldWeapons(float deltaTime)

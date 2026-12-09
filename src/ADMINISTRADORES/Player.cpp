@@ -273,6 +273,9 @@ void Player::update(float deltaTime)
 void Player::update(float deltaTime, bool inputEnabled)
 {
     attackingThisFrame = false;
+    healNoticeRemaining = std::max(
+        0.f,
+        healNoticeRemaining - std::max(0.f, deltaTime));
     if (grayPotionRemaining > 0.f)
     {
         grayPotionRemaining = std::max(0.f, grayPotionRemaining - deltaTime);
@@ -515,14 +518,6 @@ void Player::applyWeaponUpgrades(Weapon& weapon)
         static_cast<float>(std::pow(0.9f, fireRateLevel)),
         magazineLevel * 5,
         1.f + 0.15f * rangeLevel);
-}
-
-void Player::applyImmediateShopUpgrade(const std::string& upgradeId)
-{
-    if (upgradeId == ShopUpgradeIds::RestoreHealth)
-    {
-        Entity::setHp(std::min(getMaxHp(), getHp() + 45));
-    }
 }
 
 void Player::setHp(int newHp)
@@ -857,6 +852,8 @@ void Player::clearInventory()
 {
     inventory.clear();
     selectedInventorySlot = 0;
+    healNoticeAmount = 0;
+    healNoticeRemaining = 0.f;
     grantedEquipmentIds.clear();
     savedInventoryIds.clear();
     setWearingMask(false);
@@ -919,16 +916,38 @@ bool Player::useMedkit()
         return false;
     }
 
-    Medkit* medkit = dynamic_cast<Medkit*>(inventory.get(targetSlot));
+    Item* item = inventory.get(targetSlot);
+    Medkit* medkit = dynamic_cast<Medkit*>(item);
     const int healAmount = medkit != nullptr
         ? medkit->getHealAmount()
-        : GameConfig::Medkit::HealAmount;
+        : static_cast<int>(std::lround(item->getDurability()));
 
-    inventory.get(targetSlot)->use();
-    setHp(std::min(getMaxHp(), getHp() + healAmount));
+    const int hpBefore = getHp();
+    item->use();
+    setHp(std::min(getMaxHp(), hpBefore + healAmount));
+    healNoticeAmount = std::max(0, getHp() - hpBefore);
+    healNoticeRemaining = healNoticeAmount > 0
+        ? GameConfig::Medkit::HealNoticeDuration
+        : 0.f;
+    healNoticePosition = getPosition();
     inventory.removeAt(targetSlot);
     updateEquippedInventoryItem();
     return true;
+}
+
+int Player::getHealNoticeAmount() const
+{
+    return healNoticeAmount;
+}
+
+float Player::getHealNoticeRemaining() const
+{
+    return healNoticeRemaining;
+}
+
+const sf::Vector2f& Player::getHealNoticePosition() const
+{
+    return healNoticePosition;
 }
 
 const Designar::DynArray<std::string>& Player::getSavedInventoryIds() const
@@ -985,6 +1004,8 @@ void Player::importSaveData(const SaveData& data)
 
     inventory.clear();
     selectedInventorySlot = 0;
+    healNoticeAmount = 0;
+    healNoticeRemaining = 0.f;
     grantedEquipmentIds.clear();
     savedInventoryIds.clear();
     setWearingMask(false);

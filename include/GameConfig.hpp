@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <SFML/Graphics/Color.hpp>
 
 namespace GameConfig
@@ -31,6 +32,12 @@ namespace Window
 {
 inline constexpr unsigned int FrameRateLimit = 60;
 inline constexpr char Title[] = "ChronoCrat";
+}
+
+namespace Admin
+{
+inline constexpr std::uint64_t CheatCoins = 50000;
+inline constexpr int CheatPlayerMaxHealth = 5000000;
 }
 
 namespace Animation
@@ -152,7 +159,11 @@ inline constexpr char ImagePath[] = "";
 inline constexpr int ImageWidth = 32;
 inline constexpr int ImageHeight = 24;
 inline constexpr float VisualScale = 1.4f;
-inline constexpr int HealAmount = 45;
+inline constexpr int MinimumHealAmount = 20;
+inline constexpr int MaximumHealAmount = 100;
+inline constexpr std::uint64_t ShopPrice = 8;
+inline constexpr float HealNoticeDuration = 1.25f;
+inline constexpr float HealNoticeRiseSpeed = 28.f;
 }
 
 namespace Soldier

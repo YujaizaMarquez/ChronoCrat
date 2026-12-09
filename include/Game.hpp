@@ -28,6 +28,7 @@ class Game
         LevelEra lastPlayedEra = LevelEra::Past;
         int lastPlayedLevelNumber = 1;
         std::uint64_t accumulatedCoins = 0;
+        std::vector<int> pendingMedkitHealAmounts;
         std::vector<std::string> ownedWeaponIds;
         WeaponInventoryOrder weaponInventoryOrder =
             WeaponInventoryOrder::Damage;
@@ -73,6 +74,7 @@ class Game
     void enableUnlockAllLevels();
     bool areAllLevelsUnlocked() const;
     bool processCheatEvent(const sf::Event& event);
+    void applyAdminBenefits(Player& player) const;
     bool startLevel(LevelEra era, int number);
     bool startMiniBoss(LevelEra era);
     bool startFinalBoss();
@@ -100,6 +102,7 @@ class Game
         const std::string& category,
         const std::string& upgradeId,
         const std::string& weaponId = "");
+    void applyPendingMedkits(Player& player);
     void applyShopUpgrades(Player& player) const;
     const std::vector<std::string>& getOwnedWeaponIds() const;
     bool ownsWeapon(const std::string& weaponId) const;

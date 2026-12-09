@@ -196,12 +196,6 @@ void Level1::handleLevelEvent(sf::Event& event)
         return;
     }
 
-    if (keyPressed->code == sf::Keyboard::Key::F)
-    {
-        player.useMedkit();
-        return;
-    }
-
     if (keyPressed->code != sf::Keyboard::Key::E ||
         worldWeapons.is_empty() ||
         !player.getInventory().hasSpace())

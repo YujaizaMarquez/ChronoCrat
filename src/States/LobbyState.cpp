@@ -123,6 +123,10 @@ LobbyState::LobbyState(sf::RenderWindow* window, Game* game)
         GameConfig::Level2::PlayerAttackSpritePath,
         GameConfig::Level2::PlayerDeathSpritePath);
     player.setVisualScale(2.8f);
+    if (game != nullptr)
+    {
+        game->applyAdminBenefits(player);
+    }
 
     tryLoadCustomBackground();
     updateLayout(true);
@@ -511,6 +515,7 @@ void LobbyState::handleEvent(sf::Event& event)
 
     if (game != nullptr && game->processCheatEvent(event))
     {
+        game->applyAdminBenefits(player);
         mapDoorRevealTimer = MapDoorRevealDuration;
         activeDoorIndex = findNearestDoor();
         setFeedback("PUERTA DEL ARBOL DESBLOQUEADA!", sf::Color(255, 215, 75));
