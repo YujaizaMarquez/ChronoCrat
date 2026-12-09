@@ -871,22 +871,6 @@ const Inventory& Player::getInventory() const
     return inventory;
 }
 
-void Player::restoreInventorySelection(std::size_t index)
-{
-    if (index >= inventory.capacity())
-    {
-        return;
-    }
-
-    selectedInventorySlot = index;
-    updateEquippedInventoryItem();
-    updateEquippedEquipmentAppearance();
-    const Item* selectedItem = inventory.get(selectedInventorySlot);
-    setFirePotionSelected(
-        selectedItem != nullptr &&
-        selectedItem->getType() == ItemType::OrangePotion);
-}
-
 Weapon* Player::getEquippedWeapon()
 {
     Weapon* weapon =

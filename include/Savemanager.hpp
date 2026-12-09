@@ -1,13 +1,11 @@
 #pragma once
 
 #include "ShopUpgrade.hpp"
-#include "item/Inventory.hpp"
 #include "json.hpp"
 #include <SFML/System/Vector2.hpp>
 #include <array.hpp>
 #include <cstdint>
 #include <string>
-#include <vector>
 
 struct SaveData
 {
@@ -27,9 +25,6 @@ struct SaveData
 
     Designar::DynArray<std::string> defeatedBosses;
     Designar::DynArray<std::string> inventory;
-    std::vector<InventoryItemSaveData> inventoryItems;
-    std::size_t selectedInventorySlot = 0;
-    bool hasPlayerInventoryData = false;
     Designar::DynArray<int> pendingMedkitHealAmounts;
     Designar::DynArray<std::string> completedNodes;
     ShopUpgradeLevels shopUpgradeLevels;

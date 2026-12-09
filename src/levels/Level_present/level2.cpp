@@ -183,12 +183,7 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
         GameConfig::Level2::InjectorImagePath,
         GameConfig::Level2::InjectorFrameWidth,
         GameConfig::Level2::InjectorFrameHeight,
-        GameConfig::Level2::InjectorVisualScale,
-        GameConfig::Level2::InjectorId,
-        GameConfig::Weapon::Damage,
-        GameConfig::Weapon::MagazineCapacity,
-        GameConfig::Weapon::FireInterval,
-        1.f);
+        GameConfig::Level2::InjectorVisualScale);
     injector->setPosition({
         GameConfig::Level2::InjectorInitialMapX * scale,
         GameConfig::Level2::InjectorInitialMapY * scale
@@ -199,12 +194,7 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
         GameConfig::Level2::InjectorImagePath,
         GameConfig::Level2::InjectorFrameWidth,
         GameConfig::Level2::InjectorFrameHeight,
-        GameConfig::Level2::InjectorVisualScale,
-        GameConfig::Level2::InjectorId,
-        GameConfig::Weapon::Damage,
-        GameConfig::Weapon::MagazineCapacity,
-        GameConfig::Weapon::FireInterval,
-        1.f);
+        GameConfig::Level2::InjectorVisualScale);
     secondInjector->setPosition({
         GameConfig::Level2::InjectorMapX * scale,
         GameConfig::Level2::InjectorMapY * scale
@@ -243,12 +233,7 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
             GameConfig::Level2::InjectorImagePath,
             GameConfig::Level2::InjectorFrameWidth,
             GameConfig::Level2::InjectorFrameHeight,
-            GameConfig::Level2::InjectorVisualScale,
-            GameConfig::Level2::InjectorId,
-            GameConfig::Weapon::Damage,
-            GameConfig::Weapon::MagazineCapacity,
-            GameConfig::Weapon::FireInterval,
-            1.f);
+            GameConfig::Level2::InjectorVisualScale);
     });
 }
 

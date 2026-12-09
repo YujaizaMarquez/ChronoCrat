@@ -28,7 +28,6 @@ public:
         float rangeMultiplier);
     bool tryFire();
     int getAmmo() const;
-    void setAmmo(int ammo);
     float getRangeMultiplier() const;
     const std::string& getWeaponId() const;
 
