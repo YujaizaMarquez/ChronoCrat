@@ -1343,6 +1343,7 @@ void Game::run()
     while (window->isOpen())
     {
         float deltaTime = clock.restart().asSeconds();
+        audioManager.update();
 
         while (auto event = window->pollEvent())
         {
@@ -1385,6 +1386,11 @@ void Game::run()
             action();
         }
     }
+}
+
+AudioManager& Game::getAudioManager()
+{
+    return audioManager;
 }
 
 void Game::requestPopState()
