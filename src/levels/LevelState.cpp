@@ -10,6 +10,9 @@
 #include <stdexcept>
 #include <utility>
 #include <random>
+#include <cctype>
+#include <cstdint>
+#include <filesystem>
 
 LevelState::LevelState(
     sf::RenderWindow* window,
@@ -76,19 +79,31 @@ void LevelState::update(float deltaTime)
         game->applyPendingMedkits(getPlayer());
     }
 
+    if (gemCinematicPhase != GemCinematicPhase::None)
+    {
+        updateGemCinematic(deltaTime);
+        updateCamera(deltaTime);
+        return;
+    }
+
     updateLevel(
-        deltaTime,
-        isPlayerMovementBlocked(),
-        getActiveArenaBounds());
-    updateWorldCoins(deltaTime);
-    updateCoinPickupNotices(deltaTime);
-    updateWorldItems(deltaTime);
-    processEncounterTriggers();
-    updateCamera(deltaTime);
-}
+            deltaTime,
+            isPlayerMovementBlocked(),
+            getActiveArenaBounds());
+        updateEraGemFragment(deltaTime);
+        updateWorldCoins(deltaTime);
+        updateCoinPickupNotices(deltaTime);
+        updateWorldItems(deltaTime);
+        processEncounterTriggers();
+        updateCamera(deltaTime);
+    }
 
 void LevelState::handleEvent(sf::Event& event)
 {
+    if (isGemCinematicActive())
+    {
+        return;
+    }
     const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
     if (keyPressed != nullptr)
     {
@@ -129,6 +144,8 @@ void LevelState::draw()
     drawWorldCoins();
     drawWorldItems();
     drawWorld();
+    drawEraGemFragment();
+    drawGemCinematicWorld();
     drawCoinPickupNotices();
     drawHealingNotice();
     window->setView(window->getDefaultView());
@@ -139,6 +156,7 @@ void LevelState::draw()
         player.getInventory(),
         player.getSelectedInventorySlot());
     drawCoinCounter();
+    drawGemCinematicOverlay();
 }
 
 void LevelState::applyShopUpgrades()
@@ -726,5 +744,730 @@ void LevelState::clampCameraCenter(sf::Vector2f& center) const
             center.y,
             worldBounds.minimum.y + halfView.y,
             worldBounds.maximum.y - halfView.y);
+    }
+}
+
+void LevelState::spawnEraGemFragment(
+    LevelEra era,
+    const sf::Vector2f& position,
+    float pickupRadius,
+    std::function<void()> onCollected)
+{
+    if (eraGemSpawned)
+    {
+        return;
+    }
+
+    ensureGemTexturesLoaded();
+    eraGemSpawned = true;
+    eraGemCollected = false;
+    eraGemEra = era;
+    eraGemPosition = position;
+    eraGemPickupRadius = std::max(24.f, pickupRadius);
+    eraGemPulseTimer = 0.f;
+    onEraGemCollected = std::move(onCollected);
+}
+
+bool LevelState::hasEraGemFragment() const
+{
+    return eraGemSpawned;
+}
+
+bool LevelState::isGemCinematicActive() const
+{
+    return gemCinematicPhase != GemCinematicPhase::None &&
+           gemCinematicPhase != GemCinematicPhase::PortalOpen;
+}
+
+void LevelState::ensureGemTexturesLoaded()
+{
+    if (gemTexturesAttempted)
+    {
+        return;
+    }
+
+    gemTexturesAttempted = true;
+    if (std::filesystem::exists(GameConfig::Gem::FragmentImagePath) &&
+        gemFragmentTexture.loadFromFile(GameConfig::Gem::FragmentImagePath))
+    {
+        gemFragmentTexture.setSmooth(false);
+        gemFragmentTextureLoaded = true;
+    }
+
+    if (std::filesystem::exists(GameConfig::Gem::CompleteImagePath) &&
+        gemCompleteTexture.loadFromFile(GameConfig::Gem::CompleteImagePath))
+    {
+        gemCompleteTexture.setSmooth(false);
+        gemCompleteTextureLoaded = true;
+    }
+}
+
+void LevelState::updateEraGemFragment(float deltaTime)
+{
+    if (!eraGemSpawned || eraGemCollected || resultShown || game == nullptr)
+    {
+        return;
+    }
+
+    eraGemPulseTimer += std::max(0.f, deltaTime);
+
+    // Espera 0.90 s mientras baja el fragmento con el haz de luz para que siempre se vea
+    constexpr float RevealDuration = 0.90f;
+    if (eraGemPulseTimer < RevealDuration)
+    {
+        return;
+    }
+
+    const sf::Vector2f diff = getPlayerPosition() - eraGemPosition;
+    const float distSq = diff.x * diff.x + diff.y * diff.y;
+    if (distSq > eraGemPickupRadius * eraGemPickupRadius)
+    {
+        return;
+    }
+
+    eraGemCollected = true;
+    if (onEraGemCollected)
+    {
+        auto callback = std::move(onEraGemCollected);
+        onEraGemCollected = nullptr;
+        callback();
+    }
+
+    const bool allThreeCollected = game->collectGemFragment(eraGemEra);
+    gemCollectedCountForBanner = game->getCollectedGemFragmentCount();
+    levelCompleted = true;
+
+    const sf::Vector2f playerPos = getPlayerPosition();
+    const float halfViewX = cameraView.getSize().x * 0.5f;
+    const float clampedX = std::clamp(
+        playerPos.x,
+        worldBounds.minimum.x + std::min(halfViewX * 0.45f, 220.f),
+        worldBounds.maximum.x - std::min(halfViewX * 0.45f, 220.f));
+    gemCinematicCenter = {clampedX, playerPos.y - 120.f};
+
+    gemCinematicTimer = 0.f;
+    gemPortalAnimTimer = 0.f;
+    gemFlashAlpha = 0.f;
+
+    if (!allThreeCollected)
+    {
+        // Cinematica de fragmento obtenido (1/3 o 2/3) antes de la ventana de victoria
+        gemCinematicPhase = GemCinematicPhase::FragmentAcquired;
+        return;
+    }
+
+    // Se reunieron los 3 fragmentos: iniciar cinematica de union y portal blanco
+    gemCinematicPhase = GemCinematicPhase::Orbiting;
+}
+
+void LevelState::updateGemCinematic(float deltaTime)
+{
+    const float dt = std::min(std::max(0.f, deltaTime), 0.05f);
+    gemCinematicTimer += dt;
+    gemPortalAnimTimer += dt;
+
+    if (gemCinematicPhase == GemCinematicPhase::FragmentAcquired)
+    {
+        // Destello suave al capturar el fragmento
+        if (gemCinematicTimer <= 0.25f)
+        {
+            gemFlashAlpha = (gemCinematicTimer / 0.25f) * 170.f;
+        }
+        else if (gemCinematicTimer <= 0.75f)
+        {
+            gemFlashAlpha = (1.f - (gemCinematicTimer - 0.25f) / 0.50f) * 170.f;
+        }
+        else
+        {
+            gemFlashAlpha = 0.f;
+        }
+
+        if (gemCinematicTimer >= 2.10f)
+        {
+            gemCinematicPhase = GemCinematicPhase::None;
+            gemCinematicTimer = 0.f;
+            gemFlashAlpha = 0.f;
+
+            if (!resultShown && game != nullptr)
+            {
+                resultShown = true;
+                game->pushState(
+                    std::make_shared<LevelResultState>(
+                        window,
+                        game,
+                        *this,
+                        LevelResultState::Result::Victory,
+                        false));
+            }
+        }
+        return;
+    }
+
+    if (gemCinematicPhase == GemCinematicPhase::Orbiting)
+    {
+        if (gemCinematicTimer >= 1.75f)
+        {
+            gemCinematicPhase = GemCinematicPhase::Merging;
+            gemCinematicTimer = 0.f;
+        }
+        return;
+    }
+
+    if (gemCinematicPhase == GemCinematicPhase::Merging)
+    {
+        const float t = std::clamp(gemCinematicTimer / 0.80f, 0.f, 1.f);
+        gemFlashAlpha = t > 0.60f
+            ? ((t - 0.60f) / 0.40f) * 255.f
+            : 0.f;
+
+        if (gemCinematicTimer >= 0.80f)
+        {
+            gemCinematicPhase = GemCinematicPhase::WhiteFlash;
+            gemCinematicTimer = 0.f;
+            gemFlashAlpha = 255.f;
+        }
+        return;
+    }
+
+    if (gemCinematicPhase == GemCinematicPhase::WhiteFlash)
+    {
+        if (gemCinematicTimer <= 0.30f)
+        {
+            gemFlashAlpha = 255.f;
+        }
+        else
+        {
+            const float fadeT = std::clamp(
+                (gemCinematicTimer - 0.30f) / 0.85f, 0.f, 1.f);
+            gemFlashAlpha = (1.f - fadeT) * 255.f;
+        }
+
+        if (gemCinematicTimer >= 1.15f)
+        {
+            gemCinematicPhase = GemCinematicPhase::PortalOpen;
+            gemCinematicTimer = 0.f;
+            gemFlashAlpha = 0.f;
+
+            if (!resultShown && game != nullptr)
+            {
+                resultShown = true;
+                game->pushState(
+                    std::make_shared<LevelResultState>(
+                        window,
+                        game,
+                        *this,
+                        LevelResultState::Result::Victory,
+                        true));
+            }
+        }
+    }
+}
+
+void LevelState::drawEraGemFragment()
+{
+    if (!eraGemSpawned || eraGemCollected)
+    {
+        return;
+    }
+
+    constexpr float RevealDuration = 0.90f;
+    const float revealT = std::clamp(eraGemPulseTimer / RevealDuration, 0.f, 1.f);
+    const float inv = 1.f - revealT;
+    const float dropOffset = inv * inv * 190.f;
+    const float bobY = revealT >= 1.f
+        ? std::sin((eraGemPulseTimer - RevealDuration) * 4.2f) * 10.f
+        : 0.f;
+    const sf::Vector2f drawPos{
+        eraGemPosition.x,
+        eraGemPosition.y - 54.f - dropOffset + bobY
+    };
+
+    sf::Color auraColor(140, 215, 255);
+    if (eraGemEra == LevelEra::Past)
+    {
+        auraColor = sf::Color(175, 110, 255);
+    }
+    else if (eraGemEra == LevelEra::Present)
+    {
+        auraColor = sf::Color(255, 205, 95);
+    }
+    else if (eraGemEra == LevelEra::Future)
+    {
+        auraColor = sf::Color(95, 235, 255);
+    }
+
+    // Haz de luz vertical mientras aparece la gema (y tenue despues para guiar al jugador)
+    const float beamWidth = revealT < 1.f ? (64.f - 32.f * revealT) : 28.f;
+    const auto beamAlpha = static_cast<std::uint8_t>(
+        revealT < 1.f ? (155.f - 85.f * revealT) : 48.f);
+    sf::RectangleShape beam({beamWidth, 950.f});
+    beam.setOrigin({beamWidth * 0.5f, 950.f});
+    beam.setPosition(eraGemPosition);
+    beam.setFillColor(sf::Color(auraColor.r, auraColor.g, auraColor.b, beamAlpha));
+    window->draw(beam);
+
+    // Halo en el suelo para ubicar facilmente el fragmento
+    const float groundR = 36.f + 6.f * std::sin(eraGemPulseTimer * 5.f);
+    sf::CircleShape groundRing(groundR);
+    groundRing.setOrigin({groundR, groundR});
+    groundRing.setScale({1.f, 0.35f});
+    groundRing.setPosition(eraGemPosition);
+    groundRing.setFillColor(sf::Color(auraColor.r, auraColor.g, auraColor.b, 90));
+    groundRing.setOutlineThickness(2.5f);
+    groundRing.setOutlineColor(sf::Color(255, 255, 255, 220));
+    window->draw(groundRing);
+
+    const float pulse = 1.f + 0.08f * std::sin(eraGemPulseTimer * 5.f);
+    drawGemFragmentVisual(drawPos, pulse, auraColor, std::sin(eraGemPulseTimer * 2.5f) * 8.f);
+
+    for (int i = 0; i < 4; ++i)
+    {
+        const float angle = eraGemPulseTimer * 2.4f + static_cast<float>(i) * 1.5708f;
+        sf::CircleShape sparkle(3.5f);
+        sparkle.setOrigin({3.5f, 3.5f});
+        sparkle.setPosition({
+            drawPos.x + std::cos(angle) * 34.f,
+            drawPos.y + std::sin(angle) * 38.f
+        });
+        sparkle.setFillColor(sf::Color(255, 255, 255, 235));
+        window->draw(sparkle);
+    }
+}
+
+void LevelState::drawGemCinematicWorld()
+{
+    if (gemCinematicPhase == GemCinematicPhase::None)
+    {
+        return;
+    }
+
+    if (gemCinematicPhase == GemCinematicPhase::FragmentAcquired)
+    {
+        const float t = std::clamp(gemCinematicTimer / 2.10f, 0.f, 1.f);
+        const float rise = std::min(1.f, t * 2.2f);
+        const sf::Vector2f fragPos{
+            gemCinematicCenter.x,
+            gemCinematicCenter.y + 42.f * (1.f - rise) - std::sin(t * 8.f) * 5.f
+        };
+
+        sf::Color auraColor(140, 215, 255);
+        if (eraGemEra == LevelEra::Past)
+        {
+            auraColor = sf::Color(185, 115, 255);
+        }
+        else if (eraGemEra == LevelEra::Present)
+        {
+            auraColor = sf::Color(255, 210, 95);
+        }
+        else if (eraGemEra == LevelEra::Future)
+        {
+            auraColor = sf::Color(95, 235, 255);
+        }
+
+        // Rayos de luz girando detras del fragmento obtenido
+        for (int i = 0; i < 8; ++i)
+        {
+            const float deg = gemCinematicTimer * 75.f + static_cast<float>(i) * 45.f;
+            const float len = 110.f + 55.f * rise;
+            sf::RectangleShape ray({8.f, len});
+            ray.setOrigin({4.f, len * 0.5f});
+            ray.setPosition(fragPos);
+            ray.setRotation(sf::degrees(deg));
+            ray.setFillColor(sf::Color(255, 255, 255, 130));
+            window->draw(ray);
+        }
+
+        // Anillo expansivo al recogerlo
+        const float waveP = std::fmod(gemCinematicTimer * 0.9f, 1.f);
+        const float waveR = 32.f + waveP * 115.f;
+        sf::CircleShape ring(waveR, 40);
+        ring.setOrigin({waveR, waveR});
+        ring.setPosition(fragPos);
+        ring.setFillColor(sf::Color::Transparent);
+        ring.setOutlineThickness(3.f);
+        ring.setOutlineColor(sf::Color(
+            auraColor.r, auraColor.g, auraColor.b,
+            static_cast<std::uint8_t>((1.f - waveP) * 220.f)));
+        window->draw(ring);
+
+        drawGemFragmentVisual(
+            fragPos,
+            1.25f + 0.15f * std::sin(gemCinematicTimer * 7.f),
+            auraColor,
+            std::sin(gemCinematicTimer * 4.f) * 12.f);
+        return;
+    }
+
+    if (gemCinematicPhase == GemCinematicPhase::Orbiting)
+    {
+        const float t = std::clamp(gemCinematicTimer / 1.75f, 0.f, 1.f);
+        const float eased = t * t;
+        const float orbitRadius = (1.f - eased) * 145.f + 10.f;
+        const float spinAngle = t * t * 13.5f;
+
+        const float coreR = 18.f + t * 52.f;
+        sf::CircleShape glow(coreR);
+        glow.setOrigin({coreR, coreR});
+        glow.setPosition(gemCinematicCenter);
+        glow.setFillColor(sf::Color(
+            240, 250, 255, static_cast<std::uint8_t>(45.f + t * 155.f)));
+        window->draw(glow);
+
+        const sf::Color eraColors[3] = {
+            sf::Color(185, 120, 255),
+            sf::Color(255, 215, 110),
+            sf::Color(115, 240, 255)
+        };
+
+        for (int i = 0; i < 3; ++i)
+        {
+            const float angle = spinAngle + static_cast<float>(i) * 2.094395f;
+            const sf::Vector2f fragPos{
+                gemCinematicCenter.x + std::cos(angle) * orbitRadius,
+                gemCinematicCenter.y + std::sin(angle) * (orbitRadius * 0.72f)
+            };
+            drawGemFragmentVisual(
+                fragPos,
+                1.05f + 0.2f * t,
+                eraColors[i],
+                angle * 45.f);
+        }
+        return;
+    }
+
+    if (gemCinematicPhase == GemCinematicPhase::Merging)
+    {
+        const float t = std::clamp(gemCinematicTimer / 0.80f, 0.f, 1.f);
+        const float scaleMult = 0.85f + 0.65f * t;
+        drawCompleteGemVisual(gemCinematicCenter, scaleMult, t);
+        return;
+    }
+
+    // WhiteFlash y PortalOpen: portal blanco deslumbrante abierto en el escenario
+    const float openFactor = gemCinematicPhase == GemCinematicPhase::WhiteFlash
+        ? std::clamp(gemCinematicTimer / 0.35f, 0.4f, 1.f)
+        : 1.f;
+    drawWhitePortal(gemCinematicCenter, openFactor, gemPortalAnimTimer);
+}
+
+void LevelState::drawGemCinematicOverlay()
+{
+    const sf::Vector2u winSize = window->getSize();
+    const float w = static_cast<float>(winSize.x);
+    const float h = static_cast<float>(winSize.y);
+
+    if (isGemCinematicActive())
+    {
+        const float barH = std::min(58.f, h * 0.065f);
+        sf::RectangleShape topBar({w, barH});
+        topBar.setPosition({0.f, 0.f});
+        topBar.setFillColor(sf::Color(8, 10, 18, 220));
+        window->draw(topBar);
+
+        sf::RectangleShape bottomBar({w, barH});
+        bottomBar.setPosition({0.f, h - barH});
+        bottomBar.setFillColor(sf::Color(8, 10, 18, 220));
+        window->draw(bottomBar);
+
+        if (gemCinematicPhase == GemCinematicPhase::FragmentAcquired)
+        {
+            const std::string label =
+                "FRAGMENTO OBTENIDO  " +
+                std::to_string(gemCollectedCountForBanner) + "/3";
+            sf::RectangleShape banner({560.f, 52.f});
+            banner.setOrigin({280.f, 26.f});
+            banner.setPosition({w * 0.5f, h * 0.18f});
+            banner.setFillColor(sf::Color(14, 18, 30, 225));
+            banner.setOutlineThickness(2.5f);
+            banner.setOutlineColor(sf::Color(185, 225, 255));
+            window->draw(banner);
+
+            drawGemBannerText(label, {w * 0.5f, h * 0.18f}, 3.0f, sf::Color(245, 250, 255));
+        }
+        else if (gemCinematicPhase == GemCinematicPhase::Orbiting ||
+                 gemCinematicPhase == GemCinematicPhase::Merging)
+        {
+            drawGemBannerText(
+                "LOS 3 FRAGMENTOS SE UNEN",
+                {w * 0.5f, h * 0.16f},
+                3.1f,
+                sf::Color(255, 248, 215));
+        }
+    }
+
+    if (gemFlashAlpha <= 0.5f)
+    {
+        return;
+    }
+
+    sf::RectangleShape flash({w, h});
+    flash.setFillColor(sf::Color(
+        255,
+        255,
+        255,
+        static_cast<std::uint8_t>(std::clamp(gemFlashAlpha, 0.f, 255.f))));
+    window->draw(flash);
+}
+
+void LevelState::drawGemBannerText(
+    const std::string& text,
+    const sf::Vector2f& center,
+    float pixelSize,
+    const sf::Color& color)
+{
+    auto getGlyph = [](char rawChar) -> const std::uint8_t*
+    {
+        const char c = static_cast<char>(std::toupper(static_cast<unsigned char>(rawChar)));
+        static constexpr std::uint8_t D1[7] = {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E};
+        static constexpr std::uint8_t D2[7] = {0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F};
+        static constexpr std::uint8_t D3[7] = {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E};
+        static constexpr std::uint8_t A[7] = {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11};
+        static constexpr std::uint8_t B[7] = {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E};
+        static constexpr std::uint8_t D[7] = {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E};
+        static constexpr std::uint8_t E[7] = {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F};
+        static constexpr std::uint8_t F[7] = {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10};
+        static constexpr std::uint8_t G[7] = {0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0E};
+        static constexpr std::uint8_t I[7] = {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E};
+        static constexpr std::uint8_t L[7] = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F};
+        static constexpr std::uint8_t M[7] = {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11};
+        static constexpr std::uint8_t N[7] = {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11};
+        static constexpr std::uint8_t O[7] = {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E};
+        static constexpr std::uint8_t R[7] = {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11};
+        static constexpr std::uint8_t S[7] = {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E};
+        static constexpr std::uint8_t T[7] = {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04};
+        static constexpr std::uint8_t U[7] = {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E};
+        static constexpr std::uint8_t SLASH[7] = {0x01, 0x01, 0x02, 0x04, 0x08, 0x10, 0x10};
+        static constexpr std::uint8_t SPACE[7] = {0, 0, 0, 0, 0, 0, 0};
+
+        switch (c)
+        {
+            case '1': return D1; case '2': return D2; case '3': return D3;
+            case 'A': return A; case 'B': return B; case 'D': return D;
+            case 'E': return E; case 'F': return F; case 'G': return G;
+            case 'I': return I; case 'L': return L; case 'M': return M;
+            case 'N': return N; case 'O': return O; case 'R': return R;
+            case 'S': return S; case 'T': return T; case 'U': return U;
+            case '/': return SLASH;
+            default: return SPACE;
+        }
+    };
+
+    if (text.empty())
+    {
+        return;
+    }
+
+    const float charAdvance = 6.f * pixelSize;
+    const float totalWidth = static_cast<float>(text.size()) * charAdvance - pixelSize;
+    const float totalHeight = 7.f * pixelSize;
+    const float startX = center.x - totalWidth * 0.5f;
+    const float startY = center.y - totalHeight * 0.5f;
+
+    sf::RectangleShape px({pixelSize, pixelSize});
+    px.setFillColor(color);
+
+    for (std::size_t i = 0; i < text.size(); ++i)
+    {
+        const std::uint8_t* glyph = getGlyph(text[i]);
+        const float charX = startX + static_cast<float>(i) * charAdvance;
+        for (int row = 0; row < 7; ++row)
+        {
+            for (int col = 0; col < 5; ++col)
+            {
+                if ((glyph[row] & (1 << (4 - col))) != 0)
+                {
+                    px.setPosition({
+                        charX + static_cast<float>(col) * pixelSize,
+                        startY + static_cast<float>(row) * pixelSize
+                    });
+                    window->draw(px);
+                }
+            }
+        }
+    }
+}
+
+void LevelState::drawGemFragmentVisual(
+    const sf::Vector2f& position,
+    float scaleMultiplier,
+    const sf::Color& auraColor,
+    float rotationDeg)
+{
+    const float auraR = GameConfig::Gem::FragmentVisualSize * 0.68f * scaleMultiplier;
+    sf::CircleShape aura(auraR);
+    aura.setOrigin({auraR, auraR});
+    aura.setPosition(position);
+    aura.setFillColor(sf::Color(auraColor.r, auraColor.g, auraColor.b, 95));
+    window->draw(aura);
+
+    if (gemFragmentTextureLoaded)
+    {
+        sf::Sprite sprite(gemFragmentTexture);
+        const sf::Vector2u texSize = gemFragmentTexture.getSize();
+        const float maxDim = static_cast<float>(std::max(1u, std::max(texSize.x, texSize.y)));
+        const float s = (GameConfig::Gem::FragmentVisualSize / maxDim) * scaleMultiplier;
+        sprite.setOrigin({
+            static_cast<float>(texSize.x) * 0.5f,
+            static_cast<float>(texSize.y) * 0.5f
+        });
+        sprite.setScale({s, s});
+        sprite.setRotation(sf::degrees(rotationDeg));
+        sprite.setPosition(position);
+        window->draw(sprite);
+        return;
+    }
+
+    // Respaldo geometrico hasta que agregues assets/gema_fragmento.png
+    const float sz = 24.f * scaleMultiplier;
+    sf::ConvexShape shard(5);
+    shard.setPoint(0, {0.f, -sz});
+    shard.setPoint(1, {sz * 0.62f, -sz * 0.15f});
+    shard.setPoint(2, {sz * 0.35f, sz * 0.85f});
+    shard.setPoint(3, {-sz * 0.30f, sz * 0.65f});
+    shard.setPoint(4, {-sz * 0.55f, -sz * 0.25f});
+    shard.setPosition(position);
+    shard.setRotation(sf::degrees(rotationDeg));
+    shard.setFillColor(sf::Color(auraColor.r, auraColor.g, auraColor.b, 240));
+    shard.setOutlineThickness(2.5f);
+    shard.setOutlineColor(sf::Color(245, 252, 255));
+    window->draw(shard);
+}
+
+void LevelState::drawCompleteGemVisual(
+    const sf::Vector2f& position,
+    float scaleMultiplier,
+    float pulse)
+{
+    // Rayos de luz blanca irradiando desde la gema completa
+    for (int i = 0; i < 8; ++i)
+    {
+        const float deg = pulse * 120.f + static_cast<float>(i) * 45.f;
+        const float len = (95.f + 120.f * pulse) * scaleMultiplier;
+        sf::RectangleShape ray({10.f + 8.f * pulse, len});
+        ray.setOrigin({ray.getSize().x * 0.5f, len * 0.5f});
+        ray.setPosition(position);
+        ray.setRotation(sf::degrees(deg));
+        ray.setFillColor(sf::Color(255, 255, 255, static_cast<std::uint8_t>(120.f + 115.f * pulse)));
+        window->draw(ray);
+    }
+
+    const float haloR = GameConfig::Gem::CompleteVisualSize * (0.75f + 0.55f * pulse) * scaleMultiplier;
+    sf::CircleShape halo(haloR);
+    halo.setOrigin({haloR, haloR});
+    halo.setPosition(position);
+    halo.setFillColor(sf::Color(245, 252, 255, 195));
+    window->draw(halo);
+
+    if (gemCompleteTextureLoaded)
+    {
+        sf::Sprite sprite(gemCompleteTexture);
+        const sf::Vector2u texSize = gemCompleteTexture.getSize();
+        const float maxDim = static_cast<float>(std::max(1u, std::max(texSize.x, texSize.y)));
+        const float s = (GameConfig::Gem::CompleteVisualSize / maxDim) * scaleMultiplier;
+        sprite.setOrigin({
+            static_cast<float>(texSize.x) * 0.5f,
+            static_cast<float>(texSize.y) * 0.5f
+        });
+        sprite.setScale({s, s});
+        sprite.setPosition(position);
+        window->draw(sprite);
+        return;
+    }
+
+    // Respaldo geometrico hasta que agregues assets/gema_completa.png
+    const float sz = 42.f * scaleMultiplier;
+    sf::ConvexShape gem(6);
+    gem.setPoint(0, {0.f, -sz});
+    gem.setPoint(1, {sz * 0.72f, -sz * 0.25f});
+    gem.setPoint(2, {sz * 0.58f, sz * 0.52f});
+    gem.setPoint(3, {0.f, sz});
+    gem.setPoint(4, {-sz * 0.58f, sz * 0.52f});
+    gem.setPoint(5, {-sz * 0.72f, -sz * 0.25f});
+    gem.setPosition(position);
+    gem.setFillColor(sf::Color(245, 252, 255));
+    gem.setOutlineThickness(4.f);
+    gem.setOutlineColor(sf::Color(165, 235, 255));
+    window->draw(gem);
+}
+
+void LevelState::drawWhitePortal(
+    const sf::Vector2f& center,
+    float openFactor,
+    float time)
+{
+    const float pulse = 1.f + 0.06f * std::sin(time * 9.f);
+    const float baseR = 92.f * openFactor * pulse;
+
+    // Resplandor atmosferico amplio
+    const float bloomR = baseR * 1.95f;
+    sf::CircleShape bloom(bloomR, 48);
+    bloom.setOrigin({bloomR, bloomR});
+    bloom.setScale({0.85f, 1.38f});
+    bloom.setPosition(center);
+    bloom.setFillColor(sf::Color(225, 246, 255, 92));
+    window->draw(bloom);
+
+    // Rayos de luz giratorios detras del portal
+    for (int i = 0; i < 12; ++i)
+    {
+        const float angle = time * 42.f + static_cast<float>(i) * 30.f;
+        const float rayLen = baseR * (2.5f + 0.35f * std::sin(time * 6.f + static_cast<float>(i)));
+        sf::RectangleShape ray({7.f, rayLen});
+        ray.setOrigin({3.5f, rayLen * 0.5f});
+        ray.setPosition(center);
+        ray.setRotation(sf::degrees(angle));
+        ray.setFillColor(sf::Color(255, 255, 255, 115));
+        window->draw(ray);
+    }
+
+    // Anillos blancos en expansion
+    for (int ring = 0; ring < 2; ++ring)
+    {
+        const float phase = std::fmod(time * 0.85f + static_cast<float>(ring) * 0.5f, 1.f);
+        const float rr = baseR * (0.95f + phase * 0.90f);
+        sf::CircleShape wave(rr, 48);
+        wave.setOrigin({rr, rr});
+        wave.setScale({0.72f, 1.36f});
+        wave.setPosition(center);
+        wave.setFillColor(sf::Color::Transparent);
+        wave.setOutlineThickness(3.5f * (1.f - phase) + 1.f);
+        wave.setOutlineColor(sf::Color(
+            255, 255, 255, static_cast<std::uint8_t>((1.f - phase) * 210.f)));
+        window->draw(wave);
+    }
+
+    // Halo exterior brillante
+    const float outerR = baseR * 1.15f;
+    sf::CircleShape outer(outerR, 48);
+    outer.setOrigin({outerR, outerR});
+    outer.setScale({0.70f, 1.38f});
+    outer.setPosition(center);
+    outer.setFillColor(sf::Color(232, 248, 255, 230));
+    outer.setOutlineThickness(5.f);
+    outer.setOutlineColor(sf::Color(255, 255, 255, 255));
+    window->draw(outer);
+
+    // Nucleo blanco puro deslumbrante
+    const float coreR = baseR * 0.88f;
+    sf::CircleShape core(coreR, 48);
+    core.setOrigin({coreR, coreR});
+    core.setScale({0.66f, 1.32f});
+    core.setPosition(center);
+    core.setFillColor(sf::Color(255, 255, 255, 255));
+    window->draw(core);
+
+    // Chispas blancas flotando alrededor del portal
+    for (int s = 0; s < 10; ++s)
+    {
+        const float a = time * 2.2f + static_cast<float>(s) * 0.6283f;
+        const float rad = baseR * (1.15f + 0.25f * std::sin(time * 4.f + static_cast<float>(s)));
+        sf::CircleShape spark(4.f);
+        spark.setOrigin({4.f, 4.f});
+        spark.setPosition({
+            center.x + std::cos(a) * rad * 0.85f,
+            center.y + std::sin(a) * rad * 1.35f
+        });
+        spark.setFillColor(sf::Color(255, 255, 255, 240));
+        window->draw(spark);
     }
 }

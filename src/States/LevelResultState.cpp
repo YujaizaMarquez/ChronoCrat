@@ -63,14 +63,16 @@ LevelResultState::LevelResultState(
     sf::RenderWindow* window,
     Game* game,
     State& backgroundLevel,
-    Result result)
+    Result result,
+    bool nextIsFinalBoss)
     : State(window, game),
       backgroundLevel(backgroundLevel),
-      result(result)
+      result(result),
+      nextIsFinalBoss(nextIsFinalBoss)
 {
     if (result == Result::Victory)
     {
-        buttonLabels[0] = "SIGUIENTE NIVEL";
+        buttonLabels[0] = nextIsFinalBoss ? "NIVEL FINAL" : "SIGUIENTE NIVEL";
         buttonLabels[1] = "VOLVER AL LOBBY";
         buttonLabels[2] = "GUARDAR PARTIDA";
     }
@@ -126,17 +128,24 @@ void LevelResultState::activateButton(int index)
     }
 
     if (index == 0)
+{
+    if (result == Result::Victory)
     {
-        if (result == Result::Victory)
+        if (nextIsFinalBoss)
         {
-            game->startNextLevel();
+            game->launchFinalBossFromVictory();
         }
         else
         {
-            game->retryCurrentLevel();
+            game->startNextLevel();
         }
-        return;
     }
+    else
+    {
+        game->retryCurrentLevel();
+    }
+    return;
+}
 
     if (index == 1)
     {
@@ -239,11 +248,15 @@ void LevelResultState::draw()
         static_cast<float>(windowSize.x),
         static_cast<float>(windowSize.y)
     });
-    overlay.setFillColor(sf::Color(10, 12, 18, 175));
+    const std::uint8_t overlayAlpha =
+        (result == Result::Victory && nextIsFinalBoss) ? 120 : 175;
+    overlay.setFillColor(sf::Color(10, 12, 18, overlayAlpha));
     window->draw(overlay);
 
     const sf::Color accentColor = result == Result::Victory
-        ? sf::Color(70, 210, 115)
+        ? (nextIsFinalBoss
+               ? sf::Color(230, 248, 255)
+               : sf::Color(70, 210, 115))
         : sf::Color(220, 65, 65);
 
     sf::RectangleShape panel({540.f, 440.f});

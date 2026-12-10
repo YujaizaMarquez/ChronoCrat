@@ -116,6 +116,16 @@ private:
         float damageTimer;
     };
 
+    struct DragonDeathBurst
+    {
+        sf::Vector2f position;
+        float timer = 0.f;
+        float duration = 0.45f;
+        float maxRadius = 85.f;
+        sf::Color outerColor{185, 65, 235};
+        sf::Color coreColor{255, 235, 190};
+    };
+
     Player player;
     std::unique_ptr<Enemy> dragon;
     std::vector<std::unique_ptr<Knight>> knights;
@@ -160,6 +170,12 @@ private:
     bool levelCompleted = false;
     bool gemAvailable = false;
     bool gemCollected = false;
+    Designar::DynArray<DragonDeathBurst> dragonDeathBursts;
+    sf::Vector2f dragonDeathPosition{0.f, 0.f};
+    float dragonDefeatTimer = 0.f;
+    float dragonDefeatBurstTick = 0.f;
+    float deathFlashAlpha = 0.f;
+    bool dragonDefeatCinematic = false;
 
     void initializeCollisionAreas();
     void resolveMovement(
@@ -187,4 +203,8 @@ private:
     void drawFog();
     void drawDragonHealthBar();
     void drawMagicGem() const;
+    void startDragonDefeatCinematic();
+    void updateDragonDefeatCinematic(float deltaTime);
+    void updateDragonDeathEffects(float deltaTime);
+    void drawDragonDeathEffects();
 };

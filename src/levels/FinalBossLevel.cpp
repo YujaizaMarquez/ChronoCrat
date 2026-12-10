@@ -290,7 +290,11 @@ void FinalBossLevel::updateLevel(
                 activeEncounterIndex = -1;
             }
             levelCompleted = true;
-            triggerVictory();
+            if (game != nullptr)
+            {
+                game->completeFinalBoss();
+                game->startCredits();
+            }
         }
         return;
     }

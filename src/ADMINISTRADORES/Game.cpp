@@ -17,10 +17,11 @@
 #include "levels/Level_Future/FutureLevel2.hpp"
 #include "levels/Level_Future/FutureMiniBoss.hpp"
 #include "levels/FinalBossLevel.hpp"
-#include "States/UpgradeShopState.hpp"
 #include "State.hpp"
 #include "States/Menu.hpp"
 #include "States/LobbyState.hpp"
+#include "States/CreditsState.hpp"
+#include "States/UpgradeShopState.hpp"
 #include <utility>
 #include <algorithm>
 #include <cmath>
@@ -207,6 +208,17 @@ void Game::returnToLobby()
     };
 }
 
+void Game::startCredits()
+{
+    pendingTransition = [this]()
+    {
+        states.clear();
+        levelTree.release_all_states();
+        hasActiveEra = false;
+        pushState(std::make_shared<CreditsState>(window.get(), this));
+    };
+}
+
 void Game::retryCurrentLevel()
 {
     pendingTransition = [this]()
@@ -278,6 +290,7 @@ bool Game::startNewGame()
     }
 
     levelTree.reset_progress();
+    gemFragments = {false, false, false};
     accumulatedCoins = unlockAllLevels
         ? GameConfig::Admin::CheatCoins
         : 0;
@@ -527,6 +540,70 @@ bool Game::completeFinalBoss()
     }
 
     return canFightFinalBoss() && levelTree.complete_final_boss();
+}
+
+bool Game::collectGemFragment(LevelEra era)
+{
+    std::size_t index = 0;
+    switch (era)
+    {
+        case LevelEra::Past: index = 0; break;
+        case LevelEra::Present: index = 1; break;
+        case LevelEra::Future: index = 2; break;
+        default: return false;
+    }
+
+    gemFragments[index] = true;
+
+    // Marca la era y su mini-jefe como completados en LevelTree sin importar el orden
+    const int levelsPerEra = levelTree.get_levels_per_era();
+    for (int number = 1; number <= levelsPerEra; ++number)
+    {
+        levelTree.set_node_completed(
+            LevelInfo::Type::Level, era, number, true);
+    }
+    levelTree.set_node_completed(
+        LevelInfo::Type::MiniBoss, era, 0, true);
+    hasActiveEra = false;
+
+    return hasAllGemFragments();
+}
+
+bool Game::hasGemFragment(LevelEra era) const
+{
+    switch (era)
+    {
+        case LevelEra::Past: return gemFragments[0];
+        case LevelEra::Present: return gemFragments[1];
+        case LevelEra::Future: return gemFragments[2];
+        default: return false;
+    }
+}
+
+int Game::getCollectedGemFragmentCount() const
+{
+    return (gemFragments[0] ? 1 : 0) +
+           (gemFragments[1] ? 1 : 0) +
+           (gemFragments[2] ? 1 : 0);
+}
+
+bool Game::hasAllGemFragments() const
+{
+    return gemFragments[0] && gemFragments[1] && gemFragments[2];
+}
+
+void Game::launchFinalBossFromVictory()
+{
+    pendingTransition = [this]()
+    {
+        states.clear();
+        levelTree.release_all_states();
+        hasActiveEra = false;
+        if (!startFinalBoss())
+        {
+            pushState(std::make_shared<LobbyState>(window.get(), this));
+        }
+    };
 }
 
 void Game::addAccumulatedCoins(std::uint64_t amount)
@@ -1490,6 +1567,13 @@ bool Game::loadGameFromSlot(int slot)
             }
         }
     }
+
+    gemFragments[0] = levelTree.is_node_completed(
+    LevelInfo::Type::MiniBoss, LevelEra::Past, 0);
+    gemFragments[1] = levelTree.is_node_completed(
+        LevelInfo::Type::MiniBoss, LevelEra::Present, 0);
+    gemFragments[2] = levelTree.is_node_completed(
+        LevelInfo::Type::MiniBoss, LevelEra::Future, 0);
 
     accumulatedCoins = data.accumulatedCoins;
     pendingMedkitHealAmounts.clear();

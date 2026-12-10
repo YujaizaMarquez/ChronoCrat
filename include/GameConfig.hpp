@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <SFML/Graphics/Color.hpp>
 
+
 namespace GameConfig
 {
 struct Rect
@@ -129,6 +130,15 @@ inline constexpr unsigned int EnemyDropMinimumValue = 1;
 inline constexpr unsigned int EnemyDropMaximumValue = 10;
 inline constexpr float PickupNoticeDuration = 1.2f;
 inline constexpr float PickupNoticeRiseSpeed = 35.f;
+}
+
+namespace Gem
+{
+inline constexpr char FragmentImagePath[] = "assets/gema_fragmento.png";
+inline constexpr char CompleteImagePath[] = "assets/gema_completa.png";
+inline constexpr float PickupRadius = 85.f;
+inline constexpr float FragmentVisualSize = 56.f;
+inline constexpr float CompleteVisualSize = 86.f;
 }
 
 namespace Bullet

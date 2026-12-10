@@ -4,6 +4,7 @@
 #include "State.hpp"
 #include "item/CoinItem.hpp"
 #include "item/Inventory.hpp"
+#include "levels/LevelTree.hpp"
 #include <array.hpp>
 #include <memory>
 #include <optional>
@@ -114,6 +115,14 @@ protected:
     void addWorldItem(std::unique_ptr<Item> item);
     void spawnEnemyDrop(const sf::Vector2f& position);
 
+    void spawnEraGemFragment(
+    LevelEra era,
+    const sf::Vector2f& position,
+    float pickupRadius = GameConfig::Gem::PickupRadius,
+    std::function<void()> onCollected = nullptr);
+    bool hasEraGemFragment() const;
+    bool isGemCinematicActive() const;
+
 private:
     struct WorldCoinDrop
     {
@@ -169,5 +178,61 @@ private:
     void drawAmountNotice(
         std::uint64_t amount,
         const sf::Vector2f& position,
+        const sf::Color& color);
+
+    enum class GemCinematicPhase
+    {
+        None,
+        FragmentAcquired,
+        Orbiting,
+        Merging,
+        WhiteFlash,
+        PortalOpen
+    };
+
+    bool eraGemSpawned = false;
+    bool eraGemCollected = false;
+    LevelEra eraGemEra = LevelEra::None;
+    sf::Vector2f eraGemPosition{0.f, 0.f};
+    float eraGemPickupRadius = GameConfig::Gem::PickupRadius;
+    float eraGemPulseTimer = 0.f;
+    std::function<void()> onEraGemCollected;
+
+    GemCinematicPhase gemCinematicPhase = GemCinematicPhase::None;
+    float gemCinematicTimer = 0.f;
+    float gemPortalAnimTimer = 0.f;
+    float gemFlashAlpha = 0.f;
+    sf::Vector2f gemCinematicCenter{0.f, 0.f};
+
+    bool gemTexturesAttempted = false;
+    bool gemFragmentTextureLoaded = false;
+    bool gemCompleteTextureLoaded = false;
+    sf::Texture gemFragmentTexture;
+    sf::Texture gemCompleteTexture;
+
+    void ensureGemTexturesLoaded();
+    void updateEraGemFragment(float deltaTime);
+    void updateGemCinematic(float deltaTime);
+    void drawEraGemFragment();
+    void drawGemCinematicWorld();
+    void drawGemCinematicOverlay();
+    void drawGemFragmentVisual(
+        const sf::Vector2f& position,
+        float scaleMultiplier,
+        const sf::Color& auraColor,
+        float rotationDeg);
+    void drawCompleteGemVisual(
+        const sf::Vector2f& position,
+        float scaleMultiplier,
+        float pulse);
+    void drawWhitePortal(
+        const sf::Vector2f& center,
+        float openFactor,
+        float time);
+    int gemCollectedCountForBanner = 0;
+    void drawGemBannerText(
+        const std::string& text,
+        const sf::Vector2f& center,
+        float pixelSize,
         const sf::Color& color);
 };

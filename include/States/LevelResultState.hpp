@@ -17,7 +17,8 @@ public:
         sf::RenderWindow* window,
         Game* game,
         State& backgroundLevel,
-        Result result);
+        Result result,
+        bool nextIsFinalBoss = false);
 
     void update(float deltaTime) override;
     void handleEvent(sf::Event& event) override;
@@ -38,4 +39,5 @@ private:
         const sf::Vector2f& center,
         float pixelSize,
         const sf::Color& color);
+    bool nextIsFinalBoss = false;
 };

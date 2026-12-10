@@ -355,8 +355,9 @@ void FutureMiniBoss::updateLevel(
         screenFlashTimer = std::max(0.f, screenFlashTimer - deltaTime);
         damageFlashTimer = std::max(0.f, damageFlashTimer - deltaTime);
 
-        if (bossDefeatTimer <= 0.f && !levelCompleted)
+        if (bossDefeatTimer <= 0.f && !hasEraGemFragment())
         {
+            bossDefeatCinematic = false;
             bossEnemy = nullptr;
             enemies.clear();
             enteringEnemies.clear();
@@ -365,8 +366,14 @@ void FutureMiniBoss::updateLevel(
                 completeEncounter(activeEncounterIndex);
                 activeEncounterIndex = -1;
             }
-            levelCompleted = true;
-            triggerVictory();
+            spawnEraGemFragment(
+                LevelEra::Future,
+                bossLastPosition,
+                GameConfig::Gem::PickupRadius * getWorldScale(window),
+                [this]()
+                {
+                    levelCompleted = true;
+                });
         }
         return;
     }
@@ -509,7 +516,7 @@ void FutureMiniBoss::updateLevel(
         enteringEnemies.clear();
         completeEncounter(activeEncounterIndex);
         activeEncounterIndex = -1;
-        if (areAllEncountersCompleted() && !levelCompleted)
+        if (areAllEncountersCompleted() && !levelCompleted && !hasEraGemFragment())
         {
             levelCompleted = true;
             triggerVictory();

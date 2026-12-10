@@ -309,16 +309,25 @@ void PastLevel3::updateLevel(
     std::optional<LevelArenaBounds> activeArenaBounds)
 {
     const float dt = std::max(0.f, deltaTime);
+    fogTimer += dt;
+    gemPulseTimer += dt;
+    stompImpactRemaining = std::max(0.f, stompImpactRemaining - dt);
+    biteImpactRemaining = std::max(0.f, biteImpactRemaining - dt);
+    landingImpactRemaining = std::max(0.f, landingImpactRemaining - dt);
+
+    if (dragonDefeatCinematic)
+    {
+        player.update(dt, false);
+        updateDragonDefeatCinematic(dt);
+        updateDragonDeathEffects(dt);
+        return;
+    }
+
+    updateDragonDeathEffects(dt);
+
     const sf::Vector2f previousPlayerPosition = player.getPosition();
     player.update(dt, !playerDefeated);
     resolveMovement(player, previousPlayerPosition, activeArenaBounds);
-    fogTimer += dt;
-    gemPulseTimer += dt;
-    stompImpactRemaining =
-        std::max(0.f, stompImpactRemaining - dt);
-    biteImpactRemaining = std::max(0.f, biteImpactRemaining - dt);
-    landingImpactRemaining =
-        std::max(0.f, landingImpactRemaining - dt);
 
     if (burnRemaining > 0.f)
     {
@@ -915,8 +924,11 @@ void PastLevel3::updatePhaseThresholds()
 
     if (dragon->getHp() <= 0)
     {
-        gemAvailable = true;
         dragon->setHp(0);
+        if (!dragonDefeatCinematic && !gemAvailable)
+        {
+            startDragonDefeatCinematic();
+        }
         return;
     }
 
@@ -975,31 +987,6 @@ void PastLevel3::beginPhase(int nextPhase)
 
 void PastLevel3::updateGem()
 {
-    if (!gemAvailable || gemCollected || dragon == nullptr)
-    {
-        return;
-    }
-
-    if (distanceSquared(player.getPosition(), dragon->getPosition()) <=
-        std::pow(dragonData.gemPickupRadius * worldScale, 2.f))
-    {
-        gemCollected = true;
-        player.addCoins(dragonData.rewardCoins);
-        if (game != nullptr)
-        {
-            game->addAccumulatedCoins(dragonData.rewardCoins);
-        }
-        if (activeEncounterIndex >= 0)
-        {
-            completeEncounter(activeEncounterIndex);
-            activeEncounterIndex = -1;
-        }
-        if (!levelCompleted)
-        {
-            levelCompleted = true;
-            triggerMiniBossVictory();
-        }
-    }
 }
 
 void PastLevel3::startBurning()
@@ -1112,6 +1099,9 @@ void PastLevel3::drawWorld()
     {
         dragon->draw(*window);
     }
+
+    drawDragonDeathEffects();
+    
     if (landingImpactRemaining > 0.f)
     {
         const float progress =
@@ -1228,7 +1218,7 @@ void PastLevel3::drawWorld()
     }
 
     drawMagicGem();
-    if (dragon != nullptr)
+    if (dragon != nullptr && !dragonDefeatCinematic)
     {
         drawDragonHealthBar();
         if (phase == 1 && stompWindupRemaining > 0.f)
@@ -1410,7 +1400,7 @@ void PastLevel3::drawHud()
         GameConfig::PastLevel3::PlayerHealthBarColor);
     window->draw(playerHealth);
 
-    if (dragon != nullptr && !gemCollected)
+    if (dragon != nullptr && !dragonDefeatCinematic && !gemAvailable && !gemCollected)
     {
         const sf::Vector2u size = window->getSize();
         const float left =
@@ -1454,7 +1444,7 @@ void PastLevel3::drawHud()
         }
     }
 
-    if (dragon != nullptr && !gemCollected)
+    if (dragon != nullptr && !dragonDefeatCinematic && !gemAvailable && !gemCollected)
     {
         const sf::Vector2u size = window->getSize();
         const float indicatorWidth = 28.f;
@@ -1475,6 +1465,35 @@ void PastLevel3::drawHud()
                     : sf::Color(92, 75, 96, 220));
             window->draw(marker);
         }
+    }
+
+    const sf::Vector2u winSize = window->getSize();
+    const float winW = static_cast<float>(winSize.x);
+    const float winH = static_cast<float>(winSize.y);
+
+    if (dragonDefeatCinematic)
+    {
+        const float barH = std::min(58.f, winH * 0.065f);
+        sf::RectangleShape topBar({winW, barH});
+        topBar.setPosition({0.f, 0.f});
+        topBar.setFillColor(sf::Color(8, 6, 12, 225));
+        window->draw(topBar);
+
+        sf::RectangleShape bottomBar({winW, barH});
+        bottomBar.setPosition({0.f, winH - barH});
+        bottomBar.setFillColor(sf::Color(8, 6, 12, 225));
+        window->draw(bottomBar);
+    }
+
+    if (deathFlashAlpha > 0.5f)
+    {
+        sf::RectangleShape flash({winW, winH});
+        flash.setFillColor(sf::Color(
+            248,
+            235,
+            255,
+            static_cast<std::uint8_t>(std::clamp(deathFlashAlpha, 0.f, 255.f))));
+        window->draw(flash);
     }
 }
 
@@ -1615,42 +1634,244 @@ void PastLevel3::drawDragonHealthBar()
 
 void PastLevel3::drawMagicGem() const
 {
-    if (!gemAvailable || gemCollected || dragon == nullptr)
+}
+
+void PastLevel3::startDragonDefeatCinematic()
+{
+    if (dragon == nullptr)
     {
         return;
     }
 
-    const float scale = worldScale;
-    const sf::Vector2f position = dragon->getPosition();
-    const float pulse = 1.f + 0.12f * std::sin(gemPulseTimer * 5.f);
-    sf::ConvexShape gem(6);
-    gem.setPoint(0, {0.f, -30.f * scale * pulse});
-    gem.setPoint(1, {23.f * scale * pulse, -9.f * scale});
-    gem.setPoint(2, {17.f * scale, 22.f * scale * pulse});
-    gem.setPoint(3, {0.f, 34.f * scale * pulse});
-    gem.setPoint(4, {-17.f * scale, 22.f * scale * pulse});
-    gem.setPoint(5, {-23.f * scale * pulse, -9.f * scale});
-    gem.setPosition({
-        position.x,
-        position.y - 65.f * scale
-    });
-    gem.setFillColor(sf::Color(120, 74, 226, 245));
-    gem.setOutlineColor(sf::Color(117, 231, 255));
-    gem.setOutlineThickness(3.f * scale);
-    window->draw(gem);
+    dragonDefeatCinematic = true;
+    dragonDefeatTimer = 0.f;
+    dragonDefeatBurstTick = 0.f;
+    deathFlashAlpha = 0.f;
+    dragonDeathBursts.clear();
 
-    for (int index = 0; index < 4; ++index)
+    dragonDeathPosition = {
+        dragon->getPosition().x,
+        dragonData.spawnMapY * worldScale
+    };
+
+    // Limpia peligros y caballeros para que el jugador no reciba dano durante la escena
+    fireProjectiles.clear();
+    firePatches.clear();
+    playerBullets.clear();
+    knights.clear();
+    burnRemaining = 0.f;
+    stompWindupRemaining = 0.f;
+    biteWindupRemaining = 0.f;
+    breathWindupRemaining = 0.f;
+    breathRemaining = 0.f;
+    dragonFlying = false;
+
+    if (dragon->hasAnimationClip("die"))
     {
-        const float angle = gemPulseTimer * 2.f +
-                            static_cast<float>(index) * 1.5708f;
-        sf::CircleShape sparkle(3.f * scale);
-        sparkle.setOrigin({3.f * scale, 3.f * scale});
-        sparkle.setPosition({
-            position.x + std::cos(angle) * 32.f * scale,
-            position.y - 65.f * scale +
-                std::sin(angle) * 36.f * scale
-        });
-        sparkle.setFillColor(sf::Color(235, 255, 255, 240));
-        window->draw(sparkle);
+        dragon->playAnimation("die", true);
+    }
+    else
+    {
+        dragon->playAnimation("idle", true);
+    }
+}
+
+void PastLevel3::updateDragonDefeatCinematic(float deltaTime)
+{
+    constexpr float TotalDuration = 2.25f;
+    constexpr float CollapseDuration = 0.45f;
+    constexpr float BurstInterval = 0.22f;
+
+    dragonDefeatTimer += deltaTime;
+    dragonDefeatBurstTick -= deltaTime;
+
+    if (dragon != nullptr)
+    {
+        // Si el dragon murio volando, desplomarlo al suelo con onda de impacto
+        if (dragonFlightHeight > 0.f)
+        {
+            const float dropSpeed =
+                (dragonData.flightAltitudeMapY * worldScale) / CollapseDuration;
+            dragonFlightHeight = std::max(0.f, dragonFlightHeight - dropSpeed * deltaTime);
+            if (dragonFlightHeight <= 0.f)
+            {
+                landingImpactRemaining = dragonData.landingImpactDuration;
+                landingImpactPosition = dragonDeathPosition;
+            }
+        }
+
+        const float progress = std::clamp(dragonDefeatTimer / TotalDuration, 0.f, 1.f);
+        const float tremor =
+            std::sin(dragonDefeatTimer * 58.f) * 11.f * worldScale * (1.f - progress * 0.45f);
+        const float currentY = dragonDeathPosition.y - dragonFlightHeight;
+
+        dragon->setPosition({dragonDeathPosition.x + tremor, currentY});
+        dragon->update(deltaTime);
+
+        if (dragonDefeatBurstTick <= 0.f)
+        {
+            dragonDefeatBurstTick = BurstInterval;
+            const float seed = dragonDefeatTimer * 19.3f;
+            const sf::Vector2f offset{
+                std::cos(seed) * 62.f * worldScale,
+                -70.f * worldScale + std::sin(seed * 1.7f) * 44.f * worldScale
+            };
+            const bool arcane = (static_cast<int>(dragonDefeatTimer * 5.f) % 2) == 0;
+            dragonDeathBursts.append(DragonDeathBurst{
+                sf::Vector2f{dragonDeathPosition.x, currentY} + offset,
+                0.f,
+                0.48f,
+                (76.f + 28.f * progress) * worldScale,
+                arcane ? sf::Color(185, 72, 240) : sf::Color(255, 115, 32),
+                arcane ? sf::Color(240, 225, 255) : sf::Color(255, 240, 170)
+            });
+        }
+
+        // Destello acumulativo en los ultimos 0.65 s antes de desintegrarse
+        if (dragonDefeatTimer >= TotalDuration - 0.65f)
+        {
+            const float flashT = std::clamp(
+                (dragonDefeatTimer - (TotalDuration - 0.65f)) / 0.65f,
+                0.f,
+                1.f);
+            deathFlashAlpha = flashT * 240.f;
+        }
+    }
+
+    if (dragonDefeatTimer >= TotalDuration)
+    {
+        // Explosion final al desaparecer el dragon
+        for (int i = 0; i < 3; ++i)
+        {
+            const float angle = static_cast<float>(i) * 2.094395f;
+            dragonDeathBursts.append(DragonDeathBurst{
+                {
+                    dragonDeathPosition.x + std::cos(angle) * 28.f * worldScale,
+                    dragonDeathPosition.y - 55.f * worldScale +
+                        std::sin(angle) * 20.f * worldScale
+                },
+                0.f,
+                0.62f,
+                (115.f + static_cast<float>(i) * 22.f) * worldScale,
+                sf::Color(195, 105, 255),
+                sf::Color(255, 250, 255)
+            });
+        }
+
+        dragon.reset();
+        dragonDefeatCinematic = false;
+        deathFlashAlpha = 245.f;
+        gemAvailable = true;
+
+        // Asegura que el fragmento caiga siempre dentro de la zona caminable
+        const float marginX = 95.f * worldScale;
+        const sf::Vector2f gemPos{
+            std::clamp(
+                dragonDeathPosition.x,
+                worldBounds.position.x + marginX,
+                worldBounds.position.x + worldBounds.size.x - marginX),
+            std::clamp(
+                dragonDeathPosition.y,
+                GameConfig::PastLevel3::WalkableMinimumMapY * worldScale,
+                GameConfig::PastLevel3::WalkableMaximumMapY * worldScale)
+        };
+
+        spawnEraGemFragment(
+            LevelEra::Past,
+            gemPos,
+            std::max(dragonData.gemPickupRadius, GameConfig::Gem::PickupRadius) * worldScale,
+            [this]()
+            {
+                gemCollected = true;
+                player.addCoins(dragonData.rewardCoins);
+                if (game != nullptr)
+                {
+                    game->addAccumulatedCoins(dragonData.rewardCoins);
+                }
+                if (activeEncounterIndex >= 0)
+                {
+                    completeEncounter(activeEncounterIndex);
+                    activeEncounterIndex = -1;
+                }
+                levelCompleted = true;
+            });
+    }
+}
+
+void PastLevel3::updateDragonDeathEffects(float deltaTime)
+{
+    if (!dragonDefeatCinematic && deathFlashAlpha > 0.f)
+    {
+        deathFlashAlpha = std::max(0.f, deathFlashAlpha - deltaTime * 290.f);
+    }
+
+    for (std::size_t i = 0; i < dragonDeathBursts.size();)
+    {
+        dragonDeathBursts[i].timer += deltaTime;
+        if (dragonDeathBursts[i].timer >= dragonDeathBursts[i].duration)
+        {
+            dragonDeathBursts.remove_pos(i);
+        }
+        else
+        {
+            ++i;
+        }
+    }
+}
+
+void PastLevel3::drawDragonDeathEffects()
+{
+    // Nucleo de energia creciendo en el pecho del dragon antes de disolverse
+    if (dragonDefeatCinematic && dragon != nullptr && dragonDefeatTimer > 1.25f)
+    {
+        const float chargeT = std::clamp((dragonDefeatTimer - 1.25f) / 1.0f, 0.f, 1.f);
+        const sf::Vector2f corePos{
+            dragon->getPosition().x,
+            dragon->getPosition().y - 68.f * worldScale
+        };
+
+        for (int i = 0; i < 6; ++i)
+        {
+            const float deg = dragonDefeatTimer * 140.f + static_cast<float>(i) * 60.f;
+            const float rayLen = (65.f + 150.f * chargeT) * worldScale;
+            sf::RectangleShape ray({(6.f + 6.f * chargeT) * worldScale, rayLen});
+            ray.setOrigin({ray.getSize().x * 0.5f, rayLen * 0.5f});
+            ray.setPosition(corePos);
+            ray.setRotation(sf::degrees(deg));
+            ray.setFillColor(sf::Color(
+                245, 220, 255, static_cast<std::uint8_t>(90.f + 145.f * chargeT)));
+            window->draw(ray);
+        }
+
+        const float coreR = (18.f + 64.f * chargeT) * worldScale;
+        sf::CircleShape core(coreR);
+        core.setOrigin({coreR, coreR});
+        core.setPosition(corePos);
+        core.setFillColor(sf::Color(
+            245, 230, 255, static_cast<std::uint8_t>(140.f + 115.f * chargeT)));
+        window->draw(core);
+    }
+
+    for (std::size_t i = 0; i < dragonDeathBursts.size(); ++i)
+    {
+        const DragonDeathBurst& burst = dragonDeathBursts[i];
+        const float p = std::clamp(burst.timer / burst.duration, 0.f, 1.f);
+        const float radius = burst.maxRadius * (0.25f + 0.75f * p);
+        const auto alpha = static_cast<std::uint8_t>((1.f - p) * 225.f);
+
+        sf::CircleShape outer(radius);
+        outer.setOrigin({radius, radius});
+        outer.setPosition(burst.position);
+        outer.setFillColor(sf::Color(
+            burst.outerColor.r, burst.outerColor.g, burst.outerColor.b, alpha));
+        window->draw(outer);
+
+        const float innerR = radius * 0.52f;
+        sf::CircleShape inner(innerR);
+        inner.setOrigin({innerR, innerR});
+        inner.setPosition(burst.position);
+        inner.setFillColor(sf::Color(
+            burst.coreColor.r, burst.coreColor.g, burst.coreColor.b, alpha));
+        window->draw(inner);
     }
 }

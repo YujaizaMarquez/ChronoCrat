@@ -11,6 +11,7 @@
 #include "levels/LevelTree.hpp"
 #include <string>
 #include <vector>
+#include <array>
 
 class Player;
 
@@ -19,6 +20,7 @@ class Game
     private:
         std::unique_ptr<sf::RenderWindow> window;
         Designar::DynStack<std::shared_ptr<State>> states;
+        std::array<bool, 3> gemFragments{false, false, false};
         LevelTree levelTree;
         bool hasActiveEra = false;
         bool unlockAllLevels = false;
@@ -67,6 +69,7 @@ class Game
     void pushState(std::shared_ptr<State> state);
     void popState();
     void returnToMainMenu();
+    void startCredits();
     void returnToLobby();
     void retryCurrentLevel();
     void startNextLevel();
@@ -124,5 +127,10 @@ class Game
     SaveData buildSaveData() const;
     bool saveGameToSlot(int slot) const;
     bool loadGameFromSlot(int slot);
+    bool collectGemFragment(LevelEra era);
+    bool hasGemFragment(LevelEra era) const;
+    int getCollectedGemFragmentCount() const;
+    bool hasAllGemFragments() const;
+    void launchFinalBossFromVictory();
     void run();
 };
