@@ -45,6 +45,7 @@ constexpr float Tank1ActivateX = 1080.f;
 constexpr float Tank1X = 1520.f;
 constexpr float Tank2ActivateX = 3350.f;
 constexpr float Tank2X = 3950.f;
+constexpr float ExtraTankX = 4300.f;
 constexpr float TankY = 620.f;
 constexpr int MaxCarriedBombs = 6;
 constexpr float BombPickupRadiusMap = 85.f;
@@ -126,6 +127,7 @@ Level2Present::Level2Present(sf::RenderWindow* window, Game* game)
 
     guardTextures.load();
     tank.loadAssets();
+    extraTank.loadAssets();
     maduroBoss.loadAssets({MaduroX * scale, MaduroY * scale}, scale, MapWidth * scale);
     maduroBoss.setProjectileCallback(
         [this](const sf::Vector2f& muzzle, int damage)
@@ -563,6 +565,19 @@ void Level2Present::updateThrownBombs(float dt, float scale)
                     tank.applyBombDamage();
                 }
             }
+            if (extraTank.isAlive())
+            {
+                const sf::FloatRect box = extraTank.getHitbox();
+                const sf::Vector2f closest{
+                    std::clamp(b.target.x, box.position.x, box.position.x + box.size.x),
+                    std::clamp(b.target.y, box.position.y, box.position.y + box.size.y)
+                };
+                const sf::Vector2f diff = b.target - closest;
+                if (diff.x * diff.x + diff.y * diff.y <= blastRadiusSq)
+                {
+                    extraTank.applyBombDamage();
+                }
+            }
 
             // También daña enemigos en área
             for (const std::unique_ptr<PresentGuard>& g : guards)
@@ -663,6 +678,10 @@ void Level2Present::updatePlayerBullets(float dt)
     {
         targets.append(&tank);
     }
+    if (extraTank.isAlive())
+    {
+        targets.append(&extraTank);
+    }
     if (maduroBoss.isEncounterActive() && !maduroBoss.isEscaping())
     {
         targets.append(&maduroBoss);
@@ -703,6 +722,7 @@ void Level2Present::updateRockets(float dt, float scale)
         bool detonated =
             r.remainingLifetime <= 0.f || r.position.x < 0.f || r.position.x > maxWorldX;
         bool directTankHit = false;
+        bool directExtraTankHit = false;
 
         if (!detonated && tank.isAlive())
         {
@@ -715,6 +735,19 @@ void Level2Present::updateRockets(float dt, float scale)
             {
                 detonated = true;
                 directTankHit = true;
+            }
+        }
+        if (!detonated && extraTank.isAlive())
+        {
+            const sf::FloatRect tankBox = extraTank.getHitbox();
+            if (tankBox.contains(r.position) ||
+            (std::abs(r.position.x - (tankBox.position.x + tankBox.size.x * 0.5f)) <=
+                tankBox.size.x * 0.55f &&
+            std::abs(r.position.y - (tankBox.position.y + tankBox.size.y * 0.5f)) <=
+                tankBox.size.y * 0.65f))
+            {
+                detonated = true;
+                directExtraTankHit = true;
             }
         }
 
@@ -757,6 +790,19 @@ void Level2Present::updateRockets(float dt, float scale)
                 if (directTankHit || diff.x * diff.x + diff.y * diff.y <= splashRadiusSq)
                 {
                     tank.applyRocketDamage();
+                }
+            }
+            if (extraTank.isAlive())
+            {
+                const sf::FloatRect box = extraTank.getHitbox();
+                const sf::Vector2f closest{
+                    std::clamp(r.position.x, box.position.x, box.position.x + box.size.x),
+                    std::clamp(r.position.y, box.position.y, box.position.y + box.size.y)
+                };
+                const sf::Vector2f diff = r.position - closest;
+                if (directExtraTankHit || diff.x * diff.x + diff.y * diff.y <= splashRadiusSq)
+                {
+                    extraTank.applyRocketDamage();
                 }
             }
 
@@ -865,12 +911,16 @@ void Level2Present::updateTankProgression(float dt, float scale)
     {
         tank.activate({Tank1X * scale, TankY * scale}, scale);
     }
-    else if (!tank.isActive() && tankStage == 1 && playerX >= Tank2ActivateX * scale)
+    else if (!tankPairActivated && tankStage == 1 && playerX >= Tank2ActivateX * scale)
     {
         tank.activate({Tank2X * scale, TankY * scale}, scale);
+        extraTank.activate({ExtraTankX * scale, TankY * scale}, scale);
+        tankPairActivated = true;
     }
 
     tank.updateTank(
+    dt,scale,player,getPlayerHurtbox(),WalkableMinY * scale,WalkableMaxY * scale,!maduroBoss.isEscaping());
+    extraTank.updateTank(
     dt,scale,player,getPlayerHurtbox(),WalkableMinY * scale,WalkableMaxY * scale,!maduroBoss.isEscaping());
 
     if (tank.consumeDestroyedEvent())
@@ -883,6 +933,18 @@ void Level2Present::updateTankProgression(float dt, float scale)
             tankReinforcementsTimer = 1.8f;
         }
         else
+        {
+            if (!tank.isAlive() && !extraTank.isAlive())
+            {
+                tankStage = 2;
+            }
+        }
+    }
+
+    if (extraTank.consumeDestroyedEvent())
+    {
+        spawnEnemyDrop(extraTank.getPosition());
+        if (tankStage == 1 && !tank.isAlive())
         {
             tankStage = 2;
         }
@@ -899,7 +961,9 @@ void Level2Present::updateTankProgression(float dt, float scale)
     }
 
     // Reaparición automática de bomba explosiva si el jugador se queda sin bombas ante un tanque
-    if (tank.isAlive() && carriedExplosiveBombs == 0 && thrownBombs.empty())
+    if ((tank.isAlive() || extraTank.isAlive()) &&
+        carriedExplosiveBombs == 0 &&
+        thrownBombs.empty())
     {
         const float nearSq = (440.f * scale) * (440.f * scale);
         bool hasNear = false;
@@ -1065,6 +1129,10 @@ void Level2Present::updateLevel(
         {
             player.attackTarget(tank);
         }
+        if (extraTank.isAlive())
+        {
+            player.attackTarget(extraTank);
+        }
         if (maduroBoss.isEncounterActive())
         {
             player.attackTarget(maduroBoss);
@@ -1219,6 +1287,10 @@ void Level2Present::drawWorld()
     {
         entities.push_back(&tank);
     }
+    if (extraTank.isAlive())
+    {
+        entities.push_back(&extraTank);
+    }
     entities.push_back(&maduroBoss);
     for (const std::unique_ptr<PresentGuard>& g : guards)
     {
@@ -1255,6 +1327,7 @@ void Level2Present::drawWorld()
     }
 
     tank.drawEffects(*window, scale);
+    extraTank.drawEffects(*window, scale);
     drawBombsAndRockets(scale);
 }
 
@@ -1436,6 +1509,16 @@ void Level2Present::drawHud()
             {240.f, 16.f},
             tank.getHp(),
             tank.getMaxHp(),
+            sf::Color(230, 95, 45));
+    }
+    if (extraTank.isAlive())
+    {
+        drawPixelText("TANQUE 2", {140.f, 98.f}, 2.0f, sf::Color(255, 185, 95));
+        drawHealthBar(
+            {20.f, 108.f},
+            {240.f, 16.f},
+            extraTank.getHp(),
+            extraTank.getMaxHp(),
             sf::Color(230, 95, 45));
     }
 
