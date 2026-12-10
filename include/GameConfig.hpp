@@ -1012,7 +1012,7 @@ struct MixedArenaLayout
 };
 
 // Cambia esta ruta y dimensiones cuando tengas el fondo definitivo del nivel 3
-inline constexpr char BackgroundPath[] = "assets/futuro/fondo_futuro.jpeg";
+inline constexpr char BackgroundPath[] = "assets/futuro/de_momento.jpeg";
 inline constexpr float MapImageWidth = 6400.f;
 inline constexpr float MapImageHeight = 704.f;
 
@@ -1101,7 +1101,7 @@ inline constexpr char DataPath[] = "data/jefe_final.json";
 inline constexpr char BossName[] = "EL INNOMBRABLE";
 
 // Fondo temporal hasta que tus compañeros entreguen el escenario final
-inline constexpr char BackgroundPath[] = "assets/fondo_postapocaliptico_6400x704.png";
+inline constexpr char BackgroundPath[] = "assets/mapa_sala_del_tiempo_6400x704.png";
 inline constexpr float MapImageWidth = 6400.f;
 inline constexpr float MapImageHeight = 704.f;
 
