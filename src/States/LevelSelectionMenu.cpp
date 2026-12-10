@@ -14,6 +14,14 @@ const sf::Color UnavailableNodeColor(255, 105, 180);
 const sf::Color AvailableNodeColor(255, 220, 75);
 const sf::Color CompletedNodeColor(95, 220, 145);
 
+std::size_t getLevelNodeCount(const Game* game, LevelEra era)
+{
+    const int levelCount = game == nullptr
+        ? 2
+        : game->getLevelTree().get_levels_per_era(era);
+    return static_cast<std::size_t>(levelCount + 1);
+}
+
 void drawNodeGlow(sf::RenderWindow& window, const sf::CircleShape& node)
 {
     const sf::Vector2f scale = node.getScale();
@@ -157,14 +165,16 @@ void LevelSelectionMenu::initializeTree()
         width * 0.82f
     };
     const float fullLevelY[] = {
-        height * 0.27f,
-        height * 0.44f,
-        height * 0.61f
+        height * 0.20f,
+        height * 0.38f,
+        height * 0.56f,
+        height * 0.74f
     };
     const float zoomLevelY[] = {
-        height * 0.32f,
-        height * 0.52f,
-        height * 0.72f
+        height * 0.22f,
+        height * 0.40f,
+        height * 0.58f,
+        height * 0.76f
     };
     const float nodeRadius = zoomed ? 62.f : 48.f;
 
@@ -196,6 +206,12 @@ void LevelSelectionMenu::initializeTree()
             levels[era][level].setRadius(nodeRadius);
             levels[era][level].setOrigin({nodeRadius, nodeRadius});
             levels[era][level].setPosition(levelPositions[era][level]);
+        }
+        for (std::size_t level = getLevelNodeCount(game, eraValues[era]);
+             level < levels[era].size();
+             ++level)
+        {
+            levels[era][level].setRadius(0.f);
         }
     }
 }
@@ -253,15 +269,19 @@ void LevelSelectionMenu::updateNodeColors()
         eraLabels[eraIndex].setOutlineColor(sf::Color(235, 235, 245));
         eraLabels[eraIndex].setOutlineThickness(2.f);
 
-        for (std::size_t levelIndex = 0; levelIndex < levels[eraIndex].size(); ++levelIndex)
+        const std::size_t levelCount =
+            static_cast<std::size_t>(tree.get_levels_per_era(era));
+        for (std::size_t levelIndex = 0;
+             levelIndex <= levelCount;
+             ++levelIndex)
         {
             const int number = static_cast<int>(levelIndex) + 1;
-            const auto* node = levelIndex < 2
+            const auto* node = levelIndex < levelCount
                 ? tree.get_node(LevelInfo::Type::Level, era, number)
                 : miniBoss;
             const bool completed =
                 node != nullptr && node->get_key().completed;
-            const bool available = levelIndex < 2
+            const bool available = levelIndex < levelCount
                 ? (allUnlocked && node != nullptr && node->get_key().has_state()) ||
                       (nextLevel != nullptr &&
                        nextLevel->get_key().number == number &&
@@ -320,9 +340,16 @@ int LevelSelectionMenu::getSelectedNode(sf::Vector2f mousePosition) const
         return 0;
     }
 
+    const LevelEra eraValues[] = {
+        LevelEra::Past,
+        LevelEra::Present,
+        LevelEra::Future
+    };
     for (std::size_t era = 0; era < levels.size(); ++era)
     {
-        for (std::size_t level = 0; level < levels[era].size(); ++level)
+        for (std::size_t level = 0;
+             level < getLevelNodeCount(game, eraValues[era]);
+             ++level)
         {
             if (levels[era][level].getGlobalBounds().contains(mousePosition))
             {
@@ -352,9 +379,16 @@ void LevelSelectionMenu::updateHover()
             (focusedEra.has_value() ? 1.15f : 0.85f)
     });
 
+    const LevelEra eraValues[] = {
+        LevelEra::Past,
+        LevelEra::Present,
+        LevelEra::Future
+    };
     for (std::size_t era = 0; era < levels.size(); ++era)
     {
-        for (std::size_t level = 0; level < levels[era].size(); ++level)
+        for (std::size_t level = 0;
+             level < getLevelNodeCount(game, eraValues[era]);
+             ++level)
         {
             sf::CircleShape& node = levels[era][level];
             const int nodeId =
@@ -455,15 +489,15 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
         ? (focusedEra == LevelEra::Past ? 0
            : focusedEra == LevelEra::Present ? 1
            : 2)
-        : (selected - 1) / 3;
-    const int stageIndex = (selected - 1) % 3;
+        : (selected - 1) / 4;
+    const int stageIndex = (selected - 1) % 4;
     const LevelEra eraValues[] = {
         LevelEra::Past,
         LevelEra::Present,
         LevelEra::Future
     };
     const LevelEra era = eraValues[eraIndex];
-    if (stageIndex < 2)
+    if (stageIndex < game->getLevelTree().get_levels_per_era(era))
     {
         const int levelNumber = stageIndex + 1;
         const LevelTree& tree = game->getLevelTree();
@@ -554,6 +588,11 @@ void LevelSelectionMenu::draw()
            : 2)
         : levels.size();
     const sf::Vector2f rootPosition = root.getPosition();
+    const LevelEra eraValues[] = {
+        LevelEra::Past,
+        LevelEra::Present,
+        LevelEra::Future
+    };
     for (std::size_t era = 0; era < eraPositions.size(); ++era)
     {
         if (focusedEra.has_value() && era != focusedIndex)
@@ -561,14 +600,20 @@ void LevelSelectionMenu::draw()
             continue;
         }
 
+        const std::size_t nodeCount =
+            getLevelNodeCount(game, eraValues[era]);
         drawConnection(
             {eraPositions[era].x, eraPositions[era].y + eraLabels[era].getSize().y * 0.5f},
             levelPositions[era][0]);
-        drawConnection(levelPositions[era][0], levelPositions[era][1]);
-        drawConnection(levelPositions[era][1], levelPositions[era][2]);
+        for (std::size_t level = 1; level < nodeCount; ++level)
+        {
+            drawConnection(
+                levelPositions[era][level - 1],
+                levelPositions[era][level]);
+        }
         if (!focusedEra.has_value())
         {
-            drawConnection(levelPositions[era][2], rootPosition);
+            drawConnection(levelPositions[era][nodeCount - 1], rootPosition);
         }
     }
 
@@ -582,9 +627,11 @@ void LevelSelectionMenu::draw()
         {
             continue;
         }
-        for (const sf::CircleShape& node : levels[era])
+        for (std::size_t level = 0;
+             level < getLevelNodeCount(game, eraValues[era]);
+             ++level)
         {
-            drawNodeGlow(*window, node);
+            drawNodeGlow(*window, levels[era][level]);
         }
     }
 
@@ -609,15 +656,20 @@ void LevelSelectionMenu::draw()
             era == 1 ? 2.2f : 2.7f,
             sf::Color(25, 28, 38));
 
-        for (std::size_t level = 0; level < levels[era].size(); ++level)
+        const std::size_t levelCount =
+            game == nullptr
+                ? 2
+                : static_cast<std::size_t>(
+                      game->getLevelTree().get_levels_per_era(eraValues[era]));
+        for (std::size_t level = 0; level <= levelCount; ++level)
         {
             window->draw(levels[era][level]);
             drawPixelText(
-                level < 2
+                level < levelCount
                     ? "NIVEL " + std::to_string(level + 1)
                     : "MINI-JEFE",
                 levelPositions[era][level],
-                level < 2 ? 1.8f : 1.55f,
+                level < levelCount ? 1.8f : 1.55f,
                 sf::Color(25, 28, 38));
         }
     }

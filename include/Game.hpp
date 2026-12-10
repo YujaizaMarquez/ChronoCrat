@@ -22,7 +22,7 @@ class Game
         std::unique_ptr<sf::RenderWindow> window;
         Designar::DynStack<std::shared_ptr<State>> states;
         std::array<bool, 3> gemFragments{false, false, false};
-        LevelTree levelTree;
+        LevelTree levelTree{2, 3};
         bool hasActiveEra = false;
         bool unlockAllLevels = false;
         std::string cheatBuffer;

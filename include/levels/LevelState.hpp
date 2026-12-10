@@ -92,6 +92,9 @@ protected:
     void triggerVictory();
     void triggerMiniBossVictory();
     void triggerDefeat();
+    void setBackground(
+        const std::string& backgroundPath,
+        const LevelWorldBounds& newWorldBounds);
     virtual void drawWorld() = 0;
     virtual void drawHud() = 0;
     virtual void spawnEncounter(int encounterIndex, const LevelEncounter& encounter) = 0;
