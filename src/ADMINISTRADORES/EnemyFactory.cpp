@@ -7,6 +7,7 @@
 #include "Robot.hpp"
 #include "Infected.hpp"
 #include "Chavezneitor.hpp"
+#include "Knight.hpp"
 #include "FinalBoss.hpp"
 #include <stdexcept>
 #include <utility>
@@ -46,6 +47,11 @@ EnemyFactory::EnemyFactory()
 
     registerEnemyType("dinosaur", [] {
         return std::make_unique<Dinosaur>();
+    });
+
+    registerEnemyType("knight", [] {
+        return std::make_unique<Knight>(
+            loadKnightData(GameConfig::PastLevel3::KnightDataPath));
     });
 
     registerEnemyType("future_soldier", [] {

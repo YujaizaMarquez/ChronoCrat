@@ -3,6 +3,7 @@
 #include <memory>
 #include <functional>
 #include <cstdint>
+#include "AudioManager.hpp"
 #include "ShopUpgrade.hpp"
 #include "Savemanager.hpp"
 #include "State.hpp"
@@ -38,6 +39,7 @@ class Game
         ShopUpgradeLevels shopUpgradeLevels;
         WeaponUpgradeLevels weaponUpgradeLevels;
         std::function<void()> pendingTransition;
+        AudioManager audioManager;
         void initializeShopUpgradeCatalog();
         void initializeLevelTreeStates();
 
@@ -133,4 +135,5 @@ class Game
     bool hasAllGemFragments() const;
     void launchFinalBossFromVictory();
     void run();
+    AudioManager& getAudioManager();
 };

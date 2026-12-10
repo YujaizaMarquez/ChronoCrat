@@ -103,7 +103,9 @@ private:
     bool sniperDropSpawned = false;
 
     PresentTank tank;
+    PresentTank extraTank;
     int tankStage = 0;
+    bool tankPairActivated = false;
     bool tankReinforcementsPending = false;
     float tankReinforcementsTimer = 0.f;
 
