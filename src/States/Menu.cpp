@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include "include/States/SaveSlotState.hpp"
+#include "include/States/VideoIntroState.hpp"
 #include <memory>
 
 Menu::Menu(sf::RenderWindow* window, Game* game)
@@ -133,7 +134,9 @@ void Menu::handleEvent(sf::Event& event)
             const int selected = getSelectedButton(mousePosition);
             if (selected == 0 && game != nullptr)
             {
-                game->startNewGame();
+                game->pushState(std::make_shared<VideoIntroState>(
+                    window,
+                    game));
             }
             else if (selected == 1 && game != nullptr)
             {

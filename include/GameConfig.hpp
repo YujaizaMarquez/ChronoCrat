@@ -1329,4 +1329,11 @@ inline constexpr int FrameCount = 5;
 inline constexpr float FrameDuration = 0.22f;
 inline constexpr char BackgroundPath[] = "assets/fondo_menu.png";
 }
+
+namespace VideoIntro
+{
+inline constexpr char FrameDirectory[] = "assets/rpg_frames";
+inline constexpr int FrameCount = 76;
+inline constexpr float FrameDuration = 1.f / 15.f;
+}
 }
