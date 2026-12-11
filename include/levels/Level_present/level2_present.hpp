@@ -1,12 +1,12 @@
 #pragma once
 
-#include "include/Bullet.hpp"
+#include "include/enemies/shared/Bullet.hpp"
 #include "include/Player.hpp"
 #include "include/item/Weapon.hpp"
 #include "include/levels/LevelState.hpp"
-#include "include/levels/Level_present/MaduroBoss.hpp"
-#include "include/levels/Level_present/PresentGuard.hpp"
-#include "include/levels/Level_present/PresentTank.hpp"
+#include "include/enemies/era2/MaduroBoss.hpp"
+#include "include/enemies/era2/PresentGuard.hpp"
+#include "include/enemies/era2/PresentTank.hpp"
 
 #include <memory>
 #include <optional>

@@ -1,7 +1,7 @@
 #include "include/levels/Level_Future/FutureLevel1.hpp"
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
-#include "include/Robot.hpp"
+#include "include/enemies/era3/Robot.hpp"
 #include "include/item/Weapon.hpp"
 #include "include/item/Medkit.hpp"
 #include <algorithm>

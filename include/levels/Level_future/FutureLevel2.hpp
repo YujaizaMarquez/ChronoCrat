@@ -1,7 +1,7 @@
 #pragma once
 
-#include "include/Bullet.hpp"
-#include "include/EnemyFactory.hpp"
+#include "include/enemies/shared/Bullet.hpp"
+#include "include/enemies/shared/EnemyFactory.hpp"
 #include "include/Player.hpp"
 #include "include/levels/LevelState.hpp"
 #include <array.hpp>

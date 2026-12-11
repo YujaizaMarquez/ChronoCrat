@@ -1,8 +1,8 @@
 #pragma once
 
-#include "include/Bullet.hpp"
-#include "include/Enemy.hpp"
-#include "include/EnemyFactory.hpp"
+#include "include/enemies/shared/Bullet.hpp"
+#include "include/enemies/shared/Enemy.hpp"
+#include "include/enemies/shared/EnemyFactory.hpp"
 #include "include/Entity.hpp"
 #include "include/Player.hpp"
 #include "include/item/Item.hpp"

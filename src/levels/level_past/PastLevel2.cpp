@@ -1,6 +1,6 @@
 #include "include/levels/level_past/PastLevel2.hpp"
-#include "include/Caveman.hpp"
-#include "include/Dinosaur.hpp"
+#include "include/enemies/era1/Caveman.hpp"
+#include "include/enemies/era1/Dinosaur.hpp"
 #include "include/GameConfig.hpp"
 #include "include/item/BoneItem.hpp"
 #include "include/item/Medkit.hpp"

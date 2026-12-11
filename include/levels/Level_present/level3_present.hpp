@@ -1,8 +1,8 @@
 #pragma once
 
-#include "include/Bullet.hpp"
+#include "include/enemies/shared/Bullet.hpp"
 #include "include/Player.hpp"
-#include "include/levels/Level_present/PresentGuard.hpp"
+#include "include/enemies/era2/PresentGuard.hpp"
 #include "include/levels/LevelState.hpp"
 
 #include <optional>

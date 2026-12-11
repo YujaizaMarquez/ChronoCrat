@@ -1,6 +1,6 @@
 #pragma once
 
-#include "include/EnemyFactory.hpp"
+#include "include/enemies/shared/EnemyFactory.hpp"
 #include "include/Player.hpp"
 #include "include/item/Item.hpp"
 #include "include/levels/LevelState.hpp"

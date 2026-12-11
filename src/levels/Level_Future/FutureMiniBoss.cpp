@@ -1,8 +1,8 @@
 #include "include/levels/Level_Future/FutureMiniBoss.hpp"
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
-#include "include/Robot.hpp"
-#include "include/Soldier.hpp"
+#include "include/enemies/era3/Robot.hpp"
+#include "include/enemies/era1/Soldier.hpp"
 #include "include/item/Medkit.hpp"
 #include <algorithm>
 #include <cctype>

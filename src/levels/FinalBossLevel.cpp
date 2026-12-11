@@ -1,11 +1,11 @@
 #include "include/levels/FinalBossLevel.hpp"
-#include "include/Caveman.hpp"
+#include "include/enemies/era1/Caveman.hpp"
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
-#include "include/Robot.hpp"
-#include "include/Soldier.hpp"
+#include "include/enemies/era3/Robot.hpp"
+#include "include/enemies/era1/Soldier.hpp"
 #include "include/item/Medkit.hpp"
-#include "include/levels/Level_present/Scientist.hpp"
+#include "include/enemies/era2/Scientist.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>

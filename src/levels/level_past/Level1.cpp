@@ -1,6 +1,6 @@
 #include "include/levels/level_past/Level1.hpp"
 #include "include/GameConfig.hpp"
-#include "include/Soldier.hpp"
+#include "include/enemies/era1/Soldier.hpp"
 #include "include/item/Weapon.hpp"
 #include <algorithm>
 #include "include/item/Medkit.hpp"

@@ -1,7 +1,7 @@
 #include "include/levels/Level_future/FutureLevel2.hpp"
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
-#include "include/Infected.hpp"
+#include "include/enemies/era3/Infected.hpp"
 #include "include/item/Medkit.hpp"
 #include "include/item/Weapon.hpp"
 #include <algorithm>

@@ -3,9 +3,9 @@
 #include <memory>
 #include <functional>
 #include <cstdint>
-#include "include/AudioManager.hpp"
+#include "include/managers/AudioManager.hpp"
 #include "include/ShopUpgrade.hpp"
-#include "include/Savemanager.hpp"
+#include "include/managers/Savemanager.hpp"
 #include "include/State.hpp"
 #include "stack.hpp"
 #include "include/item/Inventory.hpp"

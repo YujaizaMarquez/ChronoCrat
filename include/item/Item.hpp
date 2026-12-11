@@ -1,6 +1,6 @@
 #pragma once
 #include "include/GameConfig.hpp"
-#include "include/Animation.hpp"
+#include "include/managers/Animation.hpp"
 #include <string>
 
 enum class ItemType
