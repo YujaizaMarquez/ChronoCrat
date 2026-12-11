@@ -2,11 +2,8 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "levels/LevelState.hpp"
-#include "item/BoneItem.hpp"
-#include "item/AxeItem.hpp"
 #include "item/DefensiveEquipmentItem.hpp"
-#include "item/KnifeItem.hpp"
-#include "item/SwordItem.hpp"
+#include "item/ItemFactory.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
 #include <array>
@@ -126,10 +123,18 @@ UpgradeShopState::UpgradeShopState(
             iconTextures.emplace(imagePath, std::move(texture));
         }
     }
-    itemIcons.emplace(ShopUpgradeIds::Bone, std::make_unique<BoneItem>());
-    itemIcons.emplace(ShopUpgradeIds::Knife, std::make_unique<KnifeItem>());
-    itemIcons.emplace(ShopUpgradeIds::Sword, std::make_unique<SwordItem>());
-    itemIcons.emplace(ShopUpgradeIds::Axe, std::make_unique<AxeItem>());
+    itemIcons.emplace(
+        ShopUpgradeIds::Bone,
+        ItemFactory::createMeleeWeapon(ShopUpgradeIds::Bone));
+    itemIcons.emplace(
+        ShopUpgradeIds::Knife,
+        ItemFactory::createMeleeWeapon(ShopUpgradeIds::Knife));
+    itemIcons.emplace(
+        ShopUpgradeIds::Sword,
+        ItemFactory::createMeleeWeapon(ShopUpgradeIds::Sword));
+    itemIcons.emplace(
+        ShopUpgradeIds::Axe,
+        ItemFactory::createMeleeWeapon(ShopUpgradeIds::Axe));
     for (const auto& entry :
          game->getShopUpgradeCatalog().at(ShopUpgradeIds::Equipment))
     {

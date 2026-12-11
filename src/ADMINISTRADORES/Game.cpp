@@ -1,11 +1,8 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "Player.hpp"
-#include "item/BoneItem.hpp"
-#include "item/AxeItem.hpp"
 #include "item/DefensiveEquipmentItem.hpp"
-#include "item/KnifeItem.hpp"
-#include "item/SwordItem.hpp"
+#include "item/ItemFactory.hpp"
 #include "item/Medkit.hpp"
 #include "item/MeleeWeaponItem.hpp"
 #include "item/Weapon.hpp"
@@ -1108,17 +1105,9 @@ void Game::applyShopUpgrades(Player& player) const
             continue;
         }
 
-        const ShopUpgradeDefinition& definition = entry->second;
-        auto weapon = std::make_unique<Weapon>(
-            definition.imagePath,
-            definition.frameWidth,
-            definition.frameHeight,
-            definition.visualScale,
+        auto weapon = ItemFactory::createWeapon(
             weaponId,
-            definition.weaponDamage,
-            definition.magazineCapacity,
-            definition.fireInterval,
-            definition.rangeMultiplier);
+            entry->second);
         if (!player.addItem(std::move(weapon)))
         {
             break;
@@ -1138,23 +1127,8 @@ void Game::applyShopUpgrades(Player& player) const
                 continue;
             }
 
-            std::unique_ptr<Item> meleeWeapon;
-            if (entry.first == ShopUpgradeIds::Bone)
-            {
-                meleeWeapon = std::make_unique<BoneItem>();
-            }
-            else if (entry.first == ShopUpgradeIds::Knife)
-            {
-                meleeWeapon = std::make_unique<KnifeItem>();
-            }
-            else if (entry.first == ShopUpgradeIds::Sword)
-            {
-                meleeWeapon = std::make_unique<SwordItem>();
-            }
-            else if (entry.first == ShopUpgradeIds::Axe)
-            {
-                meleeWeapon = std::make_unique<AxeItem>();
-            }
+            std::unique_ptr<Item> meleeWeapon =
+                ItemFactory::createMeleeWeapon(entry.first);
             if (meleeWeapon != nullptr)
             {
                 player.addItem(std::move(meleeWeapon));
