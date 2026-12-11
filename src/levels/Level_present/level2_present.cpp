@@ -35,7 +35,7 @@ constexpr float BusMaxY = 636.f;
 // Francotirador
 constexpr char SniperPath[] = "assets/level_maduro/francotirador_disparando_320x64.png";
 constexpr float SniperX = 1040.f;
-constexpr float SniperY = 450.f;
+constexpr float SniperY = 395.f;
 constexpr float SniperScale = 1.4f;
 constexpr int SniperHp = 260;
 constexpr float SniperInterval = 2.1f;

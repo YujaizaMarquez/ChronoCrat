@@ -15,19 +15,6 @@ constexpr float AmbushMoveSpeedMap = 165.f;
 
 void GuardTextures::load()
 {
-    load(
-        "assets/level_maduro/guardias/guardia_caminando.png",
-        "assets/level_maduro/guardias/guardia_atacando.png",
-        "assets/level_maduro/guardias/disparando.png",
-        "assets/level_maduro/guardias/muerte.png");
-}
-
-void GuardTextures::load(
-    const char* walkPath,
-    const char* attackPath,
-    const char* firePath,
-    const char* deathPath)
-{
     auto loadTex = [](sf::Texture& tex, const char* path)
     {
         if (!tex.loadFromFile(path))
@@ -38,10 +25,10 @@ void GuardTextures::load(
         tex.setSmooth(false);
     };
 
-    loadTex(walk, walkPath);
-    loadTex(attack, attackPath);
-    loadTex(fire, firePath);
-    loadTex(death, deathPath);
+    loadTex(walk, "assets/level_maduro/guardias/guardia_caminando.png");
+    loadTex(attack, "assets/level_maduro/guardias/guardia_atacando.png");
+    loadTex(fire, "assets/level_maduro/guardias/disparando.png");
+    loadTex(death, "assets/level_maduro/guardias/muerte.png");
 }
 
 PresentGuard::PresentGuard(
@@ -61,7 +48,7 @@ PresentGuard::PresentGuard(
         moveSpeed = AmbushMoveSpeedMap * worldScale;
         switchVisualClip(VisualClip::Walk, true);
     }
-    else if (role == Role::ShieldFormation)
+    else
     {
         setMaxHp(210);
         Entity::setHp(210);
@@ -71,24 +58,6 @@ PresentGuard::PresentGuard(
         shotTimer = 1.2f;
         rangedDamage = 6;
         switchVisualClip(VisualClip::Fire, true);
-    }
-    else
-    {
-        setMaxHp(180);
-        Entity::setHp(180);
-        setCombatStats(
-            GameConfig::PresentLevel3::GuardDetectionRangeMap * worldScale,
-            82.f * worldScale,
-            10,
-            1.2f,
-            25);
-        moveSpeed = FormationMoveSpeedMap * worldScale;
-        rangedAttackRange =
-            GameConfig::PresentLevel3::GuardRangedAttackRangeMap * worldScale;
-        shotCooldown = 2.2f;
-        shotTimer = 1.f;
-        rangedDamage = 8;
-        switchVisualClip(VisualClip::Walk, true);
     }
 
     buildBehaviorTree();
@@ -176,22 +145,6 @@ void PresentGuard::setStaggerCooldown(float initialCooldown)
     shotTimer = std::max(0.25f, initialCooldown);
 }
 
-void PresentGuard::setGuardVisualScale(float scale)
-{
-    visualScale = std::max(0.1f, scale);
-}
-
-void PresentGuard::setRangedAttackStats(
-    float range,
-    int damage,
-    float cooldown)
-{
-    rangedAttackRange = std::max(0.f, range);
-    rangedDamage = std::max(0, damage);
-    shotCooldown = std::max(0.1f, cooldown);
-    shotTimer = shotCooldown;
-}
-
 void PresentGuard::setHp(int newHp)
 {
     const int current = getHp();
@@ -220,59 +173,7 @@ void PresentGuard::buildBehaviorTree()
         [this](BTContext& ctx) { return stepGuardDeath(ctx.dt, ctx.player); }));
     root->addChild(std::move(deathSeq));
 
-    if (role == Role::PursuitShooter)
-    {
-        auto meleeSeq = std::make_unique<Sequence>();
-        meleeSeq->addChild(std::make_unique<ConditionNode>(
-            [this](BTContext& ctx)
-            {
-                return !ctx.player.isDead() &&
-                       ctx.distanceToPlayer <= attackRange;
-            }));
-        meleeSeq->addChild(std::make_unique<ActionNode>(
-            [this](BTContext& ctx)
-            {
-                return stepGuardMelee(ctx.dt, ctx.player);
-            }));
-        root->addChild(std::move(meleeSeq));
-
-        auto rangedSeq = std::make_unique<Sequence>();
-        rangedSeq->addChild(std::make_unique<ConditionNode>(
-            [this](BTContext& ctx)
-            {
-                return !ctx.player.isDead() &&
-                       ctx.distanceToPlayer <= rangedAttackRange &&
-                       shotTimer <= 0.f;
-            }));
-        rangedSeq->addChild(std::make_unique<ActionNode>(
-            [this](BTContext& ctx)
-            {
-                return stepGuardRangedShot(ctx.dt, ctx.player);
-            }));
-        root->addChild(std::move(rangedSeq));
-
-        auto chaseSeq = std::make_unique<Sequence>();
-        chaseSeq->addChild(std::make_unique<ConditionNode>(
-            [this](BTContext& ctx)
-            {
-                return !ctx.player.isDead() &&
-                       ctx.distanceToPlayer > rangedAttackRange &&
-                       ctx.distanceToPlayer <= detectionRange;
-            }));
-        chaseSeq->addChild(std::make_unique<ActionNode>(
-            [this](BTContext& ctx)
-            {
-                return stepGuardChase(ctx.dt, ctx.player);
-            }));
-        root->addChild(std::move(chaseSeq));
-
-        root->addChild(std::make_unique<ActionNode>(
-            [this](BTContext& ctx)
-            {
-                return stepGuardHold(ctx.dt, ctx.player);
-            }));
-    }
-    else if (role == Role::ShieldFormation)
+    if (role == Role::ShieldFormation)
     {
         // 2. Marchar hasta ocupar su ranura del anillo escudo de Maduro
         auto formationSeq = std::make_unique<Sequence>();
@@ -444,7 +345,7 @@ NodeStatus PresentGuard::stepGuardChase(float dt, const Player& player)
 NodeStatus PresentGuard::stepGuardHold(float, const Player& player)
 {
     switchVisualClip(
-        role == Role::AmbushMelee ? VisualClip::Walk : VisualClip::Fire,
+        role == Role::ShieldFormation ? VisualClip::Fire : VisualClip::Walk,
         true);
     setFacingRight(player.getPosition().x >= getPosition().x);
     return NodeStatus::Success;

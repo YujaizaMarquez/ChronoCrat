@@ -1,7 +1,6 @@
 #pragma once
 
 #include "State.hpp"
-#include <array>
 #include <functional>
 #include <memory>
 #include <mtreenode.hpp>
@@ -62,7 +61,7 @@ struct LevelInfo
 class LevelTree
 {
 public:
-    LevelTree(int levelsPerEra = 2, int presentLevels = 2);
+    LevelTree(int levelsPerEra = 2);
     ~LevelTree();
 
     LevelTree(const LevelTree&) = delete;
@@ -100,7 +99,7 @@ public:
     bool can_fight_final_boss() const;
     bool complete_final_boss();
 
-    int get_levels_per_era(LevelEra era) const;
+    int get_levels_per_era() const;
     void reset_progress();
     bool is_node_completed(
         LevelInfo::Type type,
@@ -115,7 +114,7 @@ public:
 private:
     Designar::MTreeNode<LevelInfo>* root = nullptr;
     Designar::MTreeNode<LevelInfo>* finalBoss = nullptr;
-    std::array<int, 3> levelCounts;
+    int levelsPerEra;
 
     Designar::MTreeNode<LevelInfo>* find_era(LevelEra era) const;
     Designar::MTreeNode<LevelInfo>* find_mini_boss(LevelEra era) const;

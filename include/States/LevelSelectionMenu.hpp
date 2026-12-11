@@ -19,9 +19,9 @@ private:
 
     sf::CircleShape root;
     std::array<sf::RectangleShape, 3> eraLabels;
-    std::array<std::array<sf::CircleShape, 4>, 3> levels;
+    std::array<std::array<sf::CircleShape, 3>, 3> levels;
     std::array<sf::Vector2f, 3> eraPositions;
-    std::array<std::array<sf::Vector2f, 4>, 3> levelPositions;
+    std::array<std::array<sf::Vector2f, 3>, 3> levelPositions;
 
     void updateBackgroundScale();
     void updateNodePulse();

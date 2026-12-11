@@ -634,37 +634,6 @@ void LevelState::triggerDefeat()
         LevelResultState::Result::Defeat));
 }
 
-void LevelState::setBackground(
-    const std::string& backgroundPath,
-    const LevelWorldBounds& newWorldBounds)
-{
-    if (!backgroundTexture.loadFromFile(backgroundPath))
-    {
-        throw std::runtime_error(
-            "No se pudo cargar el fondo del nivel: " + backgroundPath);
-    }
-
-    backgroundTexture.setSmooth(false);
-    const sf::Vector2u textureSize = backgroundTexture.getSize();
-    backgroundSprite.setTextureRect(sf::IntRect(
-        {0, 0},
-        {static_cast<int>(textureSize.x), static_cast<int>(textureSize.y)}));
-
-    worldBounds = newWorldBounds;
-    const sf::Vector2f worldSize(
-        worldBounds.maximum.x - worldBounds.minimum.x,
-        worldBounds.maximum.y - worldBounds.minimum.y);
-    backgroundSprite.setPosition(worldBounds.minimum);
-    backgroundSprite.setScale({
-        worldSize.x / static_cast<float>(textureSize.x),
-        worldSize.y / static_cast<float>(textureSize.y)
-    });
-
-    sf::Vector2f center = getPlayerPosition();
-    clampCameraCenter(center);
-    cameraView.setCenter(center);
-}
-
 bool LevelState::isPlayerMovementBlocked() const
 {
     for (std::size_t index = 0; index < encounters.size(); ++index)

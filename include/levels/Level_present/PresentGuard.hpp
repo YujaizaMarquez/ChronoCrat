@@ -15,11 +15,6 @@ struct GuardTextures
     sf::Texture death;
 
     void load();
-    void load(
-        const char* walkPath,
-        const char* attackPath,
-        const char* firePath,
-        const char* deathPath);
 };
 
 class PresentGuard final : public Enemy
@@ -28,8 +23,7 @@ public:
     enum class Role
     {
         AmbushMelee,
-        ShieldFormation,
-        PursuitShooter
+        ShieldFormation
     };
 
     using ProjectileCallback =
@@ -48,8 +42,6 @@ public:
     Role getRole() const;
     void setProjectileCallback(ProjectileCallback callback);
     void setStaggerCooldown(float initialCooldown);
-    void setGuardVisualScale(float scale);
-    void setRangedAttackStats(float range, int damage, float cooldown);
 
     void setHp(int newHp) override;
     void draw(sf::RenderWindow& window) override;
@@ -79,7 +71,6 @@ private:
     std::size_t formationSlot = 0;
     sf::Vector2f formationTarget{0.f, 0.f};
     float moveSpeed = 195.f;
-    float rangedAttackRange = 0.f;
     float shotCooldown = 2.6f;
     float shotTimer = 1.0f;
     int rangedDamage = 6;

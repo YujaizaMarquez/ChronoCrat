@@ -13,7 +13,6 @@
 #include "levels/level_past/PastLevel3.hpp"
 #include "levels/Level_present/level2.hpp"
 #include "levels/Level_present/level2_present.hpp"
-#include "levels/Level_present/level3_present.hpp"
 #include "levels/Level_Future/FutureLevel1.hpp"
 #include "levels/Level_Future/FutureLevel2.hpp"
 #include "levels/Level_Future/FutureMiniBoss.hpp"
@@ -132,15 +131,6 @@ void Game::initializeLevelTreeStates()
         [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
         {
             return std::make_shared<Level2Present>(win, g);
-        });
-
-    levelTree.bind_state(
-        LevelInfo::Type::Level,
-        LevelEra::Present,
-        3,
-        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-        {
-            return std::make_shared<Level3Present>(win, g);
         });
 
     levelTree.bind_state(
@@ -566,7 +556,7 @@ bool Game::collectGemFragment(LevelEra era)
     gemFragments[index] = true;
 
     // Marca la era y su mini-jefe como completados en LevelTree sin importar el orden
-    const int levelsPerEra = levelTree.get_levels_per_era(era);
+    const int levelsPerEra = levelTree.get_levels_per_era();
     for (int number = 1; number <= levelsPerEra; ++number)
     {
         levelTree.set_node_completed(
@@ -1509,11 +1499,11 @@ SaveData Game::buildSaveData() const
     }
 
     const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
+    const int levelsPerEra = levelTree.get_levels_per_era();
     for (LevelEra era : eras)
     {
         const std::string prefix = eraToKey(era);
-        const int levelCount = levelTree.get_levels_per_era(era);
-        for (int number = 1; number <= levelCount; ++number)
+        for (int number = 1; number <= levelsPerEra; ++number)
         {
             if (levelTree.is_node_completed(LevelInfo::Type::Level, era, number))
             {
@@ -1550,6 +1540,7 @@ bool Game::loadGameFromSlot(int slot)
 
     levelTree.reset_progress();
     const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
+    const int levelsPerEra = levelTree.get_levels_per_era();
 
     for (std::size_t i = 0; i < data.completedNodes.size(); ++i)
     {
@@ -1571,8 +1562,7 @@ bool Game::loadGameFromSlot(int slot)
                 break;
             }
 
-            const int levelCount = levelTree.get_levels_per_era(era);
-            for (int number = 1; number <= levelCount; ++number)
+            for (int number = 1; number <= levelsPerEra; ++number)
             {
                 if (token == prefix + "_level_" + std::to_string(number))
                 {
