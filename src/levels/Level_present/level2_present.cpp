@@ -214,8 +214,6 @@ void Level2Present::configureDropsAndStarterGear(float scale)
     starter->setPosition({(PlayerStartX + 85.f) * scale, PlayerStartY * scale});
     addWorldItem(std::move(starter));
 
-    // Drops de enemigos: lanzacohetes muy raro (6%), botiquín (22%) y arma estándar (16%)
-    addEnemyDropRule(RocketDropChancePercent, []() { return createRocketLauncher(); });
     addEnemyDropRule(22, []() { return std::make_unique<Medkit>(); });
     addEnemyDropRule(16, []() { return std::make_unique<Weapon>(); });
 }

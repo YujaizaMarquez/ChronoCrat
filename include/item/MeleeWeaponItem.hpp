@@ -13,13 +13,15 @@ public:
         MeleeEraAffinity eraAffinity,
         int eraBonusPercent,
         int frameWidth = 32,
-        int frameHeight = 16);
+        int frameHeight = 16,
+        bool hasPastAffinity = false);
 
     void use() override;
     int getMeleeDamage() const;
     float getMeleeRange() const;
     const std::string& getMeleeWeaponId() const;
     MeleeEraAffinity getEraAffinity() const;
+    bool hasEraAffinity(MeleeEraAffinity affinity) const;
     int getEraBonusPercent() const;
     void setEraBonusActive(bool active);
 
@@ -29,4 +31,5 @@ private:
     float meleeRange;
     MeleeEraAffinity eraAffinity;
     int eraBonusPercent;
+    bool hasPastAffinity;
 };

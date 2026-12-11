@@ -284,6 +284,16 @@ void PastLevel3::spawnEncounter(
             "No se pudo cargar el JSON del dragon medieval");
     }
 
+    dragonGroundY = std::clamp(
+    dragonData.spawnMapY * worldScale,
+    GameConfig::PastLevel3::WalkableMinimumMapY * worldScale,
+    GameConfig::PastLevel3::WalkableMaximumMapY * worldScale);
+    dragon->setPosition({
+        dragonData.spawnMapX * worldScale,
+        dragonGroundY
+    });
+    knightReinforcementTimer = 6.0f;
+
     dragon->setMaxHp(dragonData.health);
     dragon->setHp(dragonData.health);
     dragon->setIsBoss(true);
@@ -349,7 +359,7 @@ void PastLevel3::updateLevel(
 
     updateKnights(dt, activeArenaBounds);
     updatePlayerAttacks();
-    updateKnightSpawns();
+    updateKnightSpawns(dt);
     updatePlayerWeapon(dt);
     updatePlayerBullets(dt);
     updatePhaseThresholds();
@@ -403,22 +413,33 @@ void PastLevel3::updateKnights(
 
 }
 
-void PastLevel3::updateKnightSpawns()
+void PastLevel3::updateKnightSpawns(float deltaTime)
 {
-    if (dragon == nullptr || dragon->getHp() <= 0)
+    if (gemAvailable || dragonDefeatCinematic)
     {
         return;
     }
 
-    while (nextKnightSpawnIndex <
-               knightData.spawnMapPositions.size() &&
+    while (nextKnightSpawnIndex < knightData.spawnMapPositions.size() &&
            knights.size() < knightData.maximumActive &&
            player.getPosition().x >=
-               knightData.spawnMapPositions[nextKnightSpawnIndex] *
-                   worldScale)
+               knightData.spawnMapPositions[nextKnightSpawnIndex] * worldScale)
     {
         spawnKnight();
         ++nextKnightSpawnIndex;
+    }
+
+    if (dragon != nullptr && dragon->getHp() > 0 &&
+        nextKnightSpawnIndex < knightData.spawnMapPositions.size() &&
+        knights.size() < knightData.maximumActive)
+    {
+        knightReinforcementTimer -= deltaTime;
+        if (knightReinforcementTimer <= 0.f)
+        {
+            spawnKnight();
+            ++nextKnightSpawnIndex;
+            knightReinforcementTimer = 7.5f;
+        }
     }
 }
 
@@ -453,29 +474,49 @@ void PastLevel3::moveDragonTowardsPlayer(
         return;
     }
 
+    const float dt = std::max(0.f, deltaTime);
     sf::Vector2f position = dragon->getPosition();
-    const float difference = player.getPosition().x - position.x;
-    dragon->setFacingRight(difference >= 0.f);
-    const float distance = std::abs(difference);
-    if (distance > preferredDistance)
+    const sf::Vector2f playerPos = player.getPosition();
+
+    const float diffX = playerPos.x - position.x;
+    dragon->setFacingRight(diffX >= 0.f);
+
+    const float minimumX =
+        worldBounds.position.x +
+        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
+    const float maximumX =
+        worldBounds.position.x + worldBounds.size.x -
+        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
+    const float minimumY =
+        GameConfig::PastLevel3::WalkableMinimumMapY * worldScale;
+    const float maximumY =
+        GameConfig::PastLevel3::WalkableMaximumMapY * worldScale;
+
+    const float absX = std::abs(diffX);
+    if (absX > preferredDistance)
     {
-        const float direction = difference > 0.f ? 1.f : -1.f;
-        const float movement = std::min(
-            distance - preferredDistance,
-            dragonData.chaseSpeed * worldScale *
-                std::max(0.f, deltaTime));
-        const float minimumX =
-            worldBounds.position.x +
-            GameConfig::PastLevel3::BodyHalfWidth * worldScale;
-        const float maximumX =
-            worldBounds.position.x + worldBounds.size.x -
-            GameConfig::PastLevel3::BodyHalfWidth * worldScale;
-        position.x = std::clamp(
-            position.x + direction * movement,
-            minimumX,
-            maximumX);
-        dragon->setPosition(position);
+        const float dirX = diffX > 0.f ? 1.f : -1.f;
+        const float moveX = std::min(
+            absX - preferredDistance,
+            dragonData.chaseSpeed * worldScale * dt);
+        position.x = std::clamp(position.x + dirX * moveX, minimumX, maximumX);
     }
+
+    const float targetY = std::clamp(playerPos.y, minimumY, maximumY);
+    const float diffY = targetY - dragonGroundY;
+    const float maxMoveY = dragonData.chaseSpeed * 0.75f * worldScale * dt;
+    if (std::abs(diffY) <= maxMoveY)
+    {
+        dragonGroundY = targetY;
+    }
+    else
+    {
+        dragonGroundY += (diffY > 0.f ? 1.f : -1.f) * maxMoveY;
+    }
+    dragonGroundY = std::clamp(dragonGroundY, minimumY, maximumY);
+
+    position.y = dragonGroundY - dragonFlightHeight;
+    dragon->setPosition(position);
 }
 
 void PastLevel3::updateDragon(float deltaTime)
@@ -803,12 +844,12 @@ void PastLevel3::updatePlayerWeapon(float deltaTime)
 
     Inventory& inventory = player.getInventory();
     const bool weaponDepleted = weapon->getAmmo() == 0;
-    inventory.refreshPriorities();
     if (weaponDepleted)
     {
         inventory.removeItem(weapon);
+        inventory.refreshPriorities();
+        player.selectInventorySlot(0);
     }
-    player.selectInventorySlot(0);
 }
 
 void PastLevel3::updatePlayerBullets(float deltaTime)

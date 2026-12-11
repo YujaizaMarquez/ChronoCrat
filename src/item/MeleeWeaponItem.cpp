@@ -9,14 +9,16 @@ MeleeWeaponItem::MeleeWeaponItem(
     MeleeEraAffinity eraAffinity,
     int eraBonusPercent,
     int frameWidth,
-    int frameHeight)
+    int frameHeight,
+    bool hasPastAffinity)
     : Item(ItemType::MeleeWeapon, 0.f, static_cast<float>(damage),
            frameWidth, frameHeight),
       weaponId(weaponId),
       baseDamage(std::max(0, damage)),
       meleeRange(std::max(0.f, range)),
       eraAffinity(eraAffinity),
-      eraBonusPercent(std::max(0, eraBonusPercent))
+      eraBonusPercent(std::max(0, eraBonusPercent)),
+      hasPastAffinity(hasPastAffinity)
 {
 }
 
@@ -42,6 +44,12 @@ const std::string& MeleeWeaponItem::getMeleeWeaponId() const
 MeleeEraAffinity MeleeWeaponItem::getEraAffinity() const
 {
     return eraAffinity;
+}
+
+bool MeleeWeaponItem::hasEraAffinity(MeleeEraAffinity affinity) const
+{
+    return eraAffinity == affinity ||
+           (affinity == MeleeEraAffinity::Past && hasPastAffinity);
 }
 
 int MeleeWeaponItem::getEraBonusPercent() const

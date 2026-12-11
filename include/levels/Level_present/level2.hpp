@@ -99,6 +99,8 @@ private:
     int activeEncounterIndex = -1;
     bool levelCompleted = false;
     bool playerDefeated = false;
+    int grayPotionCount = 0;
+    int orangePotionCount = 0;
 
     void initializeCollisionAreas();
     void printMapCoordinates(const sf::Vector2i& pixelPosition) const;
@@ -106,6 +108,8 @@ private:
     void updatePlayerWeapon(float deltaTime);
     void updateFireProjectiles(float deltaTime);
     void spawnFireProjectile();
+    void usePotion();
+    void drawPotionHud();
     void updateWorldWeapon(float deltaTime);
     void updatePlayerBullets(float deltaTime);
 

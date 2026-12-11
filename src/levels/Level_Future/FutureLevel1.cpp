@@ -480,12 +480,12 @@ void FutureLevel1::updatePlayerWeapon(float deltaTime)
 
     Inventory& inventory = player.getInventory();
     const bool weaponDepleted = weapon->getAmmo() == 0;
-    inventory.refreshPriorities();
     if (weaponDepleted)
     {
         inventory.removeItem(weapon);
+        inventory.refreshPriorities();
+        player.selectInventorySlot(0);
     }
-    player.selectInventorySlot(0);
 }
 
 void FutureLevel1::updatePlayerBullets(float deltaTime)

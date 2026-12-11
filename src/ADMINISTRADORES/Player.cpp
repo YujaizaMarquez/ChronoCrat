@@ -292,7 +292,9 @@ void Player::update(float deltaTime, bool inputEnabled)
     const bool attackKeyPressed =
         inputEnabled &&
         !isDead() &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y);
+        (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y) ||
+         (isMeleeWeaponSelected() &&
+          sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)));
     const bool attackPressedThisFrame =
         attackKeyPressed && !attackKeyWasPressed;
     attackKeyWasPressed = attackKeyPressed;
@@ -541,7 +543,7 @@ void Player::setHp(int newHp)
 
 int Player::applyEquipmentProtection(int incomingDamage)
 {
-    auto* equipment = dynamic_cast<DefensiveEquipmentItem*>(inventory.get(4));
+    auto* equipment = dynamic_cast<DefensiveEquipmentItem*>(inventory.get(3));
     if (equipment == nullptr)
     {
         return incomingDamage;
@@ -592,7 +594,7 @@ void Player::applyEquipmentLevel(EquipmentEra era, int level)
 
 bool Player::blockVirusHazard()
 {
-    auto* mask = dynamic_cast<MaskItem*>(inventory.get(4));
+    auto* mask = dynamic_cast<MaskItem*>(inventory.get(3));
     if (mask == nullptr ||
         !mask->isEffectiveInCurrentLevel() ||
         mask->getDurability() <= 0.f)
@@ -705,10 +707,6 @@ bool Player::selectInventorySlotFromKey(sf::Keyboard::Key key)
     case sf::Keyboard::Key::Numpad4:
         selectInventorySlot(3);
         return true;
-    case sf::Keyboard::Key::Num5:
-    case sf::Keyboard::Key::Numpad5:
-        selectInventorySlot(4);
-        return true;
     default:
         return false;
     }
@@ -748,7 +746,7 @@ std::size_t Player::getSelectedInventorySlot() const
 void Player::updateEquippedEquipmentAppearance()
 {
     const auto* equipment =
-        dynamic_cast<const DefensiveEquipmentItem*>(inventory.get(4));
+        dynamic_cast<const DefensiveEquipmentItem*>(inventory.get(3));
     setWearingMask(
         equipment != nullptr &&
         equipment->getType() == ItemType::Mask &&
@@ -759,14 +757,14 @@ void Player::updateEquippedEquipmentAppearance()
 void Player::updateEquipmentSelection()
 {
     const auto* equipment =
-        dynamic_cast<const DefensiveEquipmentItem*>(inventory.get(4));
+        dynamic_cast<const DefensiveEquipmentItem*>(inventory.get(3));
     if (equipment != nullptr &&
         equipment->isEffectiveInCurrentLevel() &&
         equipment->getDurability() > 0.f)
     {
-        selectedInventorySlot = 4;
+        selectedInventorySlot = 3;
     }
-    else if (selectedInventorySlot == 4)
+    else if (selectedInventorySlot == 3)
     {
         selectedInventorySlot = 0;
     }
@@ -781,6 +779,7 @@ void Player::updateEquippedInventoryItem()
         {
             weapon->setEquipped(false);
         }
+
     }
 
     if (selectedInventorySlot == 0)
@@ -792,6 +791,12 @@ void Player::updateEquippedInventoryItem()
             selectedWeapon->setEquipped(true);
         }
     }
+}
+
+bool Player::isMeleeWeaponSelected() const
+{
+    return dynamic_cast<const MeleeWeaponItem*>(
+               inventory.get(selectedInventorySlot)) != nullptr;
 }
 
 void Player::addItem(const std::string& item)

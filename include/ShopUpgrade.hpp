@@ -55,6 +55,7 @@ struct ShopUpgradeDefinition
     float equipmentWearMultiplier = 0.5f;
     EquipmentEra equipmentEraAffinity = EquipmentEra::None;
     int equipmentPreferredLevel = 0;
+    bool meleeHasPastAffinity = false;
 };
 
 using ShopUpgradeCategory =
@@ -80,6 +81,8 @@ inline constexpr char Shotgun[] = "weapon_shotgun";
 inline constexpr char MachineGun[] = "weapon_machine_gun";
 inline constexpr char Bone[] = "melee_bone";
 inline constexpr char Knife[] = "melee_knife";
+inline constexpr char Sword[] = "melee_sword";
+inline constexpr char Axe[] = "melee_axe";
 inline constexpr char WoodShield[] = "equipment_wood_shield";
 inline constexpr char MetalShield[] = "equipment_metal_shield";
 inline constexpr char Mask[] = "equipment_mask";

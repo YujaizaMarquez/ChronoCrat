@@ -2,9 +2,8 @@
 #include "Game.hpp"
 #include "GameConfig.hpp"
 #include "levels/LevelState.hpp"
-#include "item/BoneItem.hpp"
 #include "item/DefensiveEquipmentItem.hpp"
-#include "item/KnifeItem.hpp"
+#include "item/ItemFactory.hpp"
 #include "item/Weapon.hpp"
 #include <algorithm>
 #include <array>
@@ -124,8 +123,18 @@ UpgradeShopState::UpgradeShopState(
             iconTextures.emplace(imagePath, std::move(texture));
         }
     }
-    itemIcons.emplace(ShopUpgradeIds::Bone, std::make_unique<BoneItem>());
-    itemIcons.emplace(ShopUpgradeIds::Knife, std::make_unique<KnifeItem>());
+    itemIcons.emplace(
+        ShopUpgradeIds::Bone,
+        ItemFactory::createMeleeWeapon(ShopUpgradeIds::Bone));
+    itemIcons.emplace(
+        ShopUpgradeIds::Knife,
+        ItemFactory::createMeleeWeapon(ShopUpgradeIds::Knife));
+    itemIcons.emplace(
+        ShopUpgradeIds::Sword,
+        ItemFactory::createMeleeWeapon(ShopUpgradeIds::Sword));
+    itemIcons.emplace(
+        ShopUpgradeIds::Axe,
+        ItemFactory::createMeleeWeapon(ShopUpgradeIds::Axe));
     for (const auto& entry :
          game->getShopUpgradeCatalog().at(ShopUpgradeIds::Equipment))
     {
@@ -175,17 +184,12 @@ void UpgradeShopState::updateLayout()
         36.f,
         footerTop - contentTop - 14.f * interfaceScale);
     const float footerButtonWidth =
-        (width - 2.f * margin - 2.f * gap) / 3.f;
+        (width - 2.f * margin - gap) / 2.f;
     buyButton.setSize({footerButtonWidth, 60.f * interfaceScale});
     buyButton.setPosition({left + margin, footerTop});
-    swapButton.setSize({footerButtonWidth, 60.f * interfaceScale});
-    swapButton.setPosition({
-        left + margin + footerButtonWidth + gap,
-        footerTop
-    });
     continueButton.setSize({footerButtonWidth, 60.f * interfaceScale});
     continueButton.setPosition({
-        left + margin + 2.f * (footerButtonWidth + gap),
+        left + margin + footerButtonWidth + gap,
         footerTop
     });
 
@@ -299,13 +303,6 @@ void UpgradeShopState::handleEvent(sf::Event& event)
             toggleWeaponOrder();
             return;
         }
-        if (!viewingInventory &&
-            key->code == sf::Keyboard::Key::X &&
-            canSwapSelectedWeapon())
-        {
-            swapSelectedWeapon();
-            return;
-        }
         if (key->code == sf::Keyboard::Key::Up ||
             key->code == sf::Keyboard::Key::W)
         {
@@ -397,12 +394,6 @@ void UpgradeShopState::handleEvent(sf::Event& event)
             {
                 purchaseSelectedUpgrade();
             }
-        }
-        else if (!viewingInventory &&
-                 isHovered(swapButton, position) &&
-                 canSwapSelectedWeapon())
-        {
-            swapSelectedWeapon();
         }
         else if (isHovered(continueButton, position))
         {
@@ -1049,6 +1040,10 @@ void UpgradeShopState::draw()
         {
             affinityName = "PRESENTE";
         }
+        if (selectedUpgrade.meleeHasPastAffinity)
+        {
+            affinityName = "PASADO/PRESENTE";
+        }
         const int enhancedDamage = static_cast<int>(
             std::lround(
                 static_cast<float>(selectedUpgrade.meleeDamage) *
@@ -1249,33 +1244,6 @@ void UpgradeShopState::draw()
         2.f * interfaceScale,
         canBuy ? sf::Color::White : sf::Color(190, 170, 170));
 
-    if (selectedCategory == 0)
-    {
-        const bool canSwap = canSwapSelectedWeapon();
-        swapButton.setFillColor(
-            canSwap ? sf::Color(83, 64, 38) : sf::Color(55, 53, 52));
-        swapButton.setOutlineColor(
-            canSwap ? sf::Color(225, 180, 75) : sf::Color(105, 100, 95));
-        swapButton.setOutlineThickness(2.f);
-        window->draw(swapButton);
-
-        const std::string targetWeaponId = viewingWeaponUpgrades
-            ? selectedWeaponId
-            : selectedId;
-        const bool targetUnlocked =
-            game->getShopUpgradeLevel(
-                ShopUpgradeIds::Weapons,
-                targetWeaponId) > 0;
-        const bool targetOwned = game->ownsWeapon(targetWeaponId);
-        const std::string swapLabel = !targetUnlocked
-            ? "COMPRAR Y CAMBIAR"
-            : (targetOwned ? "INTERCAMBIAR" : "RECUPERAR Y CAMBIAR");
-        drawPixelText(
-            swapLabel,
-            swapButton.getPosition() + swapButton.getSize() / 2.f,
-            1.6f * interfaceScale,
-            canSwap ? sf::Color::White : sf::Color(170, 165, 160));
-    }
     drawPixelText(
         activeLevel != nullptr ? "CONTINUAR NIVEL" : "CERRAR TIENDA",
         continueButton.getPosition() + continueButton.getSize() / 2.f,
@@ -1572,64 +1540,6 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     statusIsError = false;
 }
 
-void UpgradeShopState::swapSelectedWeapon()
-{
-    if (!canSwapSelectedWeapon() || game == nullptr)
-    {
-        return;
-    }
-
-    const bool weaponAlreadyUnlocked = viewingWeaponUpgrades
-        ? game->getShopUpgradeLevel(
-              ShopUpgradeIds::Weapons,
-              selectedWeaponId) > 0
-        : game->getShopUpgradeLevel(
-              ShopUpgradeIds::Weapons,
-              categoryUpgradeIds[0][selectedItem]) > 0;
-    const std::string weaponId = viewingWeaponUpgrades
-        ? selectedWeaponId
-        : categoryUpgradeIds[0][selectedItem];
-    const bool weaponOwned = game->ownsWeapon(weaponId);
-    const std::string weaponToReplace = activeLevel != nullptr
-        ? activeLevel->getTopWeaponIdExcept(
-              weaponOwned ? weaponId : "")
-        : game->getTopOwnedWeaponIdExcept(
-              weaponOwned ? weaponId : "");
-
-    if (weaponToReplace.empty() || weaponToReplace == weaponId)
-    {
-        statusMessage = "NO HAY OTRA ARMA PARA CAMBIAR";
-        statusIsError = true;
-        return;
-    }
-
-    if (!weaponAlreadyUnlocked &&
-        !game->purchaseShopUpgrade(ShopUpgradeIds::Weapons, weaponId))
-    {
-        statusMessage = "MONEDAS INSUFICIENTES";
-        statusIsError = true;
-        return;
-    }
-
-    if (weaponAlreadyUnlocked && !weaponOwned &&
-        !game->addOwnedWeapon(weaponId))
-    {
-        statusMessage = "NO SE PUDO RECUPERAR EL ARMA";
-        statusIsError = true;
-        return;
-    }
-
-    game->discardOwnedWeapon(weaponToReplace);
-    if (activeLevel != nullptr)
-    {
-        activeLevel->discardWeaponFromPlayer(weaponToReplace);
-        activeLevel->applyShopUpgrades();
-    }
-
-    statusMessage = "ARMA INTERCAMBIADA";
-    statusIsError = false;
-}
-
 void UpgradeShopState::toggleWeaponOrder()
 {
     if (game == nullptr)
@@ -1650,51 +1560,6 @@ void UpgradeShopState::toggleWeaponOrder()
         ? "ARMAS ORDENADAS POR MUNICION"
         : "ARMAS ORDENADAS POR POTENCIA";
     statusIsError = false;
-}
-
-bool UpgradeShopState::canSwapSelectedWeapon() const
-{
-    if (game == nullptr || selectedCategory != 0 || viewingInventory)
-    {
-        return false;
-    }
-
-    const bool weaponAlreadyUnlocked = viewingWeaponUpgrades
-        ? game->getShopUpgradeLevel(
-              ShopUpgradeIds::Weapons,
-              selectedWeaponId) > 0
-        : (selectedItem >= 0 &&
-           selectedItem < static_cast<int>(categoryUpgradeIds[0].size()) &&
-           game->getShopUpgradeLevel(
-               ShopUpgradeIds::Weapons,
-               categoryUpgradeIds[0][selectedItem]) > 0);
-    const std::string weaponId = viewingWeaponUpgrades
-        ? selectedWeaponId
-        : (selectedItem >= 0 &&
-           selectedItem < static_cast<int>(categoryUpgradeIds[0].size())
-               ? categoryUpgradeIds[0][selectedItem]
-               : "");
-    if (weaponId.empty())
-    {
-        return false;
-    }
-
-    const std::string currentWeaponId = activeLevel != nullptr
-        ? activeLevel->getTopWeaponIdExcept(
-              weaponAlreadyUnlocked ? weaponId : "")
-        : game->getTopOwnedWeaponIdExcept(
-              weaponAlreadyUnlocked ? weaponId : "");
-    if (currentWeaponId.empty() || currentWeaponId == weaponId)
-    {
-        return false;
-    }
-
-    if (!weaponAlreadyUnlocked)
-    {
-        return game->getAccumulatedCoins() >=
-            game->getShopUpgradePrice(ShopUpgradeIds::Weapons, weaponId);
-    }
-    return true;
 }
 
 void UpgradeShopState::continueToNextLevel()

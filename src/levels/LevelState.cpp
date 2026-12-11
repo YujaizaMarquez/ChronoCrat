@@ -79,11 +79,16 @@ void LevelState::update(float deltaTime)
         game->applyPendingMedkits(getPlayer());
     }
 
-    if (gemCinematicPhase != GemCinematicPhase::None)
+    if (isGemCinematicActive())
     {
         updateGemCinematic(deltaTime);
         updateCamera(deltaTime);
         return;
+    }
+
+    if (gemCinematicPhase == GemCinematicPhase::PortalOpen)
+    {
+        gemPortalAnimTimer += std::min(std::max(0.f, deltaTime), 0.05f);
     }
 
     updateLevel(
@@ -125,6 +130,25 @@ void LevelState::handleEvent(sf::Event& event)
             {
                 onMedkitUsed();
             }
+            return;
+        }
+
+        if (keyPressed->code == sf::Keyboard::Key::E &&
+            isPlayerNearWhitePortal() &&
+            !resultShown &&
+            game != nullptr)
+        {
+            resultShown = true;
+            const sf::Vector2i screenPos =
+                window->mapCoordsToPixel(gemCinematicCenter, cameraView);
+            game->startIrisTransition(
+                {static_cast<float>(screenPos.x), static_cast<float>(screenPos.y)},
+                [g = game]()
+                {
+                    g->launchFinalBossFromVictory();
+                },
+                0.55f,
+                0.45f);
             return;
         }
 
@@ -174,28 +198,6 @@ void LevelState::applyShopUpgrades()
 Inventory& LevelState::getPlayerInventory()
 {
     return getPlayer().getInventory();
-}
-
-std::string LevelState::getTopWeaponIdExcept(
-    const std::string& excludedWeaponId)
-{
-    return getPlayer()
-        .getInventory()
-        .getBestWeaponIdExcept(excludedWeaponId);
-}
-
-bool LevelState::discardWeaponFromPlayer(const std::string& weaponId)
-{
-    Player& player = getPlayer();
-    std::unique_ptr<Item> removed =
-        player.getInventory().removeWeaponById(weaponId);
-    if (!removed)
-    {
-        return false;
-    }
-
-    player.selectInventorySlot(player.getSelectedInventorySlot());
-    return true;
 }
 
 void LevelState::addWorldCoin(
@@ -779,6 +781,24 @@ bool LevelState::isGemCinematicActive() const
            gemCinematicPhase != GemCinematicPhase::PortalOpen;
 }
 
+bool LevelState::isWhitePortalOpen() const
+{
+    return gemCinematicPhase == GemCinematicPhase::PortalOpen;
+}
+
+bool LevelState::isPlayerNearWhitePortal() const
+{
+    if (gemCinematicPhase != GemCinematicPhase::PortalOpen)
+    {
+        return false;
+    }
+
+    const sf::Vector2f diff = getPlayerPosition() - gemPortalGroundPosition;
+    constexpr float PortalEnterRadius = 150.f;
+    return (diff.x * diff.x + diff.y * diff.y) <=
+           PortalEnterRadius * PortalEnterRadius;
+}
+
 void LevelState::ensureGemTexturesLoaded()
 {
     if (gemTexturesAttempted)
@@ -843,6 +863,7 @@ void LevelState::updateEraGemFragment(float deltaTime)
         playerPos.x,
         worldBounds.minimum.x + std::min(halfViewX * 0.45f, 220.f),
         worldBounds.maximum.x - std::min(halfViewX * 0.45f, 220.f));
+    gemPortalGroundPosition = {clampedX, playerPos.y};
     gemCinematicCenter = {clampedX, playerPos.y - 120.f};
 
     gemCinematicTimer = 0.f;
@@ -896,8 +917,7 @@ void LevelState::updateGemCinematic(float deltaTime)
                         window,
                         game,
                         *this,
-                        LevelResultState::Result::Victory,
-                        false));
+                        LevelResultState::Result::Victory));
             }
         }
         return;
@@ -1148,6 +1168,32 @@ void LevelState::drawGemCinematicWorld()
         ? std::clamp(gemCinematicTimer / 0.35f, 0.4f, 1.f)
         : 1.f;
     drawWhitePortal(gemCinematicCenter, openFactor, gemPortalAnimTimer);
+
+    if (gemCinematicPhase == GemCinematicPhase::PortalOpen)
+    {
+        const bool nearPortal = isPlayerNearWhitePortal();
+        const float floatY = std::sin(gemPortalAnimTimer * 5.f) * 5.f;
+        const sf::Vector2f promptPos{
+            gemCinematicCenter.x,
+            gemCinematicCenter.y - 165.f + floatY
+        };
+
+        sf::RectangleShape badge({nearPortal ? 310.f : 230.f, 34.f});
+        badge.setOrigin({badge.getSize().x * 0.5f, badge.getSize().y * 0.5f});
+        badge.setPosition(promptPos);
+        badge.setFillColor(sf::Color(12, 16, 28, nearPortal ? 230 : 175));
+        badge.setOutlineThickness(2.f);
+        badge.setOutlineColor(nearPortal
+            ? sf::Color(255, 245, 170)
+            : sf::Color(195, 230, 255, 190));
+        window->draw(badge);
+
+        drawGemBannerText(
+            nearPortal ? "PRESIONA E ENTRAR" : "PORTAL FINAL",
+            promptPos,
+            2.2f,
+            nearPortal ? sf::Color(255, 248, 195) : sf::Color(225, 244, 255));
+    }
 }
 
 void LevelState::drawGemCinematicOverlay()
@@ -1232,6 +1278,7 @@ void LevelState::drawGemBannerText(
         static constexpr std::uint8_t M[7] = {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11};
         static constexpr std::uint8_t N[7] = {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11};
         static constexpr std::uint8_t O[7] = {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E};
+        static constexpr std::uint8_t P[7] = {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10};
         static constexpr std::uint8_t R[7] = {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11};
         static constexpr std::uint8_t S[7] = {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E};
         static constexpr std::uint8_t T[7] = {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04};
@@ -1245,9 +1292,9 @@ void LevelState::drawGemBannerText(
             case 'A': return A; case 'B': return B; case 'D': return D;
             case 'E': return E; case 'F': return F; case 'G': return G;
             case 'I': return I; case 'L': return L; case 'M': return M;
-            case 'N': return N; case 'O': return O; case 'R': return R;
-            case 'S': return S; case 'T': return T; case 'U': return U;
-            case '/': return SLASH;
+            case 'N': return N; case 'O': return O; case 'P': return P;
+            case 'R': return R; case 'S': return S; case 'T': return T; 
+            case 'U': return U; case '/': return SLASH;
             default: return SPACE;
         }
     };

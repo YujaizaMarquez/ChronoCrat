@@ -13,6 +13,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <utility>
+#include <random>
 
 namespace
 {
@@ -116,6 +117,15 @@ Designar::DynArray<LevelEncounter> createLevel2Encounters(
     return encounters;
 }
 
+unsigned int rollPresentCoinValue()
+{
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<unsigned int> dist(
+        GameConfig::Coin::EnemyDropMinimumValue,
+        GameConfig::Coin::EnemyDropMaximumValue);
+    return dist(rng);
+}
+
 } // namespace
 
 
@@ -140,7 +150,7 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
     const float scale = getWorldScale(window);
     for (const GameConfig::MapPoint& coin : GameConfig::Level2::CoinPositions)
     {
-        addWorldCoin({coin.x * scale, coin.y * scale});
+        addWorldCoin({coin.x * scale, coin.y * scale}, rollPresentCoinValue());
     }
 
     initializeSerpent(scale);
@@ -389,6 +399,12 @@ void Level2::updateSerpent(float deltaTime)
     const sf::Vector2f previousPosition = serpiente->getPosition();
     serpiente->updateAI(deltaTime, player);
     resolveMovement(*serpiente, previousPosition, std::nullopt);
+
+    if (!player.isDead() && serpiente->getHp() > 0)
+    {
+        player.attackTarget(*serpiente);
+    }
+
 }
 
 
@@ -436,30 +452,10 @@ void Level2::handleLevelEvent(sf::Event& event)
         return;
     }
 
-    if (keyPressed->code == sf::Keyboard::Key::Space)
+    if (keyPressed->code == sf::Keyboard::Key::G)
     {
-        Inventory& inventory = player.getInventory();
-        const std::size_t selectedSlot =
-            player.getSelectedInventorySlot();
-        const Item* selectedItem = inventory.get(selectedSlot);
-        if (selectedItem != nullptr &&
-            selectedItem->getType() == ItemType::OrangePotion)
-        {
-            if (!player.beginFirePotionShot())
-            {
-                return;
-            }
-
-            player.clearGrayPotionEffect();
-            if (!inventory.removeAt(selectedSlot))
-            {
-                throw std::logic_error(
-                    "No se pudo consumir la pocion naranja");
-            }
-            player.selectInventorySlot(selectedSlot);
-            spawnFireProjectile();
-            return;
-        }
+        usePotion();
+        return;
     }
 
     if (keyPressed->code == sf::Keyboard::Key::E &&
@@ -634,6 +630,11 @@ void Level2::updateLevel(
                 previousPosition,
                 activeArenaBounds
             );
+        }
+
+        if (!player.isDead() && enemy.getHp() > 0)
+        {
+            player.attackTarget(enemy);
         }
 
         if (enemy.isDead())
@@ -823,6 +824,110 @@ void Level2::drawHud()
             GameConfig::Level2::EnemyHealthBarColor
         );
     }
+
+    drawPotionHud();
+}
+
+void Level2::drawPotionHud()
+{
+    const float panelWidth = 210.f;
+    const float panelHeight = 58.f;
+    const float panelX = 20.f;
+    const float panelY = 70.f;
+
+    sf::RectangleShape panel({panelWidth, panelHeight});
+    panel.setPosition({panelX, panelY});
+    panel.setFillColor(sf::Color(20, 24, 32, 210));
+    panel.setOutlineColor(sf::Color(185, 195, 205));
+    panel.setOutlineThickness(2.f);
+    window->draw(panel);
+
+    const auto drawPotionIcon =
+        [this](const sf::Vector2f& position,
+               const sf::Color& color,
+               bool available)
+    {
+        sf::CircleShape icon(12.f);
+        icon.setOrigin({12.f, 12.f});
+        icon.setPosition(position);
+        icon.setFillColor(
+            available ? color : sf::Color(65, 65, 70, 180));
+        icon.setOutlineThickness(2.f);
+        icon.setOutlineColor(
+            available ? sf::Color::White : sf::Color(95, 95, 100));
+        window->draw(icon);
+    };
+
+    const float iconY = panelY + panelHeight * 0.5f;
+    drawPotionIcon(
+        {panelX + 32.f, iconY},
+        sf::Color(135, 145, 150),
+        grayPotionCount > 0);
+    drawPotionIcon(
+        {panelX + 82.f, iconY},
+        sf::Color(255, 120, 35),
+        orangePotionCount > 0);
+
+    const auto drawCount = [this](float x, float y, int count)
+    {
+        constexpr bool segments[2][7] = {
+            {true, true, true, true, true, true, false},
+            {false, true, true, false, false, false, false}
+        };
+        const int digit = count > 0 ? 1 : 0;
+        const auto drawSegment =
+            [this, x, y](bool enabled, float offsetX, float offsetY,
+                         float width, float height)
+        {
+            if (!enabled)
+            {
+                return;
+            }
+            sf::RectangleShape segment({width, height});
+            segment.setPosition({x + offsetX, y + offsetY});
+            segment.setFillColor(sf::Color::White);
+            window->draw(segment);
+        };
+
+        drawSegment(segments[digit][0], 3.f, 0.f, 7.f, 2.f);
+        drawSegment(segments[digit][1], 10.f, 2.f, 2.f, 7.f);
+        drawSegment(segments[digit][2], 10.f, 11.f, 2.f, 7.f);
+        drawSegment(segments[digit][3], 3.f, 18.f, 7.f, 2.f);
+        drawSegment(segments[digit][4], 0.f, 11.f, 2.f, 7.f);
+        drawSegment(segments[digit][5], 0.f, 2.f, 2.f, 7.f);
+        drawSegment(segments[digit][6], 3.f, 9.f, 7.f, 2.f);
+    };
+
+    drawCount(panelX + 48.f, panelY + 20.f, grayPotionCount);
+    drawCount(panelX + 98.f, panelY + 20.f, orangePotionCount);
+
+    sf::RectangleShape keyBadge({54.f, 30.f});
+    keyBadge.setPosition({panelX + 132.f, panelY + 14.f});
+    keyBadge.setFillColor(sf::Color(45, 52, 66));
+    keyBadge.setOutlineColor(sf::Color(255, 220, 95));
+    keyBadge.setOutlineThickness(2.f);
+    window->draw(keyBadge);
+
+    static constexpr std::uint8_t gGlyph[7] = {
+        0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0E
+    };
+    constexpr float pixelSize = 2.5f;
+    sf::RectangleShape gPixel({pixelSize, pixelSize});
+    gPixel.setFillColor(sf::Color(255, 220, 95));
+    for (int row = 0; row < 7; ++row)
+    {
+        for (int col = 0; col < 5; ++col)
+        {
+            if ((gGlyph[row] & (1 << (4 - col))) != 0)
+            {
+                gPixel.setPosition({
+                    panelX + 144.f + static_cast<float>(col) * pixelSize,
+                    panelY + 20.f + static_cast<float>(row) * pixelSize
+                });
+                window->draw(gPixel);
+            }
+        }
+    }
 }
 
 void Level2::updateWorldWeapon(float deltaTime)
@@ -843,33 +948,58 @@ void Level2::updateWorldWeapon(float deltaTime)
         if (worldWeapon->isCollected())
         {
             const ItemType collectedType = worldWeapon->getType();
+            if (collectedType == ItemType::GrayPotion)
+            {
+                ++grayPotionCount;
+                worldWeapons.remove_pos_closing_breach(index);
+                continue;
+            }
+            if (collectedType == ItemType::OrangePotion)
+            {
+                ++orangePotionCount;
+                worldWeapons.remove_pos_closing_breach(index);
+                continue;
+            }
             if (!player.addItem(std::move(worldWeapon)))
             {
                 throw std::logic_error(
                     "No se pudo registrar el objeto en el inventario");
             }
-            if (collectedType == ItemType::OrangePotion)
-            {
-                Inventory& inventory = player.getInventory();
-                for (std::size_t slot = 0;
-                     slot < inventory.capacity();
-                     ++slot)
-                {
-                    const Item* item = inventory.get(slot);
-                    if (item != nullptr &&
-                        item->getType() == ItemType::OrangePotion)
-                    {
-                        player.selectInventorySlot(slot);
-                        break;
-                    }
-                }
-            }
             worldWeapons.remove_pos_closing_breach(index);
         }
+
         else
         {
             ++index;
         }
+    }
+}
+
+void Level2::usePotion()
+{
+    if (orangePotionCount > 0)
+    {
+        player.setFirePotionSelected(true);
+        if (!player.beginFirePotionShot())
+        {
+            player.setFirePotionSelected(false);
+            return;
+        }
+
+        player.setFirePotionSelected(false);
+        player.clearGrayPotionEffect();
+        --orangePotionCount;
+        spawnFireProjectile();
+        return;
+    }
+
+    if (grayPotionCount > 0)
+    {
+        player.setFirePotionSelected(false);
+        player.applyGrayPotionEffect(
+            GameConfig::Player::GrayPotionDuration,
+            GameConfig::Player::GrayPotionSpeedMultiplier);
+        --grayPotionCount;
     }
 }
 
@@ -916,12 +1046,12 @@ void Level2::updatePlayerWeapon(float deltaTime)
 
     Inventory& inventory = player.getInventory();
     const bool weaponDepleted = weapon->getAmmo() == 0;
-    inventory.refreshPriorities();
     if (weaponDepleted)
     {
         inventory.removeItem(weapon);
+        inventory.refreshPriorities();
+        player.selectInventorySlot(0);
     }
-    player.selectInventorySlot(0);
 }
 
 void Level2::spawnFireProjectile()
