@@ -1,9 +1,9 @@
-#include "levels/level_past/PastLevel2.hpp"
-#include "Caveman.hpp"
-#include "Dinosaur.hpp"
-#include "GameConfig.hpp"
-#include "item/BoneItem.hpp"
-#include "item/Medkit.hpp"
+#include "include/levels/level_past/PastLevel2.hpp"
+#include "include/Caveman.hpp"
+#include "include/Dinosaur.hpp"
+#include "include/GameConfig.hpp"
+#include "include/item/BoneItem.hpp"
+#include "include/item/Medkit.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>

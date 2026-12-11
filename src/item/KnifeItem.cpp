@@ -1,4 +1,4 @@
-#include "item/KnifeItem.hpp"
+#include "include/item/KnifeItem.hpp"
 #include <stdexcept>
 
 namespace

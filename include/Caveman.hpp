@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Enemy.hpp"
+#include "include/Enemy.hpp"
 #include <array.hpp>
 #include <cstddef>
 

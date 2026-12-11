@@ -1,7 +1,7 @@
 #pragma once
 
-#include "State.hpp"
-#include "levels/LevelTree.hpp"
+#include "include/State.hpp"
+#include "include/levels/LevelTree.hpp"
 #include <array>
 #include <optional>
 #include <SFML/Graphics.hpp>

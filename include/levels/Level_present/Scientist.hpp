@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Bullet.hpp"
-#include "Enemy.hpp"
+#include "include/Bullet.hpp"
+#include "include/Enemy.hpp"
 #include <cstddef>
 
 class Scientist : public Enemy

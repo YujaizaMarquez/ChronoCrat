@@ -1,5 +1,5 @@
-#include "States/CreditsState.hpp"
-#include "Game.hpp"
+#include "include/States/CreditsState.hpp"
+#include "include/Game.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>

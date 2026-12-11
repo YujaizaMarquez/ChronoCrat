@@ -1,4 +1,4 @@
-#include "Animation.hpp"
+#include "include/Animation.hpp"
 #include <cmath>
 #include <stdexcept>
 

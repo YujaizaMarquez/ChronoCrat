@@ -1,6 +1,6 @@
-#include "item/DefensiveEquipmentItem.hpp"
-#include "GameConfig.hpp"
-#include "item/MaskItem.hpp"
+#include "include/item/DefensiveEquipmentItem.hpp"
+#include "include/GameConfig.hpp"
+#include "include/item/MaskItem.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>

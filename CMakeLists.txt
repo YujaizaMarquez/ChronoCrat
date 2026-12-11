@@ -42,8 +42,8 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 
-# Incluye la carpeta include/ para tus propios archivos .hpp / .h
-target_include_directories(${PROJECT_NAME} PRIVATE include)
+# Incluye la raíz para usar rutas explícitas como include/Animation.hpp
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     SFML::Graphics

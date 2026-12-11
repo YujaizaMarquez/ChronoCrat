@@ -1,9 +1,9 @@
-#include "levels/level_past/Level1.hpp"
-#include "GameConfig.hpp"
-#include "Soldier.hpp"
-#include "item/Weapon.hpp"
+#include "include/levels/level_past/Level1.hpp"
+#include "include/GameConfig.hpp"
+#include "include/Soldier.hpp"
+#include "include/item/Weapon.hpp"
 #include <algorithm>
-#include "item/Medkit.hpp"
+#include "include/item/Medkit.hpp"
 #include <cmath>
 #include <cstdint>
 #include <stdexcept>

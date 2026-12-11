@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Animation.hpp"
-#include "Entity.hpp"
-#include "Player.hpp"
+#include "include/Animation.hpp"
+#include "include/Entity.hpp"
+#include "include/Player.hpp"
 
 #include <optional>
 #include <vector>

@@ -1,4 +1,4 @@
-#include "Dinosaur.hpp"
+#include "include/Dinosaur.hpp"
 #include <algorithm>
 #include <cmath>
 #include <memory>

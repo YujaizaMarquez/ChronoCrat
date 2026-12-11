@@ -1,8 +1,8 @@
 
 #pragma once
 #include <array>
-#include "GameConfig.hpp"
-#include "State.hpp"
+#include "include/GameConfig.hpp"
+#include "include/State.hpp"
 
 class Menu : public State
 {

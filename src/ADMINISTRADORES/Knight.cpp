@@ -1,5 +1,5 @@
-#include "Knight.hpp"
-#include "json.hpp"
+#include "include/Knight.hpp"
+#include "include/json.hpp"
 #include <algorithm>
 #include <cmath>
 #include <fstream>

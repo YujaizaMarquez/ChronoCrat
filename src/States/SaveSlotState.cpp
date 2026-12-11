@@ -1,5 +1,5 @@
-#include "States/SaveSlotState.hpp"
-#include "Game.hpp"
+#include "include/States/SaveSlotState.hpp"
+#include "include/Game.hpp"
 #include <cctype>
 #include <cstdint>
 

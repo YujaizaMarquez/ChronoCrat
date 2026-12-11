@@ -1,16 +1,16 @@
 #pragma once
 
-#include "GameConfig.hpp"
-#include "State.hpp"
-#include "item/CoinItem.hpp"
-#include "item/Inventory.hpp"
-#include "levels/LevelTree.hpp"
+#include "include/GameConfig.hpp"
+#include "include/State.hpp"
+#include "include/item/CoinItem.hpp"
+#include "include/item/Inventory.hpp"
+#include "include/levels/LevelTree.hpp"
 #include <array.hpp>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
-#include "item/Item.hpp"
+#include "include/item/Item.hpp"
 #include <functional>
 
 struct LevelEnemySpawn
@@ -89,6 +89,9 @@ protected:
     void triggerVictory();
     void triggerMiniBossVictory();
     void triggerDefeat();
+    void setBackground(
+        const std::string& backgroundPath,
+        const LevelWorldBounds& newWorldBounds);
     virtual void drawWorld() = 0;
     virtual void drawHud() = 0;
     virtual void spawnEncounter(int encounterIndex, const LevelEncounter& encounter) = 0;

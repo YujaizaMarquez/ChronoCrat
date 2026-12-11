@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Player.hpp"
-#include "State.hpp"
-#include "levels/LevelTree.hpp"
+#include "include/Player.hpp"
+#include "include/State.hpp"
+#include "include/levels/LevelTree.hpp"
 #include <SFML/Graphics.hpp>
 #include <optional>
 #include <string>

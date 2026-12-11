@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Animation.hpp"
-#include "Enemy.hpp"
+#include "include/Animation.hpp"
+#include "include/Enemy.hpp"
 
 #include <functional>
 #include <optional>

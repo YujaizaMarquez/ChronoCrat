@@ -1,5 +1,5 @@
-#include "Savemanager.hpp"
-#include "GameConfig.hpp"
+#include "include/Savemanager.hpp"
+#include "include/GameConfig.hpp"
 #include <ctime>
 #include <filesystem>
 #include <fstream>

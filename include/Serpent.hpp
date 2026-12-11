@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Enemy.hpp"
+#include "include/Enemy.hpp"
 
 class Serpent final : public Enemy
 {

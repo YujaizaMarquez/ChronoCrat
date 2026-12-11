@@ -1,9 +1,9 @@
-#include "Game.hpp"
-#include "States/Menu.hpp"
-#include "States/SettingsState.hpp"
+#include "include/Game.hpp"
+#include "include/States/Menu.hpp"
+#include "include/States/SettingsState.hpp"
 #include <stdexcept>
 #include <string>
-#include "States/SaveSlotState.hpp"
+#include "include/States/SaveSlotState.hpp"
 #include <memory>
 
 Menu::Menu(sf::RenderWindow* window, Game* game)

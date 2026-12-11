@@ -1,4 +1,4 @@
-#include "item/Weapon.hpp"
+#include "include/item/Weapon.hpp"
 #include <algorithm>
 #include <stdexcept>
 

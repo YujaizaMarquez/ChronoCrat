@@ -1,6 +1,6 @@
 #pragma once
-#include "item/Item.hpp"
-#include "GameConfig.hpp"
+#include "include/item/Item.hpp"
+#include "include/GameConfig.hpp"
 #include <string>
 
 class Weapon : public Item

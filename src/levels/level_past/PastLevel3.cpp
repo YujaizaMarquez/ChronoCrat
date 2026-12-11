@@ -1,8 +1,8 @@
-#include "levels/level_past/PastLevel3.hpp"
-#include "Game.hpp"
-#include "GameConfig.hpp"
-#include "item/Weapon.hpp"
-#include "json.hpp"
+#include "include/levels/level_past/PastLevel3.hpp"
+#include "include/Game.hpp"
+#include "include/GameConfig.hpp"
+#include "include/item/Weapon.hpp"
+#include "include/json.hpp"
 #include <SFML/Graphics/ConvexShape.hpp>
 #include <algorithm>
 #include <array>

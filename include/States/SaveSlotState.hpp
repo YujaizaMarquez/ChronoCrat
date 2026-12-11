@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Savemanager.hpp"
-#include "State.hpp"
+#include "include/Savemanager.hpp"
+#include "include/State.hpp"
 #include <SFML/Graphics.hpp>
 #include <array>
 #include <string>

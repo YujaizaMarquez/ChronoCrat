@@ -1,10 +1,10 @@
-#include "States/UpgradeShopState.hpp"
-#include "Game.hpp"
-#include "GameConfig.hpp"
-#include "levels/LevelState.hpp"
-#include "item/DefensiveEquipmentItem.hpp"
-#include "item/ItemFactory.hpp"
-#include "item/Weapon.hpp"
+#include "include/States/UpgradeShopState.hpp"
+#include "include/Game.hpp"
+#include "include/GameConfig.hpp"
+#include "include/levels/LevelState.hpp"
+#include "include/item/DefensiveEquipmentItem.hpp"
+#include "include/item/ItemFactory.hpp"
+#include "include/item/Weapon.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>

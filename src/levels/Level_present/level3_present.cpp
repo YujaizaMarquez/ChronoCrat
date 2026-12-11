@@ -1,8 +1,8 @@
-#include "levels/Level_present/level3_present.hpp"
-#include "GameConfig.hpp"
-#include "LightningBeamEffect.hpp"
-#include "item/Medkit.hpp"
-#include "item/Weapon.hpp"
+#include "include/levels/Level_present/level3_present.hpp"
+#include "include/GameConfig.hpp"
+#include "include/LightningBeamEffect.hpp"
+#include "include/item/Medkit.hpp"
+#include "include/item/Weapon.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>

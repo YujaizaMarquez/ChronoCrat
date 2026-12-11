@@ -1,13 +1,13 @@
 #pragma once
 
-#include "Bullet.hpp"
-#include "Enemy.hpp"
-#include "EnemyFactory.hpp"
-#include "Entity.hpp"
-#include "Player.hpp"
-#include "item/Item.hpp"
-#include "levels/Level_present/Mask.hpp"
-#include "levels/LevelState.hpp"
+#include "include/Bullet.hpp"
+#include "include/Enemy.hpp"
+#include "include/EnemyFactory.hpp"
+#include "include/Entity.hpp"
+#include "include/Player.hpp"
+#include "include/item/Item.hpp"
+#include "include/levels/Level_present/Mask.hpp"
+#include "include/levels/LevelState.hpp"
 
 #include <SFML/Graphics.hpp>
 #include <array.hpp>

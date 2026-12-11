@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Bullet.hpp"
-#include "Player.hpp"
-#include "levels/Level_present/PresentGuard.hpp"
-#include "levels/LevelState.hpp"
+#include "include/Bullet.hpp"
+#include "include/Player.hpp"
+#include "include/levels/Level_present/PresentGuard.hpp"
+#include "include/levels/LevelState.hpp"
 
 #include <optional>
 #include <vector>

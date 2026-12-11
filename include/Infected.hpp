@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Enemy.hpp"
-#include "GameConfig.hpp"
+#include "include/Enemy.hpp"
+#include "include/GameConfig.hpp"
 
 class Infected final : public Enemy
 {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "item/Inventory.hpp"
+#include "include/item/Inventory.hpp"
 #include <SFML/Graphics/RenderWindow.hpp>
 
 void drawInventoryHud(

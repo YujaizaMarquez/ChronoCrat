@@ -1,7 +1,7 @@
-#include "States/ShopRoomState.hpp"
-#include "Game.hpp"
-#include "GameConfig.hpp"
-#include "States/UpgradeShopState.hpp"
+#include "include/States/ShopRoomState.hpp"
+#include "include/Game.hpp"
+#include "include/GameConfig.hpp"
+#include "include/States/UpgradeShopState.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>

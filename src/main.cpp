@@ -1,4 +1,4 @@
-#include "Game.hpp"
+#include "include/Game.hpp"
 #include <exception>
 #include <filesystem>
 #include <iostream>

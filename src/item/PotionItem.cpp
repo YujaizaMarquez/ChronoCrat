@@ -1,5 +1,5 @@
-#include "item/PotionItem.hpp"
-#include "GameConfig.hpp"
+#include "include/item/PotionItem.hpp"
+#include "include/GameConfig.hpp"
 #include <stdexcept>
 
 PotionItem::PotionItem(ItemType type, const std::string& imagePath)

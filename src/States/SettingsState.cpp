@@ -1,6 +1,6 @@
-#include "States/SettingsState.hpp"
-#include "Game.hpp"
-#include "States/SaveSlotState.hpp"
+#include "include/States/SettingsState.hpp"
+#include "include/Game.hpp"
+#include "include/States/SaveSlotState.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>

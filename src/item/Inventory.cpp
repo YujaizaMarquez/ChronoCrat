@@ -1,7 +1,7 @@
-#include "item/Inventory.hpp"
-#include "item/DefensiveEquipmentItem.hpp"
-#include "item/Medkit.hpp"
-#include "item/Weapon.hpp"
+#include "include/item/Inventory.hpp"
+#include "include/item/DefensiveEquipmentItem.hpp"
+#include "include/item/Medkit.hpp"
+#include "include/item/Weapon.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>

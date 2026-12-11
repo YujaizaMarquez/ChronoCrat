@@ -1,8 +1,8 @@
 #pragma once
-#include "Entity.hpp"
-#include "GameConfig.hpp"
-#include "ShopUpgrade.hpp"
-#include "item/Inventory.hpp"
+#include "include/Entity.hpp"
+#include "include/GameConfig.hpp"
+#include "include/ShopUpgrade.hpp"
+#include "include/item/Inventory.hpp"
 #include <array.hpp>
 #include <cstdint>
 #include <memory>

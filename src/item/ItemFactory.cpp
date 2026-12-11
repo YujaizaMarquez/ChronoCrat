@@ -1,9 +1,9 @@
-#include "item/ItemFactory.hpp"
-#include "item/AxeItem.hpp"
-#include "item/BoneItem.hpp"
-#include "item/KnifeItem.hpp"
-#include "item/SwordItem.hpp"
-#include "item/Weapon.hpp"
+#include "include/item/ItemFactory.hpp"
+#include "include/item/AxeItem.hpp"
+#include "include/item/BoneItem.hpp"
+#include "include/item/KnifeItem.hpp"
+#include "include/item/SwordItem.hpp"
+#include "include/item/Weapon.hpp"
 #include <stdexcept>
 
 std::unique_ptr<Weapon> ItemFactory::createWeapon(

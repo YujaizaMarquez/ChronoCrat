@@ -1,8 +1,8 @@
 #pragma once
-#include "BehaviorTree.hpp"
-#include "Entity.hpp"
-#include "GameConfig.hpp"
-#include "Player.hpp"
+#include "include/BehaviorTree.hpp"
+#include "include/Entity.hpp"
+#include "include/GameConfig.hpp"
+#include "include/Player.hpp"
 #include <array.hpp>
 #include <memory>
 #include <string>

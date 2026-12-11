@@ -1,32 +1,9 @@
-#include "FinalBoss.hpp"
+#include "include/FinalBoss.hpp"
+#include "include/LightningBeamEffect.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-
-namespace
-{
-constexpr float Pi = 3.14159265f;
-
-float distancePointToSegment(
-    const sf::Vector2f& p,
-    const sf::Vector2f& a,
-    const sf::Vector2f& b)
-{
-    const sf::Vector2f ab = b - a;
-    const float lenSq = ab.x * ab.x + ab.y * ab.y;
-    if (lenSq <= 0.0001f)
-    {
-        const sf::Vector2f diff = p - a;
-        return std::sqrt(diff.x * diff.x + diff.y * diff.y);
-    }
-
-    const sf::Vector2f ap = p - a;
-    const float t = std::clamp((ap.x * ab.x + ap.y * ab.y) / lenSq, 0.f, 1.f);
-    const sf::Vector2f closest = a + ab * t;
-    const sf::Vector2f diff = p - closest;
-    return std::sqrt(diff.x * diff.x + diff.y * diff.y);
-}
-}
 
 FinalBoss::FinalBoss()
     : Enemy(GameConfig::FinalBoss::DataPath, true)
@@ -385,8 +362,10 @@ void FinalBoss::updateBeams(float deltaTime, Player& player)
 
         if (beam.timer >= beam.warningDuration && !beam.hitPlayer && player.getHp() > 0)
         {
-            const float dist =
-                distancePointToSegment(playerCenter, beam.start, beam.end);
+            const float dist = LightningBeamEffect::distanceToSegment(
+                playerCenter,
+                beam.start,
+                beam.end);
             if (dist <= GameConfig::FinalBoss::BeamHalfWidth + 18.f)
             {
                 player.takeHazardDamage(beam.damage);
@@ -712,72 +691,15 @@ void FinalBoss::drawBeams(sf::RenderWindow& window) const
     for (std::size_t i = 0; i < beams.size(); ++i)
     {
         const LightningBeam& beam = beams[i];
-        if (beam.timer < 0.f)
-        {
-            continue;
-        }
-
-        const sf::Vector2f diff = beam.end - beam.start;
-        const float length = std::sqrt(diff.x * diff.x + diff.y * diff.y);
-        const float angleDeg = std::atan2(diff.y, diff.x) * 180.f / Pi;
-
-        if (beam.timer < beam.warningDuration)
-        {
-            const float blink = 0.5f + 0.5f * std::sin(beam.timer * 34.f);
-            sf::RectangleShape warn({length, 5.f + blink * 4.f});
-            warn.setOrigin({0.f, (5.f + blink * 4.f) * 0.5f});
-            warn.setPosition(beam.start);
-            warn.setRotation(sf::degrees(angleDeg));
-            warn.setFillColor(sf::Color(
-                beam.color.r,
-                beam.color.g,
-                beam.color.b,
-                static_cast<std::uint8_t>(95.f + blink * 120.f)));
-            window.draw(warn);
-        }
-        else
-        {
-            const float activeProgress = std::clamp(
-                (beam.timer - beam.warningDuration) / beam.activeDuration,
-                0.f,
-                1.f);
-            const auto alpha =
-                static_cast<std::uint8_t>((1.f - activeProgress) * 240.f);
-            const float outerH =
-                GameConfig::FinalBoss::BeamHalfWidth * 2.f * (1.f - 0.35f * activeProgress);
-
-            sf::RectangleShape outer({length, outerH});
-            outer.setOrigin({0.f, outerH * 0.5f});
-            outer.setPosition(beam.start);
-            outer.setRotation(sf::degrees(angleDeg));
-            outer.setFillColor(sf::Color(beam.color.r, beam.color.g, beam.color.b, alpha));
-            window.draw(outer);
-
-            // Rayo zigzagueante central
-            constexpr int segments = 12;
-            const sf::Vector2f perp{-diff.y / std::max(1.f, length), diff.x / std::max(1.f, length)};
-            sf::Vector2f prev = beam.start;
-            for (int s = 1; s <= segments; ++s)
-            {
-                const float frac = static_cast<float>(s) / static_cast<float>(segments);
-                const float jitter = (s == segments)
-                    ? 0.f
-                    : std::sin(visualTimer * 48.f + static_cast<float>(s) * 2.3f) * 16.f;
-                const sf::Vector2f next = beam.start + diff * frac + perp * jitter;
-                const sf::Vector2f segVec = next - prev;
-                const float segLen = std::sqrt(segVec.x * segVec.x + segVec.y * segVec.y);
-                const float segAng = std::atan2(segVec.y, segVec.x) * 180.f / Pi;
-
-                sf::RectangleShape bolt({segLen + 2.f, 7.f});
-                bolt.setOrigin({0.f, 3.5f});
-                bolt.setPosition(prev);
-                bolt.setRotation(sf::degrees(segAng));
-                bolt.setFillColor(sf::Color(245, 252, 255, alpha));
-                window.draw(bolt);
-
-                prev = next;
-            }
-        }
+        LightningBeamEffect::draw(
+            window,
+            beam.start,
+            beam.end,
+            beam.timer,
+            beam.warningDuration,
+            beam.activeDuration,
+            beam.color,
+            visualTimer);
     }
 }
 

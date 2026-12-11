@@ -1,6 +1,6 @@
 #pragma once
 
-#include "item/DefensiveEquipmentItem.hpp"
+#include "include/item/DefensiveEquipmentItem.hpp"
 
 class MaskItem final : public DefensiveEquipmentItem
 {

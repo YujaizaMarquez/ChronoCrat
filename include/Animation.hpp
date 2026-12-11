@@ -2,8 +2,8 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <array.hpp>
-#include "GameConfig.hpp"
-#include "json.hpp"
+#include "include/GameConfig.hpp"
+#include "include/json.hpp"
 
 struct AnimationClip {
     std::string name = "";

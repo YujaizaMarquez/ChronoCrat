@@ -1,6 +1,6 @@
-#include "States/OptionsState.hpp"
-#include "Game.hpp"
-#include "levels/LevelState.hpp"
+#include "include/States/OptionsState.hpp"
+#include "include/Game.hpp"
+#include "include/levels/LevelState.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cstdint>

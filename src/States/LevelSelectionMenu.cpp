@@ -1,6 +1,6 @@
-#include "Game.hpp"
-#include "GameConfig.hpp"
-#include "States/LevelSelectionMenu.hpp"
+#include "include/Game.hpp"
+#include "include/GameConfig.hpp"
+#include "include/States/LevelSelectionMenu.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>

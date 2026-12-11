@@ -1,6 +1,6 @@
 #pragma once
 
-#include "item/Item.hpp"
+#include "include/item/Item.hpp"
 
 class CoinItem final : public Item
 {

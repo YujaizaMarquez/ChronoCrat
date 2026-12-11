@@ -1,8 +1,8 @@
 #pragma once
 
-#include "ShopUpgrade.hpp"
-#include "State.hpp"
-#include "item/Item.hpp"
+#include "include/ShopUpgrade.hpp"
+#include "include/State.hpp"
+#include "include/item/Item.hpp"
 #include <SFML/Graphics.hpp>
 #include <array>
 #include <memory>

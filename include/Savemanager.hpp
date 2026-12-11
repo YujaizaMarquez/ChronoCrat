@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ShopUpgrade.hpp"
-#include "json.hpp"
+#include "include/ShopUpgrade.hpp"
+#include "include/json.hpp"
 #include <SFML/System/Vector2.hpp>
 #include <array.hpp>
 #include <cstdint>

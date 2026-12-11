@@ -1,5 +1,5 @@
-#include "item/CoinItem.hpp"
-#include "GameConfig.hpp"
+#include "include/item/CoinItem.hpp"
+#include "include/GameConfig.hpp"
 #include <stdexcept>
 
 CoinItem::CoinItem()

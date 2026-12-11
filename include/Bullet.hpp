@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Entity.hpp"
-#include "GameConfig.hpp"
+#include "include/Entity.hpp"
+#include "include/GameConfig.hpp"
 #include <array.hpp>
 
 class Bullet

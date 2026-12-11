@@ -1,9 +1,9 @@
-#include "levels/Level_future/FutureLevel2.hpp"
-#include "Game.hpp"
-#include "GameConfig.hpp"
-#include "Infected.hpp"
-#include "item/Medkit.hpp"
-#include "item/Weapon.hpp"
+#include "include/levels/Level_future/FutureLevel2.hpp"
+#include "include/Game.hpp"
+#include "include/GameConfig.hpp"
+#include "include/Infected.hpp"
+#include "include/item/Medkit.hpp"
+#include "include/item/Weapon.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

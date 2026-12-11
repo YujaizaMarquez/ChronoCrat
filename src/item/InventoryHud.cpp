@@ -1,7 +1,7 @@
-#include "item/InventoryHud.hpp"
-#include "GameConfig.hpp"
-#include "item/DefensiveEquipmentItem.hpp"
-#include "item/Item.hpp"
+#include "include/item/InventoryHud.hpp"
+#include "include/GameConfig.hpp"
+#include "include/item/DefensiveEquipmentItem.hpp"
+#include "include/item/Item.hpp"
 #include <algorithm>
 #include <array>
 

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Bullet.hpp"
-#include "Knight.hpp"
-#include "Player.hpp"
-#include "levels/LevelState.hpp"
+#include "include/Bullet.hpp"
+#include "include/Knight.hpp"
+#include "include/Player.hpp"
+#include "include/levels/LevelState.hpp"
 #include <array.hpp>
 #include <memory>
 #include <optional>

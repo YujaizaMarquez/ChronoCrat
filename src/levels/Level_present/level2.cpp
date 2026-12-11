@@ -1,12 +1,12 @@
 
-#include "levels/Level_present/level2.hpp"
-#include "GameConfig.hpp"
-#include "Soldier.hpp"
-#include "levels/Level_present/Scientist.hpp"
-#include "item/MaskItem.hpp"
-#include "item/Medkit.hpp"
-#include "item/PotionItem.hpp"
-#include "item/Weapon.hpp"
+#include "include/levels/Level_present/level2.hpp"
+#include "include/GameConfig.hpp"
+#include "include/Soldier.hpp"
+#include "include/levels/Level_present/Scientist.hpp"
+#include "include/item/MaskItem.hpp"
+#include "include/item/Medkit.hpp"
+#include "include/item/PotionItem.hpp"
+#include "include/item/Weapon.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -833,7 +833,7 @@ void Level2::drawPotionHud()
     const float panelWidth = 210.f;
     const float panelHeight = 58.f;
     const float panelX = 20.f;
-    const float panelY = 70.f;
+    const float panelY = 145.f;
 
     sf::RectangleShape panel({panelWidth, panelHeight});
     panel.setPosition({panelX, panelY});

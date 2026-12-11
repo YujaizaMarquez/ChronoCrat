@@ -1,7 +1,7 @@
 #pragma once
 
-#include "GameConfig.hpp"
-#include "item/Item.hpp"
+#include "include/GameConfig.hpp"
+#include "include/item/Item.hpp"
 #include <array>
 #include <cstddef>
 #include <heap.hpp>

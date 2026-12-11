@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Bullet.hpp"
-#include "Enemy.hpp"
-#include "GameConfig.hpp"
+#include "include/Bullet.hpp"
+#include "include/Enemy.hpp"
+#include "include/GameConfig.hpp"
 #include <array.hpp>
 
 class Chavezneitor final : public Enemy

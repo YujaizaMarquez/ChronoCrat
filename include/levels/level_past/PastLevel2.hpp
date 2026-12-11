@@ -1,9 +1,9 @@
 #pragma once
 
-#include "EnemyFactory.hpp"
-#include "Player.hpp"
-#include "item/Item.hpp"
-#include "levels/LevelState.hpp"
+#include "include/EnemyFactory.hpp"
+#include "include/Player.hpp"
+#include "include/item/Item.hpp"
+#include "include/levels/LevelState.hpp"
 #include <array.hpp>
 #include <memory>
 #include <optional>

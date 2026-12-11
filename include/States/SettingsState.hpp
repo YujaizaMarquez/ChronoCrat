@@ -1,6 +1,6 @@
 #pragma once
 
-#include "State.hpp"
+#include "include/State.hpp"
 #include <SFML/Graphics.hpp>
 #include <array>
 #include <string>

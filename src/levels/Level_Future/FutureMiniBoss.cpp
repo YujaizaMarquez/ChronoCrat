@@ -1,9 +1,9 @@
-#include "levels/Level_Future/FutureMiniBoss.hpp"
-#include "Game.hpp"
-#include "GameConfig.hpp"
-#include "Robot.hpp"
-#include "Soldier.hpp"
-#include "item/Medkit.hpp"
+#include "include/levels/Level_Future/FutureMiniBoss.hpp"
+#include "include/Game.hpp"
+#include "include/GameConfig.hpp"
+#include "include/Robot.hpp"
+#include "include/Soldier.hpp"
+#include "include/item/Medkit.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>

@@ -1,6 +1,6 @@
-#include "States/LevelResultState.hpp"
-#include "Game.hpp"
-#include "States/SaveSlotState.hpp"
+#include "include/States/LevelResultState.hpp"
+#include "include/Game.hpp"
+#include "include/States/SaveSlotState.hpp"
 #include <cctype>
 #include <cstdint>
 #include <memory>

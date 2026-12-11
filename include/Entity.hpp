@@ -1,10 +1,10 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <string>
-#include "Animation.hpp"
-#include "GameConfig.hpp"
-#include "json.hpp"
-#include "Savemanager.hpp"
+#include "include/Animation.hpp"
+#include "include/GameConfig.hpp"
+#include "include/json.hpp"
+#include "include/Savemanager.hpp"
 #include <memory>
 #include <unordered_map>
 

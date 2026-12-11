@@ -1,9 +1,9 @@
-#include "Player.hpp"
-#include "item/DefensiveEquipmentItem.hpp"
-#include "item/MaskItem.hpp"
-#include "item/MeleeWeaponItem.hpp"
-#include "item/Weapon.hpp"
-#include "item/Medkit.hpp"
+#include "include/Player.hpp"
+#include "include/item/DefensiveEquipmentItem.hpp"
+#include "include/item/MaskItem.hpp"
+#include "include/item/MeleeWeaponItem.hpp"
+#include "include/item/Weapon.hpp"
+#include "include/item/Medkit.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iostream>

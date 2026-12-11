@@ -1,4 +1,4 @@
-#include "Soldier.hpp"
+#include "include/Soldier.hpp"
 #include <algorithm>
 #include <cmath>
 

@@ -1,9 +1,9 @@
-#include "levels/Level_Future/FutureLevel1.hpp"
-#include "Game.hpp"
-#include "GameConfig.hpp"
-#include "Robot.hpp"
-#include "item/Weapon.hpp"
-#include "item/Medkit.hpp"
+#include "include/levels/Level_Future/FutureLevel1.hpp"
+#include "include/Game.hpp"
+#include "include/GameConfig.hpp"
+#include "include/Robot.hpp"
+#include "include/item/Weapon.hpp"
+#include "include/item/Medkit.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Bullet.hpp"
-#include "Enemy.hpp"
-#include "EnemyFactory.hpp"
-#include "FinalBoss.hpp"
-#include "Player.hpp"
-#include "item/Weapon.hpp"
-#include "levels/LevelState.hpp"
+#include "include/Bullet.hpp"
+#include "include/Enemy.hpp"
+#include "include/EnemyFactory.hpp"
+#include "include/FinalBoss.hpp"
+#include "include/Player.hpp"
+#include "include/item/Weapon.hpp"
+#include "include/levels/LevelState.hpp"
 #include <array.hpp>
 #include <memory>
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "item/MeleeWeaponItem.hpp"
+#include "include/item/MeleeWeaponItem.hpp"
 
 class KnifeItem final : public MeleeWeaponItem
 {
