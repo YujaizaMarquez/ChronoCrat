@@ -1,11 +1,8 @@
 #include "levels/Level_present/level3_present.hpp"
-
 #include "GameConfig.hpp"
 #include "LightningBeamEffect.hpp"
-#include "ShopUpgrade.hpp"
 #include "item/Medkit.hpp"
 #include "item/Weapon.hpp"
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,6 +10,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <random>
 
 namespace
 {
@@ -46,60 +44,13 @@ LevelWorldBounds getMoonWorldBounds(const sf::RenderWindow* window)
     };
 }
 
-std::unique_ptr<Weapon> createWeaponDrop(std::size_t dropIndex)
+unsigned int rollPresentCoinValue()
 {
-    struct WeaponDropDefinition
-    {
-        const char* imagePath;
-        int frameWidth;
-        int frameHeight;
-        float visualScale;
-        const char* weaponId;
-        float damage;
-        int magazineCapacity;
-        float fireInterval;
-        float rangeMultiplier;
-    };
-
-    static constexpr std::array<WeaponDropDefinition, 4> Weapons{{
-        {
-            "assets/arma_pistola.png",
-            256, 160, 0.3f,
-            ShopUpgradeIds::Pistol,
-            15.f, 12, 0.35f, 0.9f
-        },
-        {
-            "assets/arma_rifle.png",
-            480, 144, 0.18f,
-            ShopUpgradeIds::Rifle,
-            32.f, 30, 0.3f, 1.4f
-        },
-        {
-            "assets/arma_escopeta.png",
-            496, 128, 0.2f,
-            ShopUpgradeIds::Shotgun,
-            50.f, 8, 0.75f, 0.7f
-        },
-        {
-            "assets/arma_ametralladora.png",
-            480, 208, 0.18f,
-            ShopUpgradeIds::MachineGun,
-            18.f, 45, 0.12f, 1.f
-        }
-    }};
-
-    const WeaponDropDefinition& definition =
-        Weapons[dropIndex % Weapons.size()];
-    return std::make_unique<Weapon>(
-        definition.imagePath,
-        definition.frameWidth,
-        definition.frameHeight,
-        definition.visualScale,
-        definition.weaponId,
-        definition.damage,
-        definition.magazineCapacity,
-        definition.fireInterval,
-        definition.rangeMultiplier);
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<unsigned int> dist(
+        GameConfig::Coin::EnemyDropMinimumValue,
+        GameConfig::Coin::EnemyDropMaximumValue);
+    return dist(rng);
 }
 }
 
@@ -182,7 +133,7 @@ Level3Present::Level3Present(sf::RenderWindow* window, Game* game)
          index < GameConfig::PresentLevel3::FirstMapWeaponDropPositions.size();
          ++index)
     {
-        std::unique_ptr<Weapon> weaponDrop = createWeaponDrop(index + 1);
+        auto weaponDrop = std::make_unique<Weapon>();
         const GameConfig::MapPoint& position =
             GameConfig::PresentLevel3::FirstMapWeaponDropPositions[index];
         weaponDrop->setPosition({
@@ -247,7 +198,7 @@ void Level3Present::updateLevel(
     bool,
     std::optional<LevelArenaBounds>)
 {
-    if (playerDefeated)
+    if (playerDefeated || (levelCompleted && !isWhitePortalOpen()))
     {
         return;
     }
@@ -309,9 +260,7 @@ void Level3Present::updateLevel(
 
         if (guard.isDead())
         {
-            addWorldCoin(
-                guard.getPosition(),
-                GameConfig::Coin::Value);
+            addWorldCoin(guard.getPosition(), rollPresentCoinValue());
             spawnEnemyDrop(guard.getPosition());
             guards.erase(guards.begin() + static_cast<std::ptrdiff_t>(index));
         }
@@ -321,12 +270,15 @@ void Level3Present::updateLevel(
         }
     }
 
+    const bool bossFinishedOrDying =
+        hasEraGemFragment() || (moonBoss && moonBoss->dying);
+
     if (phase == Phase::Earth)
     {
         updateEnemyBeams(dt);
         updateTargetRing(dt, scale);
     }
-    else
+    else if (!bossFinishedOrDying)
     {
         updateMoonHazards(dt, scale);
         updateMoonAliens(dt, scale);
@@ -335,9 +287,12 @@ void Level3Present::updateLevel(
     updatePlayerBullets(dt);
     if (phase == Phase::Moon && moonBoss)
     {
-        updateAlienShots(dt, scale);
+        if (!bossFinishedOrDying)
+        {
+            updateAlienShots(dt, scale);
+        }
         updateMoonBoss(dt, scale);
-        if (!moonBoss->dying)
+        if (moonBoss && !moonBoss->dying)
         {
             updateEnemyBeams(dt);
         }
@@ -969,14 +924,18 @@ void Level3Present::updateMoonAliens(float deltaTime, float scale)
             GameConfig::PresentLevel3::MoonWalkableMaximumMapY * scale);
         alien.setPosition(position);
 
+        if (!player.isDead() && alien.getHp() > 0)
+        {
+            player.attackTarget(alien);
+        }
+
         if (alien.isDead())
         {
-            addWorldCoin(alien.getPosition(), GameConfig::Coin::Value);
+            addWorldCoin(alien.getPosition(), rollPresentCoinValue());
             ++moonAlienKillCount;
             if (moonAlienKillCount % 3 == 0)
             {
-                std::unique_ptr<Weapon> weaponDrop =
-                    createWeaponDrop(moonAlienKillCount / 3 - 1);
+                auto weaponDrop = std::make_unique<Weapon>();
                 weaponDrop->setPosition(alien.getPosition());
                 addWorldItem(std::move(weaponDrop));
             }
@@ -1050,16 +1009,45 @@ void Level3Present::updateMoonBoss(float deltaTime, float scale)
             !boss.rewardGiven)
         {
             boss.rewardGiven = true;
-            addWorldCoin(
-                boss.groundPosition,
-                GameConfig::Coin::Value * 5);
-            spawnEnemyDrop(boss.groundPosition);
+            const sf::Vector2f deathPos = boss.groundPosition;
+            addWorldCoin(deathPos, rollPresentCoinValue());
+
+            moonAliens.clear();
+            alienShots.clear();
+            enemyBeams.clear();
+            greenBubbles.clear();
+
+            const sf::Vector2f gemPos{
+                std::clamp(
+                    deathPos.x,
+                    90.f * scale,
+                    (GameConfig::PresentLevel3::MoonMapImageWidth - 90.f) * scale),
+                std::clamp(
+                    deathPos.y,
+                    GameConfig::PresentLevel3::MoonWalkableMinimumMapY * scale,
+                    GameConfig::PresentLevel3::MoonWalkableMaximumMapY * scale)
+            };
+
+            moonBoss.reset();
+
             if (!player.isDead())
             {
-                triggerVictory();
+                spawnEraGemFragment(
+                    LevelEra::Present,
+                    gemPos,
+                    GameConfig::Gem::PickupRadius * scale,
+                    [this]()
+                    {
+                        levelCompleted = true;
+                    });
             }
         }
         return;
+    }
+
+    if (!player.isDead() && !boss.jumping)
+    {
+        player.attackTarget(boss.target);
     }
 
     const float healthFraction =
@@ -1282,6 +1270,11 @@ void Level3Present::drawMoonBoss(float scale)
         window->draw(warning);
     }
     window->draw(*boss.sprite);
+
+    if (boss.dying || boss.target.getHp() <= 0)
+    {
+        return;
+    }
 
     const float healthRatio = std::clamp(
         static_cast<float>(boss.target.getHp()) /

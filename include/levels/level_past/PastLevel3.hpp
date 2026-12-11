@@ -176,6 +176,8 @@ private:
     float dragonDefeatBurstTick = 0.f;
     float deathFlashAlpha = 0.f;
     bool dragonDefeatCinematic = false;
+    float dragonGroundY = 0.f;
+    float knightReinforcementTimer = 0.f;
 
     void initializeCollisionAreas();
     void resolveMovement(
@@ -186,7 +188,7 @@ private:
     void updateKnights(
         float deltaTime,
         const std::optional<LevelArenaBounds>& activeArenaBounds);
-    void updateKnightSpawns();
+    void updateKnightSpawns(float deltaTime);
     void spawnKnight();
     void moveDragonTowardsPlayer(float deltaTime, float preferredDistance);
     void updateDragon(float deltaTime);

@@ -120,6 +120,7 @@ private:
     float rocketLaunchTimer = 0.f;
     sf::Vector2f rocketPosition{0.f, 0.f};
     bool playerDefeated = false;
+    bool levelCompleted = false;
     bool moonBossSpawned = false;
     float moonAlienSpawnTimer = 0.f;
     std::size_t moonAlienSpawnIndex = 0;

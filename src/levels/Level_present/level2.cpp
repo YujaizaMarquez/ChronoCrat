@@ -13,6 +13,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <utility>
+#include <random>
 
 namespace
 {
@@ -116,6 +117,15 @@ Designar::DynArray<LevelEncounter> createLevel2Encounters(
     return encounters;
 }
 
+unsigned int rollPresentCoinValue()
+{
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<unsigned int> dist(
+        GameConfig::Coin::EnemyDropMinimumValue,
+        GameConfig::Coin::EnemyDropMaximumValue);
+    return dist(rng);
+}
+
 } // namespace
 
 
@@ -140,7 +150,7 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
     const float scale = getWorldScale(window);
     for (const GameConfig::MapPoint& coin : GameConfig::Level2::CoinPositions)
     {
-        addWorldCoin({coin.x * scale, coin.y * scale});
+        addWorldCoin({coin.x * scale, coin.y * scale}, rollPresentCoinValue());
     }
 
     initializeSerpent(scale);
@@ -389,6 +399,12 @@ void Level2::updateSerpent(float deltaTime)
     const sf::Vector2f previousPosition = serpiente->getPosition();
     serpiente->updateAI(deltaTime, player);
     resolveMovement(*serpiente, previousPosition, std::nullopt);
+
+    if (!player.isDead() && serpiente->getHp() > 0)
+    {
+        player.attackTarget(*serpiente);
+    }
+
 }
 
 
@@ -634,6 +650,11 @@ void Level2::updateLevel(
                 previousPosition,
                 activeArenaBounds
             );
+        }
+
+        if (!player.isDead() && enemy.getHp() > 0)
+        {
+            player.attackTarget(enemy);
         }
 
         if (enemy.isDead())

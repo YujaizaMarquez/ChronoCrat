@@ -125,6 +125,7 @@ protected:
     std::function<void()> onCollected = nullptr);
     bool hasEraGemFragment() const;
     bool isGemCinematicActive() const;
+    bool isWhitePortalOpen() const;
 
 private:
     struct WorldCoinDrop
@@ -206,6 +207,8 @@ private:
     float gemPortalAnimTimer = 0.f;
     float gemFlashAlpha = 0.f;
     sf::Vector2f gemCinematicCenter{0.f, 0.f};
+    sf::Vector2f gemPortalGroundPosition{0.f, 0.f};
+    bool isPlayerNearWhitePortal() const;
 
     bool gemTexturesAttempted = false;
     bool gemFragmentTextureLoaded = false;

@@ -3,15 +3,11 @@
 #include <stdexcept>
 #include <utility>
 
-LevelTree::LevelTree(int levelsPerEra, int presentLevels)
-    : levelCounts{{levelsPerEra, presentLevels, levelsPerEra}}
+LevelTree::LevelTree(int levelsPerEra) : levelsPerEra(levelsPerEra)
 {
-    for (const int count : levelCounts)
+    if (levelsPerEra < 2)
     {
-        if (count < 2)
-        {
-            throw std::invalid_argument("Cada epoca necesita al menos dos niveles");
-        }
+        throw std::invalid_argument("Cada epoca necesita al menos dos niveles");
     }
 
     auto destroyTree = [](Designar::MTreeNode<LevelInfo>* node)
@@ -34,9 +30,8 @@ LevelTree::LevelTree(int levelsPerEra, int presentLevels)
         destroyTree);
 
     const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
-    for (std::size_t eraIndex = 0; eraIndex < 3; ++eraIndex)
+    for (LevelEra era : eras)
     {
-        const LevelEra era = eras[eraIndex];
         Designar::MTreeNode<LevelInfo>* eraNode =
             new Designar::MTreeNode<LevelInfo>(LevelInfo{
                 LevelInfo::Type::Era,
@@ -46,7 +41,7 @@ LevelTree::LevelTree(int levelsPerEra, int presentLevels)
         tree->append_child(eraNode);
 
         Designar::MTreeNode<LevelInfo>* parent = eraNode;
-        for (int number = 1; number <= levelCounts[eraIndex]; ++number)
+        for (int number = 1; number <= levelsPerEra; ++number)
         {
             Designar::MTreeNode<LevelInfo>* level =
                 new Designar::MTreeNode<LevelInfo>(LevelInfo{
@@ -132,8 +127,7 @@ Designar::MTreeNode<LevelInfo>* LevelTree::find_next_level(LevelEra era) const
         return nullptr;
     }
 
-    const int levelCount = get_levels_per_era(era);
-    for (int number = 1; number <= levelCount; ++number)
+    for (int number = 1; number <= levelsPerEra; ++number)
     {
         Designar::MTreeNode<LevelInfo>* node =
             find_node(LevelInfo::Type::Level, era, number);
@@ -295,8 +289,7 @@ bool LevelTree::can_fight_mini_boss(LevelEra era) const
         return false;
     }
 
-    const int levelCount = get_levels_per_era(era);
-    for (int number = 1; number <= levelCount; ++number)
+    for (int number = 1; number <= levelsPerEra; ++number)
     {
         const Designar::MTreeNode<LevelInfo>* level =
             find_node(LevelInfo::Type::Level, era, number);
@@ -358,17 +351,9 @@ bool LevelTree::complete_final_boss()
     return true;
 }
 
-int LevelTree::get_levels_per_era(LevelEra era) const
+int LevelTree::get_levels_per_era() const
 {
-    switch (era)
-    {
-        case LevelEra::Past: return levelCounts[0];
-        case LevelEra::Present: return levelCounts[1];
-        case LevelEra::Future: return levelCounts[2];
-        case LevelEra::None: return 0;
-    }
-
-    return 0;
+    return levelsPerEra;
 }
 
 void LevelTree::reset_progress()
