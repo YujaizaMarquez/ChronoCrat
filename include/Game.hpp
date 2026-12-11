@@ -115,7 +115,6 @@ class Game
     bool addOwnedWeapon(const std::string& weaponId);
     std::string getTopOwnedWeaponIdExcept(
         const std::string& excludedWeaponId = "") const;
-    bool discardOwnedWeapon(const std::string& weaponId);
     WeaponInventoryOrder getWeaponInventoryOrder() const;
     void setWeaponInventoryOrder(WeaponInventoryOrder order);
     const LevelTree& getLevelTree() const;

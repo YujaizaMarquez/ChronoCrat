@@ -2,8 +2,10 @@
 #include "GameConfig.hpp"
 #include "Player.hpp"
 #include "item/BoneItem.hpp"
+#include "item/AxeItem.hpp"
 #include "item/DefensiveEquipmentItem.hpp"
 #include "item/KnifeItem.hpp"
+#include "item/SwordItem.hpp"
 #include "item/Medkit.hpp"
 #include "item/MeleeWeaponItem.hpp"
 #include "item/Weapon.hpp"
@@ -254,6 +256,7 @@ void Game::retryCurrentLevel()
             startLevel(lastPlayedEra, lastPlayedLevelNumber);
         }
     };
+
 }
 
 void Game::startNextLevel()
@@ -614,6 +617,7 @@ void Game::launchFinalBossFromVictory()
             pushState(std::make_shared<LobbyState>(window.get(), this));
         }
     };
+
 }
 
 void Game::addAccumulatedCoins(std::uint64_t amount)
@@ -728,6 +732,26 @@ void Game::initializeShopUpgradeCatalog()
                         "",
                         25, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
                         true, 42, 90.f, MeleeEraAffinity::Present, 50
+                    }
+                },
+                {
+                    ShopUpgradeIds::Sword,
+                    {
+                        "ESPADA",
+                        "ARMA EQUILIBRADA, POTENCIADA EN LA ERA PRESENTE",
+                        "",
+                        32, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
+                        true, 72, 110.f, MeleeEraAffinity::Present, 50
+                    }
+                },
+                {
+                    ShopUpgradeIds::Axe,
+                    {
+                        "HACHA",
+                        "ARMA PESADA DE GRAN DANO, POTENCIADA EN EL FUTURO",
+                        "",
+                        38, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
+                        true, 85, 92.f, MeleeEraAffinity::Future, 50
                     }
                 }
             }
@@ -868,6 +892,10 @@ void Game::initializeShopUpgradeCatalog()
             }
         }
     };
+
+    shopUpgradeCatalog.at(ShopUpgradeIds::MeleeWeapons)
+        .at(ShopUpgradeIds::Sword)
+        .meleeHasPastAffinity = true;
 }
 
 const ShopUpgradeCatalog& Game::getShopUpgradeCatalog() const
@@ -1119,6 +1147,14 @@ void Game::applyShopUpgrades(Player& player) const
             {
                 meleeWeapon = std::make_unique<KnifeItem>();
             }
+            else if (entry.first == ShopUpgradeIds::Sword)
+            {
+                meleeWeapon = std::make_unique<SwordItem>();
+            }
+            else if (entry.first == ShopUpgradeIds::Axe)
+            {
+                meleeWeapon = std::make_unique<AxeItem>();
+            }
             if (meleeWeapon != nullptr)
             {
                 player.addItem(std::move(meleeWeapon));
@@ -1180,11 +1216,11 @@ void Game::applyShopUpgrades(Player& player) const
 
         const bool matchingEra =
             (activeEra == LevelEra::Past &&
-             meleeWeapon->getEraAffinity() == MeleeEraAffinity::Past) ||
+             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Past)) ||
             (activeEra == LevelEra::Present &&
-             meleeWeapon->getEraAffinity() == MeleeEraAffinity::Present) ||
+             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Present)) ||
             (activeEra == LevelEra::Future &&
-             meleeWeapon->getEraAffinity() == MeleeEraAffinity::Future);
+             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Future));
         meleeWeapon->setEraBonusActive(matchingEra);
     }
     player.getInventory().refreshPriorities();
@@ -1266,21 +1302,6 @@ std::string Game::getTopOwnedWeaponIdExcept(
     }
 
     return bestWeaponId;
-}
-
-bool Game::discardOwnedWeapon(const std::string& weaponId)
-{
-    const auto weapon = std::find(
-        ownedWeaponIds.begin(),
-        ownedWeaponIds.end(),
-        weaponId);
-    if (weapon == ownedWeaponIds.end())
-    {
-        return false;
-    }
-
-    ownedWeaponIds.erase(weapon);
-    return true;
 }
 
 WeaponInventoryOrder Game::getWeaponInventoryOrder() const

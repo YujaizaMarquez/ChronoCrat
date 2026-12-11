@@ -47,9 +47,12 @@ siguen teniendo prioridad para las entidades que los cargan.
   imágenes y precios; salud y habilidades también usan sus iconos de `assets`.
 - Cada opción muestra su precio en la lista y en el panel de compra. El diseño
   adapta tamaños y espacios a la resolución de la ventana.
-- Usa las teclas `1`–`5` (también el teclado numérico) para
+- Usa las teclas `1`–`4` (también el teclado numérico) para
   seleccionar un espacio del inventario mostrado en el HUD.
+- En el nivel 1 del presente, usa `G` para activar la poción disponible:
+  naranja tiene prioridad; si no hay, se usa la gris.
 - Si el espacio seleccionado está vacío, el jugador no sostiene ningún objeto.
 - Si contiene un arma, esta se equipa y se muestra en la mano del jugador.
+- Usa `Y` o `Space` para atacar cuerpo a cuerpo con el arma melee seleccionada.
 - `LevelState` dibuja el HUD del inventario automáticamente en los niveles
   actuales y futuros que implementen el acceso a su jugador.

@@ -87,7 +87,7 @@ inline constexpr float MovementEpsilon = 0.001f;
 
 namespace Inventory
 {
-inline constexpr std::size_t Capacity = 5;
+inline constexpr std::size_t Capacity = 4;
 }
 
 namespace InventoryHud

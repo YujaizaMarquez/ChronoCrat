@@ -77,9 +77,6 @@ public:
     void draw() final;
     void applyShopUpgrades();
     Inventory& getPlayerInventory();
-    std::string getTopWeaponIdExcept(
-        const std::string& excludedWeaponId = "");
-    bool discardWeaponFromPlayer(const std::string& weaponId);
 
 protected:
     virtual Player& getPlayer() = 0;

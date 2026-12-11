@@ -200,28 +200,6 @@ Inventory& LevelState::getPlayerInventory()
     return getPlayer().getInventory();
 }
 
-std::string LevelState::getTopWeaponIdExcept(
-    const std::string& excludedWeaponId)
-{
-    return getPlayer()
-        .getInventory()
-        .getBestWeaponIdExcept(excludedWeaponId);
-}
-
-bool LevelState::discardWeaponFromPlayer(const std::string& weaponId)
-{
-    Player& player = getPlayer();
-    std::unique_ptr<Item> removed =
-        player.getInventory().removeWeaponById(weaponId);
-    if (!removed)
-    {
-        return false;
-    }
-
-    player.selectInventorySlot(player.getSelectedInventorySlot());
-    return true;
-}
-
 void LevelState::addWorldCoin(
     const sf::Vector2f& position,
     unsigned int value)
@@ -961,6 +939,17 @@ void LevelState::updateGemCinematic(float deltaTime)
             gemCinematicPhase = GemCinematicPhase::None;
             gemCinematicTimer = 0.f;
             gemFlashAlpha = 0.f;
+
+            if (!resultShown && game != nullptr)
+            {
+                resultShown = true;
+                game->pushState(
+                    std::make_shared<LevelResultState>(
+                        window,
+                        game,
+                        *this,
+                        LevelResultState::Result::Victory));
+            }
         }
         return;
     }

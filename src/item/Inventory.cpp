@@ -315,15 +315,16 @@ std::size_t Inventory::getSlotForType(ItemType type)
     case ItemType::HealthPotion:
         return 1;
     case ItemType::StaminaPotion:
+        return 2;
     case ItemType::GrayPotion:
     case ItemType::OrangePotion:
-        return 2;
+        return Capacity;
     case ItemType::MeleeWeapon:
-        return 3;
+        return 2;
     case ItemType::Mask:
     case ItemType::Shield:
     case ItemType::Armor:
-        return 4;
+        return 3;
     case ItemType::None:
     case ItemType::Coin:
         return Capacity;

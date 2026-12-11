@@ -71,6 +71,7 @@ private:
     Designar::DynArray<std::string> defeatedBosses;
 
     void updateEquippedInventoryItem();
+    bool isMeleeWeaponSelected() const;
     void updateEquippedEquipmentAppearance();
     void updateEquipmentSelection();
     int applyEquipmentProtection(int incomingDamage);

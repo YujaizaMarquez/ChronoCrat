@@ -48,7 +48,9 @@ private:
         },
         std::vector<std::string>{
             ShopUpgradeIds::Bone,
-            ShopUpgradeIds::Knife
+            ShopUpgradeIds::Knife,
+            ShopUpgradeIds::Sword,
+            ShopUpgradeIds::Axe
         },
         std::vector<std::string>{
             ShopUpgradeIds::WoodShield,
@@ -79,7 +81,6 @@ private:
     sf::RectangleShape panel;
     sf::RectangleShape weaponBackButton;
     sf::RectangleShape buyButton;
-    sf::RectangleShape swapButton;
     sf::RectangleShape continueButton;
     std::vector<sf::RectangleShape> itemRows;
     std::unordered_map<std::string, std::unique_ptr<sf::Texture>> iconTextures;
@@ -108,8 +109,6 @@ private:
     void openSelectedWeaponUpgrades();
     void returnToWeaponList();
     void purchaseSelectedUpgrade();
-    void swapSelectedWeapon();
     void toggleWeaponOrder();
-    bool canSwapSelectedWeapon() const;
     void continueToNextLevel();
 };
