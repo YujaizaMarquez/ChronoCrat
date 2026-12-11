@@ -1,4 +1,4 @@
-#include "include/levels/Level_Future/FutureMiniBoss.hpp"
+#include "include/levels/Level_future/FutureMiniBoss.hpp"
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
 #include "include/enemies/era3/Robot.hpp"
