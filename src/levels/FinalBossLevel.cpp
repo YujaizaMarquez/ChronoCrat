@@ -234,7 +234,10 @@ void FinalBossLevel::updateLevel(
     if (player.isDead() && !playerDefeated)
     {
         playerDefeated = true;
-        triggerDefeat();
+        if (game != nullptr)
+        {
+            game->startFinalBossEnding(false);
+        }
     }
 
     updateWorldWeapons(deltaTime);
@@ -293,7 +296,7 @@ void FinalBossLevel::updateLevel(
             if (game != nullptr)
             {
                 game->completeFinalBoss();
-                game->startCredits();
+                game->startFinalBossEnding(true);
             }
         }
         return;

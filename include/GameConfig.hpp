@@ -38,7 +38,7 @@ inline constexpr char Title[] = "ChronoCrat";
 namespace Admin
 {
 inline constexpr std::uint64_t CheatCoins = 50000;
-inline constexpr int CheatPlayerMaxHealth = 5000000;
+inline constexpr int CheatPlayerMaxHealth = 50000;
 }
 
 namespace Animation
@@ -1330,10 +1330,18 @@ inline constexpr float FrameDuration = 0.22f;
 inline constexpr char BackgroundPath[] = "assets/fondo_menu.png";
 }
 
-namespace VideoIntro
+namespace StoryIntro
 {
-inline constexpr char FrameDirectory[] = "assets/rpg_frames";
-inline constexpr int FrameCount = 76;
-inline constexpr float FrameDuration = 1.f / 15.f;
+inline constexpr char ImageDirectory[] =
+    "assets/historia/historia_zaifractur/con_texto";
+inline constexpr float PageTurnDuration = 0.7f;
+}
+
+namespace FinalEnding
+{
+inline constexpr char GoodImageDirectory[] =
+    "assets/historia/finales_alternativos/final_bueno/con_texto";
+inline constexpr char BadImageDirectory[] =
+    "assets/historia/finales_alternativos/final_malo/con_texto";
 }
 }

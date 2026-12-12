@@ -72,6 +72,7 @@ class Game
     void popState();
     void returnToMainMenu();
     void startCredits();
+    void startFinalBossEnding(bool victory);
     void returnToLobby();
     void retryCurrentLevel();
     void startNextLevel();

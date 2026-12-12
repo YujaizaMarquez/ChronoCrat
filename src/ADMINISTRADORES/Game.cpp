@@ -21,6 +21,7 @@
 #include "include/States/Menu.hpp"
 #include "include/States/LobbyState.hpp"
 #include "include/States/CreditsState.hpp"
+#include "include/States/VideoIntroState.hpp"
 #include "include/States/UpgradeShopState.hpp"
 #include <utility>
 #include <algorithm>
@@ -225,6 +226,25 @@ void Game::startCredits()
         levelTree.release_all_states();
         hasActiveEra = false;
         pushState(std::make_shared<CreditsState>(window.get(), this));
+    };
+}
+
+void Game::startFinalBossEnding(bool victory)
+{
+    pendingTransition = [this, victory]()
+    {
+        states.clear();
+        levelTree.release_all_states();
+        hasActiveEra = false;
+
+        const char* imageDirectory = victory
+            ? GameConfig::FinalEnding::GoodImageDirectory
+            : GameConfig::FinalEnding::BadImageDirectory;
+        pushState(std::make_shared<VideoIntroState>(
+            window.get(),
+            this,
+            imageDirectory,
+            VideoIntroState::Completion::Credits));
     };
 }
 

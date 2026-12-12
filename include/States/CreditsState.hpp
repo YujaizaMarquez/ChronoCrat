@@ -63,7 +63,7 @@ private:
     float elapsedTime = 0.f;
     float scrollY = 0.f;
     float totalCreditsHeight = 0.f;
-    float fadeInAlpha = 255.f;
+    bool ignoreEnterUntilRelease = false;
     bool exitRequested = false;
 
     void initializeScene();

@@ -80,9 +80,11 @@ const std::uint8_t* getCreditGlyph5x7(char rawChar)
 CreditsState::CreditsState(sf::RenderWindow* window, Game* game)
     : State(window, game)
 {
+    ignoreEnterUntilRelease =
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
     initializeScene();
     initializeCredits();
-    scrollY = static_cast<float>(window->getSize().y) + 80.f;
+    scrollY = static_cast<float>(window->getSize().y) * 0.32f;
 }
 
 void CreditsState::initializeScene()
@@ -261,6 +263,15 @@ void CreditsState::requestReturnToMenu()
 
 void CreditsState::handleEvent(sf::Event& event)
 {
+    if (const auto* keyReleased = event.getIf<sf::Event::KeyReleased>())
+    {
+        if (keyReleased->code == sf::Keyboard::Key::Enter)
+        {
+            ignoreEnterUntilRelease = false;
+        }
+        return;
+    }
+
     const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
     if (keyPressed == nullptr)
     {
@@ -268,7 +279,8 @@ void CreditsState::handleEvent(sf::Event& event)
     }
 
     if (keyPressed->code == sf::Keyboard::Key::Escape ||
-        keyPressed->code == sf::Keyboard::Key::Enter)
+        (keyPressed->code == sf::Keyboard::Key::Enter &&
+         !ignoreEnterUntilRelease))
     {
         requestReturnToMenu();
     }
@@ -278,7 +290,6 @@ void CreditsState::update(float deltaTime)
 {
     const float dt = std::min(std::max(0.f, deltaTime), 0.05f);
     elapsedTime += dt;
-    fadeInAlpha = std::max(0.f, fadeInAlpha - dt * 210.f);
 
     const float speedMultiplier =
         sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space) ? 2.8f : 1.f;
@@ -550,14 +561,6 @@ void CreditsState::draw()
         {w * 0.5f, h - 30.f},
         1.9f,
         sf::Color(220, 212, 188, 185));
-
-    // Desvanecimiento inicial blanco suave tras la explosion final del Jefe
-    if (fadeInAlpha > 0.f)
-    {
-        sf::RectangleShape fade({w, h});
-        fade.setFillColor(sf::Color(255, 252, 245, static_cast<std::uint8_t>(fadeInAlpha)));
-        window->draw(fade);
-    }
 }
 
 void CreditsState::drawPixelText(
