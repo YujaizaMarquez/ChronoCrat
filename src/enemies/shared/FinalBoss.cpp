@@ -300,6 +300,10 @@ void FinalBoss::updateAdditionalSystems(float deltaTime, Player& player)
         {
             pendingPortalRequest = true;
             portalCooldownTimer = GameConfig::FinalBoss::PortalCooldown;
+            if (hasAnimationClip("attack"))
+            {
+                playAnimation("attack", true);
+            }
         }
     }
 
@@ -516,6 +520,11 @@ NodeStatus FinalBoss::stepTeleport(float deltaTime, const Player& player)
         const float targetY = minY + (maxY - minY) * lanePhase;
 
         teleportTarget = {targetX, targetY};
+        setFacingRight(teleportTarget.x >= getPosition().x);
+        if (hasAnimationClip("teleport"))
+        {
+            playAnimation("teleport", true);
+        }
         return NodeStatus::Running;
     }
 
@@ -538,6 +547,10 @@ NodeStatus FinalBoss::stepBeamCast(float deltaTime, const Player& player)
     setFacingRight(player.getPosition().x >= getPosition().x);
     move({0.f, 0.f}, deltaTime);
     spawnBeamAttack(player);
+    if (hasAnimationClip("attack"))
+    {
+        playAnimation("attack", true);
+    }
     beamCooldownTimer = getBeamCooldown();
     return NodeStatus::Success;
 }
@@ -547,6 +560,10 @@ NodeStatus FinalBoss::stepOrbVolley(float deltaTime, const Player& player)
     setFacingRight(player.getPosition().x >= getPosition().x);
     move({0.f, 0.f}, deltaTime);
     spawnOrbFan(player);
+    if (hasAnimationClip("attack"))
+    {
+        playAnimation("attack", true);
+    }
     orbCooldownTimer = getOrbCooldown();
     return NodeStatus::Success;
 }
@@ -607,6 +624,8 @@ void FinalBoss::draw(sf::RenderWindow& window)
         pillar.setPosition(teleportTarget);
         pillar.setFillColor(sf::Color(195, 110, 255, 120));
         window.draw(pillar);
+
+        Enemy::draw(window);
     }
     else
     {

@@ -4,21 +4,63 @@
     "maxHp": 950,
     "attack": 20,
     "speed": 155.0,
-    "frameWidth": 64,
-    "frameHeight": 64,
-    "spriteSheet": "assets/level_maduro/guardias/guardia_caminando.png",
+    "frameWidth": 160,
+    "frameHeight": 128,
+    "spriteSheet": "assets/futuro/chavezneitor_de_mierda/personaje_boina_caminando_800x128.png",
     "animations": {
         "idle": {
             "row": 0,
             "frames": 1,
             "duration": 0.15,
-            "loop": true
+            "loop": true,
+            "spriteSheet": "assets/futuro/chavezneitor_de_mierda/personaje_boina_caminando_800x128.png",
+            "frameWidth": 160,
+            "frameHeight": 128
         },
         "walk": {
             "row": 0,
-            "frames": 1,
+            "frames": 5,
             "duration": 0.12,
-            "loop": true
+            "loop": true,
+            "spriteSheet": "assets/futuro/chavezneitor_de_mierda/personaje_boina_caminando_800x128.png",
+            "frameWidth": 160,
+            "frameHeight": 128
+        },
+        "attack": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/futuro/chavezneitor_de_mierda/personaje_boina_golpeando_800x128.png",
+            "frameWidth": 160,
+            "frameHeight": 128
+        },
+        "fire": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/futuro/chavezneitor_de_mierda/personaje_boina_golpeando_800x128.png",
+            "frameWidth": 160,
+            "frameHeight": 128
+        },
+        "summon": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.22,
+            "loop": false,
+            "spriteSheet": "assets/futuro/chavezneitor_de_mierda/personaje_boina_invocando_800x128.png",
+            "frameWidth": 160,
+            "frameHeight": 128
+        },
+        "die": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.14,
+            "loop": false,
+            "spriteSheet": "assets/futuro/chavezneitor_de_mierda/personaje_boina_muriendo_800x128.png",
+            "frameWidth": 160,
+            "frameHeight": 128
         }
     }
 }

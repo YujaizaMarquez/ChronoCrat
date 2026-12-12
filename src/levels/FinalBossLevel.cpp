@@ -261,6 +261,11 @@ void FinalBossLevel::updateLevel(
         bossDefeatTimer = std::max(0.f, bossDefeatTimer - deltaTime);
         bossDefeatExplosionTick -= deltaTime;
 
+        if (bossEnemy != nullptr)
+        {
+            bossEnemy->updateAI(deltaTime, player);
+        }
+
         if (bossDefeatExplosionTick <= 0.f)
         {
             bossDefeatExplosionTick = GameConfig::FinalBoss::DefeatExplosionInterval;

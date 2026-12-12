@@ -312,13 +312,13 @@ NodeStatus Chavezneitor::stepSummonSignal(float deltaTime, const Player& player)
         summonCooldownTimer = GameConfig::Chavezneitor::SummonCooldown;
         pendingSummonRequest = true;
         pendingOrbitalRequest = true;
-        return NodeStatus::Running;
 
         if (hasAnimationClip("summon"))
         {
             playAnimation("summon", true);
         }
 
+         return NodeStatus::Running;
     }
 
     summonTimer -= deltaTime;

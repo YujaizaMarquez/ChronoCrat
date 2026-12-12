@@ -109,6 +109,12 @@ void LevelState::handleEvent(sf::Event& event)
     {
         return;
     }
+
+    if (processLevelCheatEvent(event))
+    {
+        return;
+    }
+
     const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
     if (keyPressed != nullptr)
     {
@@ -715,6 +721,47 @@ void LevelState::processEncounterTriggers()
     }
 }
 
+bool LevelState::processLevelCheatEvent(const sf::Event& event)
+{
+    if (resultShown)
+    {
+        return false;
+    }
+
+    const auto* textEntered = event.getIf<sf::Event::TextEntered>();
+    if (textEntered == nullptr || textEntered->unicode >= 128)
+    {
+        return false;
+    }
+
+    const unsigned char raw =
+        static_cast<unsigned char>(textEntered->unicode);
+    if (!std::isalpha(raw))
+    {
+        return false;
+    }
+
+    constexpr char SelfDefeatCode[] = "YUJAIZA";
+    constexpr std::size_t CodeLength = 7;
+
+    levelCheatBuffer.push_back(static_cast<char>(std::toupper(raw)));
+    if (levelCheatBuffer.size() > CodeLength)
+    {
+        levelCheatBuffer.erase(0, levelCheatBuffer.size() - CodeLength);
+    }
+
+    if (levelCheatBuffer == SelfDefeatCode)
+    {
+        levelCheatBuffer.clear();
+        Player& player = getPlayer();
+        player.Entity::setHp(0);
+        player.setHp(0);
+        return true;
+    }
+
+    return false;
+}
+
 bool LevelState::canActivateEncounter(int encounterIndex) const
 {
     const LevelEncounter& encounter = encounters[encounterIndex];
@@ -998,22 +1045,9 @@ void LevelState::updateGemCinematic(float deltaTime)
             gemCinematicPhase = GemCinematicPhase::PortalOpen;
             gemCinematicTimer = 0.f;
             gemFlashAlpha = 0.f;
-
-            if (!resultShown && game != nullptr)
-            {
-                resultShown = true;
-                game->pushState(
-                    std::make_shared<LevelResultState>(
-                        window,
-                        game,
-                        *this,
-                        LevelResultState::Result::Victory,
-                        true));
-            }
         }
     }
 }
-
 void LevelState::drawEraGemFragment()
 {
     if (!eraGemSpawned || eraGemCollected)

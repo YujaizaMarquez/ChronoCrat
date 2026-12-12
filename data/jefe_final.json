@@ -6,19 +6,52 @@
     "speed": 170.0,
     "frameWidth": 64,
     "frameHeight": 64,
-    "spriteSheet": "assets/level_maduro/guardias/guardia_caminando.png",
+    "spriteSheet": "assets/villano/v_caminando.png",
     "animations": {
         "idle": {
             "row": 0,
             "frames": 1,
             "duration": 0.15,
-            "loop": true
+            "loop": true,
+            "spriteSheet": "assets/villano/v_caminando.png",
+            "frameWidth": 64,
+            "frameHeight": 64
         },
         "walk": {
             "row": 0,
-            "frames": 1,
+            "frames": 5,
             "duration": 0.12,
-            "loop": true
+            "loop": true,
+            "spriteSheet": "assets/villano/v_caminando.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "attack": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/villano/ataque_v.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "teleport": {
+            "row": 0,
+            "frames": 6,
+            "duration": 0.08,
+            "loop": false,
+            "spriteSheet": "assets/villano/saltando.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "die": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.14,
+            "loop": false,
+            "spriteSheet": "assets/villano/muerete_de_villano.png",
+            "frameWidth": 64,
+            "frameHeight": 64
         }
     }
 }

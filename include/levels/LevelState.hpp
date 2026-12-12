@@ -238,4 +238,6 @@ private:
         const sf::Vector2f& center,
         float pixelSize,
         const sf::Color& color);
+    std::string levelCheatBuffer;
+    bool processLevelCheatEvent(const sf::Event& event);
 };
