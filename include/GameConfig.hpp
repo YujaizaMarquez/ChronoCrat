@@ -1206,7 +1206,8 @@ inline constexpr char DataPath[] = "data/jefe_final.json";
 inline constexpr char BossName[] = "EL INNOMBRABLE";
 
 // Fondo temporal hasta que tus compañeros entreguen el escenario final
-inline constexpr char BackgroundPath[] = "assets/mapa_sala_del_tiempo_6400x704.png";
+inline constexpr char BackgroundPath[] =
+    "assets/states/mapa_sala_del_tiempo_6400x704.png";
 inline constexpr float MapImageWidth = 6400.f;
 inline constexpr float MapImageHeight = 704.f;
 
@@ -1315,7 +1316,7 @@ inline constexpr std::size_t ButtonCount = 3;
 inline constexpr int FrameWidth = 1280;
 inline constexpr int FrameCount = 4;
 inline constexpr float FrameDuration = 0.22f;
-inline constexpr char BackgroundPath[] = "assets/fondo_animado.png";
+inline constexpr char BackgroundPath[] = "assets/states/fondo_animado.png";
 inline constexpr float ButtonOutlineThickness = 2.f;
 inline constexpr ButtonLayout NewGameButton{686.f, 509.f, 560.f, 85.f};
 inline constexpr ButtonLayout ContinueButton{686.f, 643.f, 560.f, 83.f};
@@ -1327,7 +1328,7 @@ namespace LevelMap
 inline constexpr int FrameWidth = 1280;
 inline constexpr int FrameCount = 5;
 inline constexpr float FrameDuration = 0.22f;
-inline constexpr char BackgroundPath[] = "assets/fondo_menu.png";
+inline constexpr char BackgroundPath[] = "assets/states/fondo_menu.png";
 }
 
 namespace StoryIntro

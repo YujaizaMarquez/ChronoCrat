@@ -145,7 +145,9 @@ bool VideoIntroState::tryLoadTexture(TextureSlot& slot, const char* path)
 void VideoIntroState::loadGameAssets()
 {
     // Fondos reales del juego
-    tryLoadTexture(bgHallOfTime, "assets/mapa_sala_del_tiempo_6400x704.png");
+    tryLoadTexture(
+        bgHallOfTime,
+        "assets/states/mapa_sala_del_tiempo_6400x704.png");
     tryLoadTexture(bgPrehistory, "assets/era1/prehistoria/prehistoria.png");
     tryLoadTexture(bgMedieval, "assets/era1/medieval/medieval.png");
     tryLoadTexture(bgNightCity, "assets/level_maduro/ciudad_nocturna.png");

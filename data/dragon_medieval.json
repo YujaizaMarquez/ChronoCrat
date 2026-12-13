@@ -4,10 +4,10 @@
   "maxHp": 960,
   "attack": 24,
   "speed": 230.0,
-  "frameWidth": 64,
-  "frameHeight": 64,
-  "spriteSheet": "assets/level_maduro/guardias/guardia_caminando.png",
-  "visualScale": 5.0,
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "spriteSheet": "assets/era1/medieval/dragon/dragon_caminar.png",
+  "visualScale": 3.2,
   "spawn": {
     "triggerMapX": 150.0,
     "mapX": 800.0,
@@ -94,13 +94,46 @@
       "row": 0,
       "frames": 1,
       "duration": 0.15,
-      "loop": true
+      "loop": true,
+      "spriteSheet": "assets/era1/medieval/dragon/dragon_caminar.png",
+      "frameWidth": 128,
+      "frameHeight": 128
     },
     "walk": {
       "row": 0,
-      "frames": 4,
+      "frames": 5,
       "duration": 0.12,
-      "loop": true
+      "loop": true,
+      "spriteSheet": "assets/era1/medieval/dragon/dragon_caminar.png",
+      "frameWidth": 128,
+      "frameHeight": 128
+    },
+    "attack": {
+      "row": 0,
+      "frames": 5,
+      "duration": 0.12,
+      "loop": false,
+      "spriteSheet": "assets/era1/medieval/dragon/dragon_morder.png",
+      "frameWidth": 128,
+      "frameHeight": 128
+    },
+    "fire": {
+      "row": 0,
+      "frames": 5,
+      "duration": 0.12,
+      "loop": false,
+      "spriteSheet": "assets/era1/medieval/dragon/dragon_fuego.png",
+      "frameWidth": 128,
+      "frameHeight": 128
+    },
+    "fly": {
+      "row": 0,
+      "frames": 5,
+      "duration": 0.12,
+      "loop": true,
+      "spriteSheet": "assets/era1/medieval/dragon/dragon_volar.png",
+      "frameWidth": 128,
+      "frameHeight": 128
     }
   }
 }

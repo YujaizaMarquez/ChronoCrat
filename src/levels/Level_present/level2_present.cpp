@@ -67,7 +67,8 @@ constexpr std::array<sf::Vector2f, 6> InitialBombPickups{{
 // Lanzacohetes raro (1 tiro destruye cualquier tanque)
 constexpr char RocketLauncherId[] = "rocket_launcher";
 constexpr char RocketLauncherSprite[] = "assets/arma_escopeta.png";
-constexpr char RocketLauncherFallbackSprite[] = "assets/arma_escopeta.png";
+constexpr char RocketLauncherFallbackSprite[] =
+    "assets/armas/arma_escopeta.png";
 constexpr int RocketDropChancePercent = 6;
 constexpr int RocketMagazineCapacity = 2;
 constexpr float RocketSpeed = 1080.f;

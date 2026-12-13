@@ -649,7 +649,7 @@ std::uint64_t Game::getAccumulatedCoins() const
 
 void Game::initializeShopUpgradeCatalog()
 {
-    const std::string machineGunImage = "assets/arma_ametralladora.png";
+    const std::string machineGunImage = "assets/armas/arma_ametralladora.png";
     shopUpgradeCatalog = {
         {
             ShopUpgradeIds::Weapons,
@@ -659,7 +659,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "PISTOLA",
                         "ARMA LIGERA DE CORTO ALCANCE",
-                        "assets/arma_pistola.png",
+                        "assets/armas/arma_pistola.png",
                         20, 0, 1, true, 15.f, 12, 0.35f, 0.9f, 256, 160, 0.3f
                     }
                 },
@@ -668,7 +668,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "RIFLE",
                         "ARMA PRECISA DE LARGO ALCANCE",
-                        "assets/arma_rifle.png",
+                        "assets/armas/arma_rifle.png",
                         35, 0, 1, true, 32.f, 30, 0.3f, 1.4f, 480, 144, 0.18f
                     }
                 },
@@ -677,7 +677,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "ESCOPETA",
                         "ALTO DANO A CORTA DISTANCIA",
-                        "assets/arma_escopeta.png",
+                        "assets/armas/arma_escopeta.png",
                         40, 0, 1, true, 50.f, 8, 0.75f, 0.7f, 496, 128, 0.2f
                     }
                 },
@@ -834,7 +834,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "VIDA MAXIMA",
                         "ANADIR 25 PUNTOS DE VIDA",
-                        "assets/mejora_vida_maxima.png",
+                        "assets/mejoras/mejora_vida_maxima.png",
                         15, 10, 5
                     }
                 },
@@ -843,7 +843,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "COMPRAR BOTIQUIN",
                         "RECUPERA ENTRE 20 Y 100 PUNTOS DE VIDA",
-                        "assets/mejora_recuperar_salud.png",
+                        "assets/mejoras/mejora_recuperar_salud.png",
                         GameConfig::Medkit::ShopPrice, 0, 1
                     }
                 },
@@ -852,7 +852,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "RESISTENCIA AL DANO",
                         "REDUCE EL DANO RECIBIDO EN 5 POR CIENTO",
-                        "assets/mejora_resistencia_dano.png",
+                        "assets/mejoras/mejora_resistencia_dano.png",
                         15, 10, 5
                     }
                 },
@@ -861,7 +861,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "PROTECCION TEMPORAL",
                         "ANADIR 20 PUNTOS DE ESCUDO",
-                        "assets/mejora_proteccion_temporal.png",
+                        "assets/mejoras/mejora_proteccion_temporal.png",
                         12, 8, 5
                     }
                 }
@@ -875,7 +875,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "VELOCIDAD DE MOVIMIENTO",
                         "AUMENTA LA VELOCIDAD EN 10 POR CIENTO",
-                        "assets/mejora_velocidad_movimiento.png",
+                        "assets/mejoras/mejora_velocidad_movimiento.png",
                         12, 8, 5
                     }
                 },
@@ -884,7 +884,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "RECUPERACION DE ATAQUE",
                         "REDUCE EL TIEMPO ENTRE ATAQUES",
-                        "assets/mejora_reducir_recarga_ataques.png",
+                        "assets/mejoras/mejora_reducir_recarga_ataques.png",
                         15, 10, 5
                     }
                 },
@@ -893,7 +893,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "DURACION DE HABILIDADES",
                         "AUMENTA SU DURACION EN 15 POR CIENTO",
-                        "assets/mejora_duracion_habilidades.png",
+                        "assets/mejoras/mejora_duracion_habilidades.png",
                         12, 8, 5
                     }
                 },
@@ -902,7 +902,7 @@ void Game::initializeShopUpgradeCatalog()
                     {
                         "PELIGROS AMBIENTALES",
                         "REDUCE EL DANO AMBIENTAL EN 8 POR CIENTO",
-                        "assets/mejora_resistencia_peligros.png",
+                        "assets/mejoras/mejora_resistencia_peligros.png",
                         15, 10, 5
                     }
                 }
