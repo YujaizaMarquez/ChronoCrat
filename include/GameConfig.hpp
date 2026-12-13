@@ -1117,7 +1117,7 @@ struct MixedArenaLayout
 };
 
 // Cambia esta ruta y dimensiones cuando tengas el fondo definitivo del nivel 3
-inline constexpr char BackgroundPath[] = "assets/futuro/de_momento.jpeg";
+inline constexpr char BackgroundPath[] = "assets/futuro/mapa_venezuela_futurista_6400x704.png";
 inline constexpr float MapImageWidth = 6400.f;
 inline constexpr float MapImageHeight = 704.f;
 
