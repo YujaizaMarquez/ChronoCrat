@@ -3,6 +3,7 @@
 #include "include/managers/EnemyEncounterManager.hpp"
 #include "include/managers/PlayerWeaponSystem.hpp"
 #include "include/managers/WorldCollisionSystem.hpp"
+#include "include/levels/level_past/Level1EncounterDirector.hpp"
 #include "include/Player.hpp"
 #include "include/GameConfig.hpp"
 #include "include/levels/LevelState.hpp"
@@ -50,6 +51,7 @@ private:
 
     Player player;
     EnemyEncounterManager enemyEncounterManager;
+    Level1EncounterDirector encounterDirector;
     WorldCollisionSystem collisionSystem;
     PlayerWeaponSystem playerWeaponSystem;
     PlayerWeaponSystem::Config weaponSystemConfig{
@@ -69,13 +71,9 @@ private:
     float backgroundExplosionTimer = 1.5f;
     float artilleryTimer = 2.4f;
     float fogTimer = 0.f;
-    float bossReinforcementTimer = 0.f;
-    std::size_t bossReinforcementWavesRemaining = 0;
     bool levelCompleted = false;
     bool playerDefeated = false;
 
-    void updateBossReinforcements(float deltaTime);
-    void spawnBossReinforcements();
     void updateBattleEffects(float deltaTime);
     void drawBackgroundExplosions();
     void drawArtilleryEffects();

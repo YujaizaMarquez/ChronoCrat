@@ -11,7 +11,7 @@
 - [`README.md`](README.md): Documenta requisitos, compilación, configuración centralizada y controles de inventario/tienda.
 - [`.gitignore`](.gitignore): Excluye artefactos de compilación (`build/`), binarios, configuraciones temporales de IDE y la carpeta `saves/`.
 - [`src/main.cpp`](src/main.cpp): Punto de entrada; instancia `Game` y ejecuta `game.run()`.
-- [`include/GameConfig.hpp`](include/GameConfig.hpp): Centraliza constantes `inline constexpr` / `inline const` y estructuras base (`Rect`, `CollisionObstacle`, `MapPoint`) organizadas por sub-namespaces: `Window`, `Admin`, `Animation`, `Entity`, `Player`, `Enemy`, `Inventory`, `InventoryHud`, `Item`, `Coin`, `Gem`, `Bullet`, `Weapon`, `Medkit`, configuraciones por enemigo/jefe (`Soldier`, `Robot`, `Infected`, `FutureSoldier`, `Chavezneitor`, `FinalBoss`), configuraciones por nivel (`Level1`, `PastLevel2`, `PastLevel3`, `Level2`, `PresentLevel2`, `PresentLevel3`, `FutureLevel1`, `FutureLevel2`, `FutureMiniBoss`), y UI/cinemáticas (`LevelState`, `Menu`, `LevelMap`, `StoryIntro`, `FinalEnding`).
+- [`include/GameConfig/`](include/GameConfig/): Organiza las configuraciones en encabezados compartidos y encabezados por nivel (`PastLevel1`, `PastLevel2`, `PastLevel3`, `PresentPandemic`, `PresentLevel2`, `PresentLevel3`, `FutureLevel1`, `FutureLevel2`, `FutureMiniBoss` y `FinalBoss`). [`Shared.hpp`](include/GameConfig/Shared.hpp) conserva los tipos base (`Rect`, `CollisionObstacle`, `MapPoint`) y la configuración común de entidades, enemigos, HUD y UI. [`include/GameConfig.hpp`](include/GameConfig.hpp) funciona como agregador retrocompatible de esos encabezados.
 
 ---
 

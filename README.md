@@ -23,11 +23,13 @@ En Windows, el ejecutable se genera en `build/bin/MiProyectoSFML.exe`; en Linux,
 en `build/bin/MiProyectoSFML`. CMake copia la carpeta `assets` junto al ejecutable.
 
 Los parámetros ajustables del juego (tamaños, colisiones, armas, enemigos,
-oleadas y HUD) están centralizados por secciones en
-[`include/GameConfig.hpp`](include/GameConfig.hpp). En el Nivel 1, el fondo,
-los límites de las tres arenas, las cantidades de soldados y los obstáculos
-se configuran en `GameConfig::Level1`. Los datos presentes en los archivos JSON
-siguen teniendo prioridad para las entidades que los cargan.
+oleadas y HUD) están organizados en [`include/GameConfig/`](include/GameConfig/),
+con archivos compartidos y archivos por nivel. Por ejemplo, la configuración
+del Nivel 1 del pasado está en `PastLevel1.hpp` dentro de esa carpeta y conserva
+el namespace `GameConfig::Level1`. [`include/GameConfig.hpp`](include/GameConfig.hpp)
+se mantiene como encabezado agregador para los includes existentes. Los datos
+presentes en los archivos JSON siguen teniendo prioridad para las entidades que
+los cargan.
 
 ## Controles de inventario
 
