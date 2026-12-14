@@ -7,6 +7,7 @@
 #include "include/item/Medkit.hpp"
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 
@@ -168,19 +169,19 @@ Level1::Level1(sf::RenderWindow* window, Game* game)
         addWorldCoin({coin.x * scale, coin.y * scale});
     }
 
-    std::unique_ptr<Item> firstWorldWeapon = std::make_unique<Weapon>();
+    auto firstWorldWeapon = std::make_unique<Weapon>();
     firstWorldWeapon->setPosition({
         player.getPosition().x + GameConfig::Level1::WeaponSpawnOffsetX,
         player.getPosition().y + GameConfig::Level1::WeaponSpawnOffsetY
     });
-    worldWeapons.append(std::move(firstWorldWeapon));
+    addWorldItem(std::move(firstWorldWeapon));
 
-    std::unique_ptr<Item> secondWorldWeapon = std::make_unique<Weapon>();
+    auto secondWorldWeapon = std::make_unique<Weapon>();
     secondWorldWeapon->setPosition({
         GameConfig::Level1::SecondWeaponSpawnMapX * scale,
         GameConfig::Level1::SecondWeaponSpawnMapY * scale
     });
-    worldWeapons.append(std::move(secondWorldWeapon));
+    addWorldItem(std::move(secondWorldWeapon));
     setItemPickupRadius(GameConfig::Level1::WeaponPickupRadius);
     addEnemyDropRule(35, []() { return std::make_unique<Medkit>(); });
     addEnemyDropRule(15, []() { return std::make_unique<Weapon>(); });
@@ -197,26 +198,8 @@ sf::Vector2f Level1::getPlayerPosition() const
     return player.getPosition();
 }
 
-void Level1::handleLevelEvent(sf::Event& event)
+void Level1::handleLevelEvent(sf::Event&)
 {
-    const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
-    if (keyPressed == nullptr || playerDefeated)
-    {
-        return;
-    }
-
-    if (keyPressed->code != sf::Keyboard::Key::E ||
-        worldWeapons.is_empty() ||
-        !player.getInventory().hasSpace())
-    {
-        return;
-    }
-
-    for (std::size_t index = 0; index < worldWeapons.size(); ++index)
-    {
-        worldWeapons[index]->tryPickup(
-            player.getPosition(), GameConfig::Level1::WeaponPickupRadius);
-    }
 }
 
 void Level1::updateLevel(
@@ -245,8 +228,11 @@ void Level1::updateLevel(
         return;
     }
 
-    updateWorldWeapon(deltaTime);
-    updatePlayerWeapon(deltaTime);
+    playerWeaponSystem.updateWeapon(
+        player,
+        deltaTime,
+        weaponSystemConfig,
+        !playerDefeated);
 
     enemyEncounterManager.updateEncounterEnemies(
         deltaTime,
@@ -268,7 +254,23 @@ void Level1::updateLevel(
         player,
         collisionSystem);
     updateBossReinforcements(deltaTime);
-    updatePlayerBullets(deltaTime);
+    Designar::DynArray<Entity*> projectileTargets;
+    const auto& encounterEnemies = enemyEncounterManager.getEncounterEnemies();
+    const auto& looseEnemies = enemyEncounterManager.getLooseEnemies();
+    projectileTargets.reserve(encounterEnemies.size() + looseEnemies.size());
+    for (std::size_t index = 0; index < encounterEnemies.size(); ++index)
+    {
+        projectileTargets.append(encounterEnemies[index].get());
+    }
+    for (std::size_t index = 0; index < looseEnemies.size(); ++index)
+    {
+        projectileTargets.append(looseEnemies[index].get());
+    }
+    playerWeaponSystem.updateProjectiles(
+        deltaTime,
+        projectileTargets,
+        collisionSystem.getProjectileAreas(),
+        collisionSystem.getWorldBounds());
 
     if (const std::optional<int> completedEncounter =
             enemyEncounterManager.completeEncounterIfEmpty())
@@ -287,25 +289,11 @@ void Level1::drawWorld()
 {
     drawBackgroundExplosions();
 
-    for (std::size_t index = 0; index < worldWeapons.size(); ++index)
-    {
-        worldWeapons[index]->draw(*window);
-    }
-
     player.draw(*window);
-    if (Weapon* weapon = player.getEquippedWeapon())
-    {
-        const sf::Vector2f playerPosition = player.getPosition();
-        const float facingOffset = player.isFacingRight()
-            ? GameConfig::Level1::EquippedWeaponFacingOffset
-            : -GameConfig::Level1::EquippedWeaponFacingOffset;
-        weapon->setPosition({
-            playerPosition.x + facingOffset,
-            playerPosition.y + GameConfig::Level1::EquippedWeaponHeightOffset
-        });
-        weapon->getAnimation().setFacingRight(player.isFacingRight());
-        weapon->drawHeld(*window);
-    }
+    playerWeaponSystem.drawEquippedWeapon(
+        player,
+        *window,
+        weaponSystemConfig);
 
     const auto& enemies = enemyEncounterManager.getEncounterEnemies();
     for (std::size_t index = 0; index < enemies.size(); ++index)
@@ -318,10 +306,7 @@ void Level1::drawWorld()
         looseEnemies[index]->draw(*window);
     }
 
-    for (const Bullet& bullet : playerBullets)
-    {
-        bullet.draw(*window);
-    }
+    playerWeaponSystem.drawProjectiles(*window);
 
     drawArtilleryEffects();
     drawWarFog();
@@ -741,68 +726,6 @@ void Level1::drawHud()
     }
 }
 
-void Level1::updateWorldWeapon(float deltaTime)
-{
-    for (std::size_t index = 0; index < worldWeapons.size();)
-    {
-        std::unique_ptr<Item>& worldWeapon = worldWeapons[index];
-        worldWeapon->update(deltaTime, player.getPosition());
-        if (worldWeapon->isCollected())
-        {
-            if (!player.addItem(std::move(worldWeapon)))
-            {
-                throw std::logic_error(
-                    "No se pudo transferir el arma al inventario");
-            }
-            worldWeapons.remove_pos_closing_breach(index);
-        }
-        else
-        {
-            ++index;
-        }
-    }
-}
-
-void Level1::updatePlayerWeapon(float deltaTime)
-{
-    Weapon* weapon = player.getEquippedWeapon();
-    if (weapon == nullptr)
-    {
-        return;
-    }
-
-    weapon->updateFireCooldown(deltaTime);
-    if (playerDefeated ||
-        !sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space) ||
-        !weapon->tryFire())
-    {
-        return;
-    }
-
-    const sf::Vector2f playerPosition = player.getPosition();
-    const float direction = player.isFacingRight() ? 1.f : -1.f;
-    playerBullets.append(Bullet(
-        sf::Vector2f(
-            playerPosition.x +
-                direction * GameConfig::Level1::PlayerBulletSpawnOffsetX,
-            playerPosition.y + GameConfig::Level1::PlayerBulletSpawnOffsetY),
-        direction,
-        GameConfig::Level1::PlayerBulletSpeed,
-        static_cast<int>(weapon->getDamage()),
-        GameConfig::Level1::PlayerBulletColor,
-        GameConfig::Bullet::Radius,
-        weapon->getRangeMultiplier()));
-
-    Inventory& inventory = player.getInventory();
-    const bool weaponDepleted = weapon->getAmmo() == 0;
-    if (weaponDepleted)
-    {
-        inventory.removeItem(weapon);
-        inventory.refreshPriorities();
-        player.selectInventorySlot(0);
-    }
-}
-
 void Level1::updateBossReinforcements(float deltaTime)
 {
     Enemy* bossEnemy = enemyEncounterManager.getBossEnemy();
@@ -870,38 +793,6 @@ void Level1::spawnBossReinforcements()
 
     --bossReinforcementWavesRemaining;
     bossReinforcementTimer = GameConfig::Level1::BossReinforcementInterval;
-}
-
-void Level1::updatePlayerBullets(float deltaTime)
-{
-    Designar::DynArray<Entity*> targets;
-    const auto& enemies = enemyEncounterManager.getEncounterEnemies();
-    const auto& looseEnemies = enemyEncounterManager.getLooseEnemies();
-    targets.reserve(enemies.size() + looseEnemies.size());
-    for (std::size_t index = 0; index < enemies.size(); ++index)
-    {
-        targets.append(enemies[index].get());
-    }
-    for (std::size_t index = 0; index < looseEnemies.size(); ++index)
-    {
-        targets.append(looseEnemies[index].get());
-    }
-
-    for (std::size_t index = 0; index < playerBullets.size();)
-    {
-        if (!playerBullets[index].update(
-                deltaTime,
-                targets,
-                collisionSystem.getProjectileAreas(),
-                collisionSystem.getWorldBounds()))
-        {
-            playerBullets.remove_pos(index);
-        }
-        else
-        {
-            ++index;
-        }
-    }
 }
 
 void Level1::spawnEncounter(

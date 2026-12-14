@@ -433,6 +433,12 @@ inline constexpr int CampfireDamage = 8;
 inline constexpr float CampfireDamageInterval = 0.8f;
 inline constexpr float BoneSpawnOffsetX = 64.f;
 inline constexpr float BonePickupRadius = 84.f;
+inline constexpr float EquippedWeaponFacingOffset = 18.f;
+inline constexpr float EquippedWeaponHeightOffset = -58.f;
+inline constexpr float PlayerBulletSpawnOffsetX = 38.f;
+inline constexpr float PlayerBulletSpawnOffsetY = -74.f;
+inline constexpr float PlayerBulletSpeed = 700.f;
+inline const sf::Color PlayerBulletColor(250, 210, 80);
 
 inline constexpr float SpearDetectionRange = 1800.f;
 inline constexpr int SpearAttackDamage = 14;

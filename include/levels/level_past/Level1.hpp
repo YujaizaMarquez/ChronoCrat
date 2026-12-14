@@ -1,12 +1,12 @@
 #pragma once
 
-#include "include/enemies/shared/Bullet.hpp"
 #include "include/managers/EnemyEncounterManager.hpp"
+#include "include/managers/PlayerWeaponSystem.hpp"
 #include "include/managers/WorldCollisionSystem.hpp"
 #include "include/Player.hpp"
+#include "include/GameConfig.hpp"
 #include "include/levels/LevelState.hpp"
 #include <array.hpp>
-#include <memory>
 #include <optional>
 #include <random>
 
@@ -50,9 +50,17 @@ private:
 
     Player player;
     EnemyEncounterManager enemyEncounterManager;
-    Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
     WorldCollisionSystem collisionSystem;
-    Designar::DynArray<Bullet> playerBullets;
+    PlayerWeaponSystem playerWeaponSystem;
+    PlayerWeaponSystem::Config weaponSystemConfig{
+        GameConfig::Level1::PlayerBulletSpawnOffsetX,
+        GameConfig::Level1::PlayerBulletSpawnOffsetY,
+        GameConfig::Level1::PlayerBulletSpeed,
+        GameConfig::Level1::PlayerBulletColor,
+        GameConfig::Bullet::Radius,
+        GameConfig::Level1::EquippedWeaponFacingOffset,
+        GameConfig::Level1::EquippedWeaponHeightOffset
+    };
     Designar::DynArray<BackgroundExplosion> backgroundExplosions;
     Designar::DynArray<IncomingShell> incomingShells;
     Designar::DynArray<ImpactSite> impactSites;
@@ -66,9 +74,6 @@ private:
     bool levelCompleted = false;
     bool playerDefeated = false;
 
-    void updateWorldWeapon(float deltaTime);
-    void updatePlayerWeapon(float deltaTime);
-    void updatePlayerBullets(float deltaTime);
     void updateBossReinforcements(float deltaTime);
     void spawnBossReinforcements();
     void updateBattleEffects(float deltaTime);

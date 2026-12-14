@@ -98,7 +98,7 @@ void LevelState::update(float deltaTime)
         updateEraGemFragment(deltaTime);
         updateWorldCoins(deltaTime);
         updateCoinPickupNotices(deltaTime);
-        updateWorldItems(deltaTime);
+        worldItemManager.update(deltaTime, getPlayer(), getPlayerPosition());
         processEncounterTriggers();
         updateCamera(deltaTime);
     }
@@ -158,7 +158,8 @@ void LevelState::handleEvent(sf::Event& event)
             return;
         }
 
-        if (keyPressed->code == sf::Keyboard::Key::E && tryPickupWorldItem())
+        if (keyPressed->code == sf::Keyboard::Key::E &&
+            worldItemManager.tryPickup(getPlayer(), getPlayerPosition()))
         {
             return;
         }
@@ -172,7 +173,7 @@ void LevelState::draw()
     window->setView(cameraView);
     window->draw(backgroundSprite);
     drawWorldCoins();
-    drawWorldItems();
+    worldItemManager.draw(*window);
     drawWorld();
     drawEraGemFragment();
     drawGemCinematicWorld();
@@ -268,15 +269,12 @@ void LevelState::clearEnemyDropRules()
 
 void LevelState::setItemPickupRadius(float radius)
 {
-    itemPickupRadius = std::max(0.f, radius);
+    worldItemManager.setPickupRadius(radius);
 }
 
 void LevelState::addWorldItem(std::unique_ptr<Item> item)
 {
-    if (item != nullptr)
-    {
-        worldItems.append(std::move(item));
-    }
+    worldItemManager.addItem(std::move(item));
 }
 
 void LevelState::spawnEnemyDrop(const sf::Vector2f& position)
@@ -297,7 +295,7 @@ void LevelState::spawnEnemyDrop(const sf::Vector2f& position)
                 if (std::unique_ptr<Item> droppedItem = rule.factory())
                 {
                     droppedItem->setPosition(position);
-                    worldItems.append(std::move(droppedItem));
+                    worldItemManager.addItem(std::move(droppedItem));
                 }
                 break;
             }
@@ -311,54 +309,6 @@ void LevelState::spawnEnemyDrop(const sf::Vector2f& position)
             GameConfig::Coin::EnemyDropMinimumValue,
             GameConfig::Coin::EnemyDropMaximumValue);
         addWorldCoin(position, coinValue(rng));
-    }
-}
-
-bool LevelState::tryPickupWorldItem()
-{
-    Player& player = getPlayer();
-    if (player.isDead() || !player.getInventory().hasSpace())
-    {
-        return false;
-    }
-
-    const sf::Vector2f playerPosition = getPlayerPosition();
-    for (std::size_t index = 0; index < worldItems.size(); ++index)
-    {
-        if (worldItems[index]->tryPickup(playerPosition, itemPickupRadius))
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-void LevelState::updateWorldItems(float deltaTime)
-{
-    Player& player = getPlayer();
-    const sf::Vector2f playerPosition = getPlayerPosition();
-
-    for (std::size_t index = 0; index < worldItems.size();)
-    {
-        worldItems[index]->update(deltaTime, playerPosition);
-        if (worldItems[index]->isCollected() && player.getInventory().hasSpace())
-        {
-            if (player.addItem(std::move(worldItems[index])))
-            {
-                worldItems.remove_pos_closing_breach(index);
-                continue;
-            }
-        }
-        ++index;
-    }
-}
-
-void LevelState::drawWorldItems()
-{
-    for (std::size_t index = 0; index < worldItems.size(); ++index)
-    {
-        worldItems[index]->draw(*window);
     }
 }
 

@@ -4,10 +4,12 @@
 #include "include/GameConfig.hpp"
 #include "include/item/BoneItem.hpp"
 #include "include/item/Medkit.hpp"
+#include "include/item/Weapon.hpp"
 #include "include/managers/CombatHudRenderer.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 
@@ -172,6 +174,15 @@ PastLevel2::PastLevel2(sf::RenderWindow* window, Game* game)
         bounds.maximum - bounds.minimum);
 
     const float scale = getWorldScale(window);
+    weaponSystemConfig = {
+        GameConfig::PastLevel2::PlayerBulletSpawnOffsetX * scale,
+        GameConfig::PastLevel2::PlayerBulletSpawnOffsetY * scale,
+        GameConfig::PastLevel2::PlayerBulletSpeed * scale,
+        GameConfig::PastLevel2::PlayerBulletColor,
+        GameConfig::Bullet::Radius * scale,
+        GameConfig::PastLevel2::EquippedWeaponFacingOffset * scale,
+        GameConfig::PastLevel2::EquippedWeaponHeightOffset * scale
+    };
     collisionSystem.configure(
         worldBounds,
         GameConfig::PastLevel2::BodyHalfWidth,
@@ -198,7 +209,7 @@ PastLevel2::PastLevel2(sf::RenderWindow* window, Game* game)
         player.getPosition().x + GameConfig::PastLevel2::BoneSpawnOffsetX,
         player.getPosition().y
     });
-    worldItems.append(std::move(bone));
+    addWorldItem(std::move(bone));
     setItemPickupRadius(GameConfig::PastLevel2::BonePickupRadius);
     addEnemyDropRule(35, []() { return std::make_unique<Medkit>(); });
     addEnemyDropRule(15, []() { return std::make_unique<BoneItem>(); });
@@ -214,26 +225,8 @@ sf::Vector2f PastLevel2::getPlayerPosition() const
     return player.getPosition();
 }
 
-void PastLevel2::handleLevelEvent(sf::Event& event)
+void PastLevel2::handleLevelEvent(sf::Event&)
 {
-    const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
-    if (keyPressed == nullptr || playerDefeated)
-    {
-        return;
-    }
-
-    if (keyPressed->code != sf::Keyboard::Key::E ||
-        !player.getInventory().hasSpace())
-    {
-        return;
-    }
-
-    for (std::size_t index = 0; index < worldItems.size(); ++index)
-    {
-        worldItems[index]->tryPickup(
-            player.getPosition(),
-            GameConfig::PastLevel2::BonePickupRadius);
-    }
 }
 
 void PastLevel2::updateLevel(
@@ -277,7 +270,11 @@ void PastLevel2::updateLevel(
         return;
     }
 
-    updateWorldItems(deltaTime);
+    playerWeaponSystem.updateWeapon(
+        player,
+        deltaTime,
+        weaponSystemConfig,
+        !playerDefeated);
 
     const EnemyEncounterManager::BeforeUpdate attackPlayer =
         [](Enemy& enemy, Player& activePlayer)
@@ -309,6 +306,24 @@ void PastLevel2::updateLevel(
         attackPlayer,
         dropItems);
 
+    Designar::DynArray<Entity*> projectileTargets;
+    const auto& encounterEnemies = enemyEncounterManager.getEncounterEnemies();
+    const auto& looseEnemies = enemyEncounterManager.getLooseEnemies();
+    projectileTargets.reserve(encounterEnemies.size() + looseEnemies.size());
+    for (std::size_t index = 0; index < encounterEnemies.size(); ++index)
+    {
+        projectileTargets.append(encounterEnemies[index].get());
+    }
+    for (std::size_t index = 0; index < looseEnemies.size(); ++index)
+    {
+        projectileTargets.append(looseEnemies[index].get());
+    }
+    playerWeaponSystem.updateProjectiles(
+        deltaTime,
+        projectileTargets,
+        collisionSystem.getProjectileAreas(),
+        worldBounds);
+
     if (const std::optional<int> completedEncounter =
             enemyEncounterManager.completeEncounterIfEmpty())
     {
@@ -326,12 +341,11 @@ void PastLevel2::drawWorld()
     drawCampfire();
     drawWalkableMist();
 
-    for (std::size_t index = 0; index < worldItems.size(); ++index)
-    {
-        worldItems[index]->draw(*window);
-    }
-
     player.draw(*window);
+    playerWeaponSystem.drawEquippedWeapon(
+        player,
+        *window,
+        weaponSystemConfig);
     const auto& enemies = enemyEncounterManager.getEncounterEnemies();
     for (std::size_t index = 0; index < enemies.size(); ++index)
     {
@@ -342,6 +356,7 @@ void PastLevel2::drawWorld()
     {
         looseEnemies[index]->draw(*window);
     }
+    playerWeaponSystem.drawProjectiles(*window);
 }
 
 void PastLevel2::drawCampfire()
@@ -431,28 +446,6 @@ void PastLevel2::drawWalkableMist()
     }
 }
 
-void PastLevel2::updateWorldItems(float deltaTime)
-{
-    for (std::size_t index = 0; index < worldItems.size();)
-    {
-        std::unique_ptr<Item>& item = worldItems[index];
-        item->update(deltaTime, player.getPosition());
-        if (item->isCollected())
-        {
-            if (!player.addItem(std::move(item)))
-            {
-                throw std::logic_error(
-                    "No se pudo transferir el hueso al inventario");
-            }
-            worldItems.remove_pos_closing_breach(index);
-        }
-        else
-        {
-            ++index;
-        }
-    }
-}
-
 void PastLevel2::drawHud()
 {
     const sf::Vector2f position(
@@ -470,6 +463,11 @@ void PastLevel2::drawHud()
         player.getMaxHp(),
         GameConfig::PastLevel2::HealthBarBackground,
         GameConfig::PastLevel2::PlayerHealthBarColor);
+
+    if (const Weapon* weapon = player.getEquippedWeapon())
+    {
+        CombatHudRenderer::drawAmmoCounter(*window, weapon->getAmmo());
+    }
 
     const auto& enemies = enemyEncounterManager.getEncounterEnemies();
     if (!enemies.is_empty())

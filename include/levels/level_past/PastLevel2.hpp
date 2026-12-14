@@ -1,12 +1,10 @@
 #pragma once
 
 #include "include/managers/EnemyEncounterManager.hpp"
+#include "include/managers/PlayerWeaponSystem.hpp"
 #include "include/managers/WorldCollisionSystem.hpp"
 #include "include/Player.hpp"
-#include "include/item/Item.hpp"
 #include "include/levels/LevelState.hpp"
-#include <array.hpp>
-#include <memory>
 #include <optional>
 
 class PastLevel2 final : public LevelState
@@ -29,7 +27,8 @@ protected:
 private:
     Player player;
     EnemyEncounterManager enemyEncounterManager;
-    Designar::DynArray<std::unique_ptr<Item>> worldItems;
+    PlayerWeaponSystem playerWeaponSystem;
+    PlayerWeaponSystem::Config weaponSystemConfig;
     sf::FloatRect worldBounds;
     WorldCollisionSystem collisionSystem;
     float campfireAnimationTimer = 0.f;
@@ -38,7 +37,6 @@ private:
     bool levelCompleted = false;
     bool playerDefeated = false;
 
-    void updateWorldItems(float deltaTime);
     void drawCampfire();
     void drawWalkableMist();
 };

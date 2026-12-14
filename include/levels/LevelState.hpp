@@ -4,6 +4,7 @@
 #include "include/State.hpp"
 #include "include/item/CoinItem.hpp"
 #include "include/item/Inventory.hpp"
+#include "include/managers/WorldItemManager.hpp"
 #include "include/levels/LevelTree.hpp"
 #include <array.hpp>
 #include <memory>
@@ -160,8 +161,7 @@ private:
     bool levelCompleted = false;
     bool resultShown = false;
     Designar::DynArray<EnemyDropRule> enemyDropRules;
-    Designar::DynArray<std::unique_ptr<Item>> worldItems;
-    float itemPickupRadius = GameConfig::Item::PickupRadius;
+    WorldItemManager worldItemManager;
 
     void processEncounterTriggers();
     bool canActivateEncounter(int encounterIndex) const;
@@ -172,9 +172,6 @@ private:
     void drawCoinPickupNotices();
     void drawCoinCounter();
     void clampCameraCenter(sf::Vector2f& center) const;
-    bool tryPickupWorldItem();
-    void updateWorldItems(float deltaTime);
-    void drawWorldItems();
     void drawHealingNotice();
     void drawAmountNotice(
         std::uint64_t amount,
