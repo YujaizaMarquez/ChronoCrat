@@ -1,5 +1,6 @@
 #pragma once
 
+#include "include/enemies/era1/DragonFireEffects.hpp"
 #include "include/enemies/shared/Enemy.hpp"
 #include "include/Player.hpp"
 #include <SFML/Graphics.hpp>
@@ -95,25 +96,6 @@ public:
     float getGemPickupRadius() const;
 
 private:
-    struct FireProjectile
-    {
-        sf::Vector2f position;
-        sf::Vector2f velocity;
-        float remainingTime;
-        float targetY;
-        float radius;
-        int damage;
-        bool falling;
-    };
-
-    struct FirePatch
-    {
-        sf::Vector2f position;
-        float radius;
-        float remainingTime;
-        float damageTimer;
-    };
-
     struct DeathBurst
     {
         sf::Vector2f position;
@@ -154,8 +136,7 @@ private:
     bool breathHit = false;
     float horizontalFireballTimer = 0.f;
 
-    float burnRemaining = 0.f;
-    float burnDamageTimer = 0.f;
+    DragonFireEffects fireEffects;
 
     int phase = 1;
     bool flying = false;
@@ -167,8 +148,6 @@ private:
     float deathFlashAlpha = 0.f;
     sf::Vector2f defeatPosition{0.f, 0.f};
 
-    std::vector<FireProjectile> fireProjectiles;
-    std::vector<FirePatch> firePatches;
     std::vector<DeathBurst> deathBursts;
 
     void moveTowardsPlayer(
@@ -177,26 +156,14 @@ private:
         const Player& player);
     void updatePhaseThresholds();
     void beginPhase(int nextPhase);
-    void updateFireEffects(float deltaTime, Player& player);
     void updateDefeatCinematic(float deltaTime);
     void updateDeathEffects(float deltaTime);
     void startDefeatCinematic();
-    void startBurning();
     void damagePlayer(Player& player, int damage);
 
-    void drawFirePatches(sf::RenderWindow& window);
-    void drawFireProjectiles(sf::RenderWindow& window);
     void drawShadow(sf::RenderWindow& window);
     void drawLandingImpact(sf::RenderWindow& window);
     void drawDeathEffects(sf::RenderWindow& window);
     void drawTelegraphs(sf::RenderWindow& window);
     void drawBreath(sf::RenderWindow& window);
-    void drawBurn(sf::RenderWindow& window, const Player& player);
-    static void drawFlameTongue(
-        sf::RenderWindow& window,
-        const sf::Vector2f& base,
-        float width,
-        float height,
-        float sway,
-        const sf::Color& color);
 };

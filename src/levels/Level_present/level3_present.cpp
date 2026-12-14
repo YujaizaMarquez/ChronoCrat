@@ -3,6 +3,7 @@
 #include "include/LightningBeamEffect.hpp"
 #include "include/item/Medkit.hpp"
 #include "include/item/Weapon.hpp"
+#include "include/managers/CombatHudRenderer.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -385,29 +386,12 @@ void Level3Present::drawWorld()
 
 void Level3Present::drawHud()
 {
-    constexpr sf::Vector2f HealthBarPosition{24.f, 24.f};
-    constexpr sf::Vector2f HealthBarSize{220.f, 18.f};
-
-    sf::RectangleShape background(HealthBarSize);
-    background.setPosition(HealthBarPosition);
-    background.setFillColor(sf::Color(45, 28, 35, 220));
-    window->draw(background);
-
-    const float healthRatio = player.getMaxHp() > 0
-        ? std::clamp(
-              static_cast<float>(player.getHp()) /
-                  static_cast<float>(player.getMaxHp()),
-              0.f,
-              1.f)
-        : 0.f;
-    sf::RectangleShape health({
-        HealthBarSize.x * healthRatio,
-        HealthBarSize.y
-    });
-    health.setPosition(HealthBarPosition);
-    health.setFillColor(sf::Color(75, 220, 110));
-    window->draw(health);
-
+    CombatHudRenderer::drawPlayerHealthBar(
+        *window,
+        player.getHp(),
+        player.getMaxHp(),
+        sf::Color(45, 28, 35, 220),
+        sf::Color(75, 220, 110));
 }
 
 void Level3Present::spawnEncounter(

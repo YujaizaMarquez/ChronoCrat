@@ -4,6 +4,7 @@
 #include "include/managers/PlayerWeaponSystem.hpp"
 #include "include/managers/WorldCollisionSystem.hpp"
 #include "include/Player.hpp"
+#include "include/levels/level_past/PastLevel2EncounterDirector.hpp"
 #include "include/levels/LevelState.hpp"
 #include <optional>
 
@@ -27,9 +28,9 @@ protected:
 private:
     Player player;
     EnemyEncounterManager enemyEncounterManager;
+    PastLevel2EncounterDirector encounterDirector;
     PlayerWeaponSystem playerWeaponSystem;
     PlayerWeaponSystem::Config weaponSystemConfig;
-    sf::FloatRect worldBounds;
     WorldCollisionSystem collisionSystem;
     float campfireAnimationTimer = 0.f;
     float campfireDamageTimer = 0.f;

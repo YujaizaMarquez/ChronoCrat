@@ -67,6 +67,11 @@ void PlayerWeaponSystem::updateProjectiles(
     }
 }
 
+void PlayerWeaponSystem::clearProjectiles()
+{
+    projectiles.clear();
+}
+
 void PlayerWeaponSystem::drawEquippedWeapon(
     Player& player,
     sf::RenderWindow& window,

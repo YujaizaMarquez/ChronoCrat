@@ -7,6 +7,7 @@
 #include "include/item/Medkit.hpp"
 #include "include/item/PotionItem.hpp"
 #include "include/item/Weapon.hpp"
+#include "include/managers/CombatHudRenderer.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -787,13 +788,11 @@ void Level2::drawHud()
     };
 
     // Barra de vida del jugador.
-    drawHealthBar(
-        sf::Vector2f{
-            GameConfig::Level2::HealthBarMargin,
-            GameConfig::Level2::HealthBarMargin
-        },
+    CombatHudRenderer::drawPlayerHealthBar(
+        *window,
         player.getHp(),
         player.getMaxHp(),
+        GameConfig::Level2::HealthBarBackground,
         GameConfig::Level2::PlayerHealthBarColor
     );
 

@@ -35,9 +35,6 @@ inline constexpr std::array<CollisionObstacle, 6> CollisionObstacles{{
 }};
 inline constexpr float HealthBarWidth = 620.f;
 inline constexpr float HealthBarHeight = 18.f;
-inline constexpr float PlayerHealthBarWidth = 220.f;
-inline constexpr float PlayerHealthBarMargin = 20.f;
-inline constexpr float PlayerHealthBarTop = 78.f;
 inline const sf::Color HealthBarBackground(35, 25, 32, 235);
 inline const sf::Color DragonHealthBarColor(175, 55, 205, 255);
 inline const sf::Color PlayerHealthBarColor(55, 190, 85);

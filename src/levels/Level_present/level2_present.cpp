@@ -1431,12 +1431,14 @@ void Level2Present::drawHud()
 {
     const sf::Vector2u windowSize = window->getSize();
 
-    drawHealthBar(
-        {20.f, 20.f},
-        {240.f, 22.f},
+    CombatHudRenderer::drawPlayerHealthBar(
+        *window,
         player.getHp(),
         player.getMaxHp(),
-        sf::Color(70, 210, 110));
+        sf::Color(22, 24, 30, 220),
+        sf::Color(70, 210, 110),
+        sf::Color(180, 185, 195, 180),
+        2.f);
 
     if (tank.isAlive())
     {

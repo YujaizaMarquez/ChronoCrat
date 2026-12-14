@@ -600,10 +600,8 @@ void Level1::drawHud()
     const sf::Vector2f healthBarSize(
         GameConfig::Level1::HealthBarWidth,
         GameConfig::Level1::HealthBarHeight);
-    CombatHudRenderer::drawHealthBar(
+    CombatHudRenderer::drawPlayerHealthBar(
         *window,
-        {GameConfig::Level1::HealthBarMargin, GameConfig::Level1::HealthBarMargin},
-        healthBarSize,
         player.getHp(),
         player.getMaxHp(),
         GameConfig::Level1::HealthBarBackground,

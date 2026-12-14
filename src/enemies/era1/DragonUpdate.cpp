@@ -45,16 +45,7 @@ void Dragon::update(float deltaTime, Player& player)
 
     updatePhaseThresholds();
 
-    if (burnRemaining > 0.f)
-    {
-        burnRemaining = std::max(0.f, burnRemaining - dt);
-        burnDamageTimer -= dt;
-        if (burnRemaining > 0.f && burnDamageTimer <= 0.f)
-        {
-            damagePlayer(player, data.burnDamage);
-            burnDamageTimer = data.burnDamageInterval;
-        }
-    }
+    fireEffects.updateBurning(dt, player);
 
     sf::Vector2f dragonPosition = getPosition();
     const sf::Vector2f playerPosition = player.getPosition();
@@ -131,7 +122,7 @@ void Dragon::update(float deltaTime, Player& player)
 
             if (fallingFireballTimer <= 0.f)
             {
-                fireProjectiles.push_back({
+                fireEffects.spawnProjectile({
                     {
                         playerPosition.x,
                         dragonPosition.y +
@@ -277,7 +268,7 @@ void Dragon::update(float deltaTime, Player& player)
                     damagePlayer(player, data.breathDamage);
                     breathHit = true;
                 }
-                startBurning();
+                fireEffects.startBurning();
             }
         }
         else if (breathWindupRemaining > 0.f)
@@ -304,7 +295,7 @@ void Dragon::update(float deltaTime, Player& player)
         {
             playAnimation("fire");
             const float direction = isFacingRight() ? 1.f : -1.f;
-            fireProjectiles.push_back({
+            fireEffects.spawnProjectile({
                 {
                     dragonPosition.x +
                         direction *
@@ -328,6 +319,6 @@ void Dragon::update(float deltaTime, Player& player)
         }
     }
 
-    updateFireEffects(dt, player);
+    fireEffects.updateProjectilesAndPatches(dt, player);
     Enemy::update(dt);
 }

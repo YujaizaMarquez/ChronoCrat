@@ -1070,10 +1070,11 @@ void FutureMiniBoss::drawHud()
         window->draw(fill);
     };
 
-    drawHealthBar(
-        {GameConfig::Level1::HealthBarMargin, GameConfig::Level1::HealthBarMargin},
+    CombatHudRenderer::drawPlayerHealthBar(
+        *window,
         player.getHp(),
         player.getMaxHp(),
+        GameConfig::Level1::HealthBarBackground,
         GameConfig::Level1::PlayerHealthBarColor);
 
     if (bossFightStarted && bossEnemy != nullptr)

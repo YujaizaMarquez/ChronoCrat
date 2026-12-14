@@ -173,6 +173,17 @@ Dragon::Dragon(
     setHp(data.health);
     setIsBoss(true);
     setVisualScale(data.visualScale);
+    fireEffects.configure({
+        worldScale,
+        GameConfig::PastLevel3::BodyHalfWidth * worldScale,
+        data.fireballImpactRadius * worldScale,
+        data.firePatchDuration,
+        data.firePatchDamageInterval,
+        data.fallingFireballDamage,
+        data.burnDuration,
+        data.burnDamageInterval,
+        data.burnDamage
+    });
 
     stompTargetPosition = getPosition();
     fallingFireballTimer = data.fallingFireballInterval;
@@ -295,86 +306,6 @@ void Dragon::beginPhase(int nextPhase)
     }
 }
 
-void Dragon::updateFireEffects(float deltaTime, Player& player)
-{
-    const sf::Vector2f playerPosition = player.getPosition();
-    for (std::size_t index = 0; index < fireProjectiles.size();)
-    {
-        FireProjectile& projectile = fireProjectiles[index];
-        projectile.remainingTime -= deltaTime;
-        projectile.position += projectile.velocity * deltaTime;
-        bool remove = projectile.remainingTime <= 0.f;
-
-        if (projectile.falling &&
-            projectile.position.y >= projectile.targetY)
-        {
-            projectile.position.y = projectile.targetY;
-            firePatches.push_back({
-                projectile.position,
-                data.fireballImpactRadius * worldScale,
-                data.firePatchDuration,
-                0.f
-            });
-            remove = true;
-        }
-        else if (!projectile.falling &&
-                 distanceSquared(projectile.position, playerPosition) <=
-                     std::pow(
-                         projectile.radius +
-                             GameConfig::PastLevel3::BodyHalfWidth *
-                                 worldScale,
-                         2.f))
-        {
-            damagePlayer(player, projectile.damage);
-            startBurning();
-            remove = true;
-        }
-
-        if (remove)
-        {
-            fireProjectiles.erase(fireProjectiles.begin() + index);
-        }
-        else
-        {
-            ++index;
-        }
-    }
-
-    for (std::size_t index = 0; index < firePatches.size();)
-    {
-        FirePatch& patch = firePatches[index];
-        patch.remainingTime -= deltaTime;
-        patch.damageTimer -= deltaTime;
-        if (patch.remainingTime <= 0.f)
-        {
-            firePatches.erase(firePatches.begin() + index);
-            continue;
-        }
-
-        if (patch.damageTimer <= 0.f &&
-            distanceSquared(patch.position, playerPosition) <=
-                std::pow(
-                    patch.radius +
-                        GameConfig::PastLevel3::BodyHalfWidth * worldScale,
-                    2.f))
-        {
-            damagePlayer(player, data.fallingFireballDamage);
-            startBurning();
-            patch.damageTimer = data.firePatchDamageInterval;
-        }
-        ++index;
-    }
-}
-
-void Dragon::startBurning()
-{
-    if (burnRemaining <= 0.f)
-    {
-        burnDamageTimer = data.burnDamageInterval;
-    }
-    burnRemaining = data.burnDuration;
-}
-
 void Dragon::damagePlayer(Player& player, int damage)
 {
     if (!player.isDead())
@@ -402,9 +333,7 @@ void Dragon::startDefeatCinematic()
         data.spawnMapY * worldScale
     };
 
-    fireProjectiles.clear();
-    firePatches.clear();
-    burnRemaining = 0.f;
+    fireEffects.clear();
     stompWindupRemaining = 0.f;
     biteWindupRemaining = 0.f;
     breathWindupRemaining = 0.f;

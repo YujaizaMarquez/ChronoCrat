@@ -203,6 +203,10 @@ inline constexpr int ExperienceReward = GameConfig::Enemy::ExperienceReward;
 
 namespace CombatHud
 {
+inline constexpr float PlayerHealthBarX = 20.f;
+inline constexpr float PlayerHealthBarY = 20.f;
+inline constexpr float PlayerHealthBarWidth = 220.f;
+inline constexpr float PlayerHealthBarHeight = 18.f;
 inline constexpr float AmmoPanelX = 20.f;
 inline constexpr float AmmoPanelY = 46.f;
 inline constexpr float AmmoPanelWidth = 108.f;

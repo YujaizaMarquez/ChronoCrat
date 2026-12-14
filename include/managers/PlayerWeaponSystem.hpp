@@ -29,6 +29,7 @@ public:
         const Designar::DynArray<Entity*>& targets,
         const Designar::DynArray<sf::FloatRect>& collisionAreas,
         const sf::FloatRect& worldBounds);
+    void clearProjectiles();
     void drawEquippedWeapon(
         Player& player,
         sf::RenderWindow& window,

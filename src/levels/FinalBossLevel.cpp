@@ -827,32 +827,12 @@ void FinalBossLevel::drawExplosions()
 void FinalBossLevel::drawHud()
 {
     const sf::Vector2u windowSize = window->getSize();
-    const sf::Vector2f size(
-        GameConfig::Level1::HealthBarWidth,
-        GameConfig::Level1::HealthBarHeight);
-
-    sf::RectangleShape background(size);
-    background.setPosition({
-        GameConfig::Level1::HealthBarMargin,
-        GameConfig::Level1::HealthBarMargin
-    });
-    background.setFillColor(GameConfig::Level1::HealthBarBackground);
-    window->draw(background);
-
-    const float fraction = player.getMaxHp() > 0
-        ? std::clamp(
-              static_cast<float>(player.getHp()) /
-                  static_cast<float>(player.getMaxHp()),
-              0.f,
-              1.f)
-        : 0.f;
-    sf::RectangleShape fill({size.x * fraction, size.y});
-    fill.setPosition({
-        GameConfig::Level1::HealthBarMargin,
-        GameConfig::Level1::HealthBarMargin
-    });
-    fill.setFillColor(GameConfig::Level1::PlayerHealthBarColor);
-    window->draw(fill);
+    CombatHudRenderer::drawPlayerHealthBar(
+        *window,
+        player.getHp(),
+        player.getMaxHp(),
+        GameConfig::Level1::HealthBarBackground,
+        GameConfig::Level1::PlayerHealthBarColor);
 
     if (bossEnemy != nullptr)
     {

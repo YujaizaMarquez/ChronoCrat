@@ -2,7 +2,7 @@
 #include "include/enemies/era1/Dragon.hpp"
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
-#include "include/item/Weapon.hpp"
+#include "include/managers/CombatHudRenderer.hpp"
 #include "include/json.hpp"
 #include <algorithm>
 #include <array>
@@ -32,29 +32,6 @@ LevelWorldBounds getWorldBounds(const sf::RenderWindow* window)
     };
 }
 
-Designar::DynArray<LevelEncounter> createEncounters(
-    float scale,
-    const DragonEncounterData& dragonData)
-{
-    Designar::DynArray<LevelEncounter> encounters;
-    LevelEncounter bossEncounter{
-        LevelEncounter::Type::Boss,
-        LevelEncounter::Trigger::AtPosition,
-        dragonData.triggerMapX * scale,
-        Designar::DynArray<LevelEnemySpawn>()
-    };
-    encounters.append(std::move(bossEncounter));
-    return encounters;
-}
-
-sf::FloatRect toFloatRect(const GameConfig::Rect& rectangle, float scale)
-{
-    return {
-        {rectangle.x * scale, rectangle.y * scale},
-        {rectangle.width * scale, rectangle.height * scale}
-    };
-}
-
 }
 
 PastLevel3::PastLevel3(sf::RenderWindow* window, Game* game)
@@ -75,17 +52,37 @@ PastLevel3::PastLevel3(
           window,
           game,
           GameConfig::PastLevel3::BackgroundPath,
-          createEncounters(getWorldScale(window), dragonDataValue),
+          PastLevel3EncounterDirector::createEncounters(
+              getWorldScale(window),
+              dragonDataValue),
           getWorldBounds(window)),
       worldScale(getWorldScale(window)),
       dragonData(std::move(dragonDataValue)),
       knightData(std::move(knightDataValue))
 {
     const LevelWorldBounds bounds = getWorldBounds(window);
-    worldBounds = sf::FloatRect(
+    const sf::FloatRect collisionBounds(
         bounds.minimum,
         bounds.maximum - bounds.minimum);
-    initializeCollisionAreas();
+    collisionSystem.configure(
+        collisionBounds,
+        GameConfig::PastLevel3::BodyHalfWidth * worldScale,
+        GameConfig::PastLevel3::BodyHeight * worldScale,
+        GameConfig::PastLevel3::WalkableMinimumMapY * worldScale,
+        GameConfig::PastLevel3::WalkableMaximumMapY * worldScale);
+    collisionSystem.initializeFromObstacles(
+        GameConfig::PastLevel3::CollisionObstacles.data(),
+        GameConfig::PastLevel3::CollisionObstacles.size(),
+        worldScale);
+    weaponSystemConfig = {
+        34.f * worldScale,
+        -28.f * worldScale,
+        950.f * worldScale,
+        sf::Color(255, 227, 125),
+        GameConfig::Bullet::Radius * worldScale,
+        34.f * worldScale,
+        -18.f * worldScale
+    };
 
     player.setPosition({
         GameConfig::PastLevel3::PlayerStartMapX * worldScale,
@@ -123,11 +120,11 @@ void PastLevel3::spawnEncounter(
     const LevelEncounter&)
 {
     activeEncounterIndex = encounterIndex;
+    encounterDirector.beginEncounter();
     dragon = std::make_unique<Dragon>(
         dragonData,
         worldScale,
-        worldBounds);
-    knightReinforcementTimer = 6.0f;
+        collisionSystem.getWorldBounds());
 }
 
 void PastLevel3::updateLevel(
@@ -152,7 +149,10 @@ void PastLevel3::updateLevel(
 
     const sf::Vector2f previousPlayerPosition = player.getPosition();
     player.update(dt, !playerDefeated);
-    resolveMovement(player, previousPlayerPosition, activeArenaBounds);
+    collisionSystem.resolveMovement(
+        player,
+        previousPlayerPosition,
+        activeArenaBounds);
 
     if (player.isDead() && !playerDefeated)
     {
@@ -164,14 +164,18 @@ void PastLevel3::updateLevel(
     updateKnights(dt, activeArenaBounds);
     updatePlayerAttacks();
     updateKnightSpawns(dt);
-    updatePlayerWeapon(dt);
-    updatePlayerBullets(dt);
+    playerWeaponSystem.updateWeapon(
+        player,
+        dt,
+        weaponSystemConfig,
+        !playerDefeated);
+    updatePlayerProjectiles(dt);
     if (dragon != nullptr)
     {
         dragon->update(dt, player);
         if (dragon->isDefeatCinematicActive())
         {
-            playerBullets.clear();
+            playerWeaponSystem.clearProjectiles();
             knights.clear();
         }
         if (dragon->consumeDefeatFinished())
@@ -203,6 +207,7 @@ void PastLevel3::handleDragonDefeat()
         dragon->getGemPickupRadius();
 
     const float marginX = 95.f * worldScale;
+    const sf::FloatRect& worldBounds = collisionSystem.getWorldBounds();
     const sf::Vector2f gemPosition{
         std::clamp(
             defeatPosition.x,
@@ -269,7 +274,10 @@ void PastLevel3::updateKnights(
         {
             knight.update(dt);
         }
-        resolveMovement(knight, previousPosition, activeArenaBounds);
+        collisionSystem.resolveMovement(
+            knight,
+            previousPosition,
+            activeArenaBounds);
         ++index;
     }
 
@@ -277,55 +285,28 @@ void PastLevel3::updateKnights(
 
 void PastLevel3::updateKnightSpawns(float deltaTime)
 {
-    if (gemAvailable ||
-        (dragon != nullptr &&
-         dragon->isDefeatCinematicActive()))
+    const std::vector<sf::Vector2f> spawnPositions =
+        encounterDirector.updateKnightSpawns(
+            deltaTime,
+            knightData,
+            knights.size(),
+            player.getPosition(),
+            collisionSystem.getWorldBounds(),
+            worldScale,
+            !gemAvailable &&
+                (dragon == nullptr ||
+                 !dragon->isDefeatCinematicActive()),
+            dragon != nullptr && dragon->getHp() > 0);
+    for (const sf::Vector2f& position : spawnPositions)
     {
-        return;
-    }
-
-    while (nextKnightSpawnIndex < knightData.spawnMapPositions.size() &&
-           knights.size() < knightData.maximumActive &&
-           player.getPosition().x >=
-               knightData.spawnMapPositions[nextKnightSpawnIndex] * worldScale)
-    {
-        spawnKnight();
-        ++nextKnightSpawnIndex;
-    }
-
-    if (dragon != nullptr && dragon->getHp() > 0 &&
-        nextKnightSpawnIndex < knightData.spawnMapPositions.size() &&
-        knights.size() < knightData.maximumActive)
-    {
-        knightReinforcementTimer -= deltaTime;
-        if (knightReinforcementTimer <= 0.f)
-        {
-            spawnKnight();
-            ++nextKnightSpawnIndex;
-            knightReinforcementTimer = 7.5f;
-        }
+        spawnKnight(position);
     }
 }
 
-void PastLevel3::spawnKnight()
+void PastLevel3::spawnKnight(const sf::Vector2f& position)
 {
     auto knight = std::make_unique<Knight>(knightData);
-    const float minimumX =
-        worldBounds.position.x +
-        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
-    const float maximumX =
-        worldBounds.position.x + worldBounds.size.x -
-        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
-    const float playerX = player.getPosition().x;
-    float spawnX = playerX +
-        knightData.entryOffsetMapX * worldScale;
-    if (spawnX > maximumX)
-    {
-        spawnX = playerX -
-            knightData.entryOffsetMapX * worldScale;
-    }
-    spawnX = std::clamp(spawnX, minimumX, maximumX);
-    knight->setPosition({spawnX, player.getPosition().y});
+    knight->setPosition(position);
     knights.push_back(std::move(knight));
 }
 
@@ -349,75 +330,27 @@ void PastLevel3::updatePlayerAttacks()
     }
 }
 
-void PastLevel3::updatePlayerWeapon(float deltaTime)
+void PastLevel3::updatePlayerProjectiles(float deltaTime)
 {
-    Weapon* weapon = player.getEquippedWeapon();
-    if (weapon == nullptr)
+    Designar::DynArray<Entity*> targets;
+    for (const std::unique_ptr<Knight>& knight : knights)
     {
-        return;
-    }
-
-    weapon->updateFireCooldown(deltaTime);
-    if (playerDefeated ||
-        !sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space) ||
-        !weapon->tryFire())
-    {
-        return;
-    }
-
-    const float direction = player.isFacingRight() ? 1.f : -1.f;
-    const sf::Vector2f position = player.getPosition();
-    playerBullets.append(Bullet(
-        {position.x + direction * 34.f * worldScale,
-         position.y - 28.f * worldScale},
-        direction,
-        950.f * worldScale,
-        weapon->getDamage(),
-        sf::Color(255, 227, 125),
-        GameConfig::Bullet::Radius * worldScale,
-        weapon->getRangeMultiplier()));
-
-    Inventory& inventory = player.getInventory();
-    const bool weaponDepleted = weapon->getAmmo() == 0;
-    if (weaponDepleted)
-    {
-        inventory.removeItem(weapon);
-        inventory.refreshPriorities();
-        player.selectInventorySlot(0);
-    }
-}
-
-void PastLevel3::updatePlayerBullets(float deltaTime)
-{
-    for (std::size_t index = 0; index < playerBullets.size();)
-    {
-        Designar::DynArray<Entity*> targets;
-        for (const std::unique_ptr<Knight>& knight : knights)
+        if (knight->getHp() > 0)
         {
-            if (knight->getHp() > 0)
-            {
-                targets.append(knight.get());
-            }
-        }
-        if (dragon != nullptr && dragon->getHp() > 0 &&
-            dragon->isVulnerable())
-        {
-            targets.append(dragon.get());
-        }
-
-        if (!playerBullets[index].update(
-                deltaTime,
-                targets,
-                projectileCollisionAreas,
-                worldBounds))
-        {
-            playerBullets.remove_pos_closing_breach(index);
-        }
-        else
-        {
-            ++index;
+            targets.append(knight.get());
         }
     }
+    if (dragon != nullptr && dragon->getHp() > 0 &&
+        dragon->isVulnerable())
+    {
+        targets.append(dragon.get());
+    }
+
+    playerWeaponSystem.updateProjectiles(
+        deltaTime,
+        targets,
+        collisionSystem.getProjectileAreas(),
+        collisionSystem.getWorldBounds());
 }
 
 void PastLevel3::drawWorld()
@@ -428,17 +361,10 @@ void PastLevel3::drawWorld()
     }
 
     player.draw(*window);
-    if (Weapon* weapon = player.getEquippedWeapon())
-    {
-        const sf::Vector2f position = player.getPosition();
-        const float facingOffset = player.isFacingRight() ? 34.f : -34.f;
-        weapon->setPosition({
-            position.x + facingOffset * worldScale,
-            position.y - 18.f * worldScale
-        });
-        weapon->getAnimation().setFacingRight(player.isFacingRight());
-        weapon->drawHeld(*window);
-    }
+    playerWeaponSystem.drawEquippedWeapon(
+        player,
+        *window,
+        weaponSystemConfig);
 
     if (dragon != nullptr)
     {
@@ -450,10 +376,7 @@ void PastLevel3::drawWorld()
         knight->draw(*window);
     }
 
-    for (const Bullet& bullet : playerBullets)
-    {
-        bullet.draw(*window);
-    }
+    playerWeaponSystem.drawProjectiles(*window);
     if (dragon != nullptr)
     {
         dragon->drawWorldHealthBar(*window);
@@ -466,119 +389,18 @@ void PastLevel3::drawWorld()
 
 void PastLevel3::drawHud()
 {
-    const sf::Vector2f playerBarPosition(
-        GameConfig::PastLevel3::PlayerHealthBarMargin,
-        GameConfig::PastLevel3::PlayerHealthBarTop);
-    const sf::Vector2f playerBarSize(
-        GameConfig::PastLevel3::PlayerHealthBarWidth,
-        GameConfig::PastLevel3::HealthBarHeight);
-    sf::RectangleShape playerBarBackground(playerBarSize);
-    playerBarBackground.setPosition(playerBarPosition);
-    playerBarBackground.setFillColor(
-        GameConfig::PastLevel3::HealthBarBackground);
-    playerBarBackground.setOutlineColor(sf::Color(225, 225, 225, 190));
-    playerBarBackground.setOutlineThickness(1.f);
-    window->draw(playerBarBackground);
-
-    const float playerHealthRatio = player.getMaxHp() > 0
-        ? std::clamp(
-              static_cast<float>(player.getHp()) /
-                  static_cast<float>(player.getMaxHp()),
-              0.f,
-              1.f)
-        : 0.f;
-    sf::RectangleShape playerHealth({
-        playerBarSize.x * playerHealthRatio,
-        playerBarSize.y
-    });
-    playerHealth.setPosition(playerBarPosition);
-    playerHealth.setFillColor(
+    CombatHudRenderer::drawPlayerHealthBar(
+        *window,
+        player.getHp(),
+        player.getMaxHp(),
+        GameConfig::PastLevel3::HealthBarBackground,
         GameConfig::PastLevel3::PlayerHealthBarColor);
-    window->draw(playerHealth);
 
     if (dragon != nullptr &&
         !gemCollected)
     {
         dragon->drawHud(*window, window->getSize());
     }
-}
-
-void PastLevel3::initializeCollisionAreas()
-{
-    movementCollisionAreas.clear();
-    projectileCollisionAreas.clear();
-    for (const GameConfig::CollisionObstacle& obstacle :
-         GameConfig::PastLevel3::CollisionObstacles)
-    {
-        const sf::FloatRect area = toFloatRect(obstacle.bounds, worldScale);
-        if (obstacle.blocksMovement)
-        {
-            movementCollisionAreas.append(area);
-        }
-        if (obstacle.blocksProjectiles)
-        {
-            projectileCollisionAreas.append(area);
-        }
-    }
-}
-
-bool PastLevel3::collidesAt(const sf::Vector2f& position) const
-{
-    const float halfWidth =
-        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
-    const float bodyHeight =
-        GameConfig::PastLevel3::BodyHeight * worldScale;
-    const sf::FloatRect body(
-        {position.x - halfWidth, position.y - bodyHeight},
-        {halfWidth * 2.f, bodyHeight});
-    for (const sf::FloatRect& area : movementCollisionAreas)
-    {
-        if (area.findIntersection(body).has_value())
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-void PastLevel3::resolveMovement(
-    Entity& entity,
-    const sf::Vector2f& previousPosition,
-    const std::optional<LevelArenaBounds>& activeArenaBounds)
-{
-    const float halfWidth =
-        GameConfig::PastLevel3::BodyHalfWidth * worldScale;
-    const sf::Vector2f target = entity.getPosition();
-    sf::Vector2f resolved = previousPosition;
-    float minimumX = worldBounds.position.x + halfWidth;
-    float maximumX =
-        worldBounds.position.x + worldBounds.size.x - halfWidth;
-    if (activeArenaBounds.has_value())
-    {
-        minimumX = std::max(minimumX, activeArenaBounds->minimumX);
-        maximumX = std::min(maximumX, activeArenaBounds->maximumX);
-    }
-
-    sf::Vector2f candidate(
-        std::clamp(target.x, minimumX, maximumX),
-        resolved.y);
-    if (!collidesAt(candidate))
-    {
-        resolved.x = candidate.x;
-    }
-
-    candidate = {
-        resolved.x,
-        std::clamp(
-            target.y,
-            GameConfig::PastLevel3::WalkableMinimumMapY * worldScale,
-            GameConfig::PastLevel3::WalkableMaximumMapY * worldScale)
-    };
-    if (!collidesAt(candidate))
-    {
-        resolved.y = candidate.y;
-    }
-    entity.setPosition(resolved);
 }
 
 void PastLevel3::drawFog()

@@ -2,6 +2,33 @@
 #include "include/GameConfig.hpp"
 #include <algorithm>
 
+void CombatHudRenderer::drawPlayerHealthBar(
+    sf::RenderWindow& window,
+    int health,
+    int maximumHealth,
+    const sf::Color& backgroundColor,
+    const sf::Color& healthColor,
+    const sf::Color& outlineColor,
+    float outlineThickness)
+{
+    drawHealthBar(
+        window,
+        {
+            GameConfig::CombatHud::PlayerHealthBarX,
+            GameConfig::CombatHud::PlayerHealthBarY
+        },
+        {
+            GameConfig::CombatHud::PlayerHealthBarWidth,
+            GameConfig::CombatHud::PlayerHealthBarHeight
+        },
+        health,
+        maximumHealth,
+        backgroundColor,
+        healthColor,
+        outlineColor,
+        outlineThickness);
+}
+
 void CombatHudRenderer::drawHealthBar(
     sf::RenderWindow& window,
     const sf::Vector2f& position,
@@ -9,11 +36,15 @@ void CombatHudRenderer::drawHealthBar(
     int health,
     int maximumHealth,
     const sf::Color& backgroundColor,
-    const sf::Color& healthColor)
+    const sf::Color& healthColor,
+    const sf::Color& outlineColor,
+    float outlineThickness)
 {
     sf::RectangleShape background(size);
     background.setPosition(position);
     background.setFillColor(backgroundColor);
+    background.setOutlineColor(outlineColor);
+    background.setOutlineThickness(outlineThickness);
     window.draw(background);
 
     const float fraction = maximumHealth > 0
