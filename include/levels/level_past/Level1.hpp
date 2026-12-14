@@ -2,6 +2,7 @@
 
 #include "include/enemies/shared/Bullet.hpp"
 #include "include/enemies/shared/EnemyFactory.hpp"
+#include "include/managers/WorldCollisionSystem.hpp"
 #include "include/Player.hpp"
 #include "include/levels/LevelState.hpp"
 #include <array.hpp>
@@ -59,8 +60,7 @@ private:
     Designar::DynArray<std::unique_ptr<Enemy>> looseEnemies;
     Designar::DynArray<EnemyEntrance> enteringEnemies;
     Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
-    Designar::DynArray<sf::FloatRect> movementCollisionAreas;
-    Designar::DynArray<sf::FloatRect> projectileCollisionAreas;
+    WorldCollisionSystem collisionSystem;
     Designar::DynArray<Bullet> playerBullets;
     Designar::DynArray<BackgroundExplosion> backgroundExplosions;
     Designar::DynArray<IncomingShell> incomingShells;
@@ -77,12 +77,6 @@ private:
     bool levelCompleted = false;
     bool playerDefeated = false;
 
-    void initializeCollisionAreas();
-    bool collidesAt(const sf::Vector2f& position) const;
-    void resolveMovement(
-        Entity& entity,
-        const sf::Vector2f& previousPosition,
-        const std::optional<LevelArenaBounds>& activeArenaBounds);
     void updateWorldWeapon(float deltaTime);
     void updatePlayerWeapon(float deltaTime);
     void updatePlayerBullets(float deltaTime);

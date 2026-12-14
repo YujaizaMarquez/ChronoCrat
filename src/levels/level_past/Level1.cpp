@@ -16,7 +16,6 @@ float getWorldScale(const sf::RenderWindow* window)
     return static_cast<float>(window->getSize().y) /
            GameConfig::Level1::MapImageHeight;
 }
-
 LevelWorldBounds getWorldBounds(const sf::RenderWindow* window)
 {
     const float scale = getWorldScale(window);
@@ -142,8 +141,17 @@ Level1::Level1(sf::RenderWindow* window, Game* game)
     worldBounds = sf::FloatRect(
         bounds.minimum,
         bounds.maximum - bounds.minimum);
-    initializeCollisionAreas();
     const float scale = getWorldScale(window);
+    collisionSystem.configure(
+        worldBounds,
+        GameConfig::Level1::BodyHalfWidth,
+        GameConfig::Level1::BodyHeight,
+        GameConfig::Level1::WalkableMinimumMapY * scale,
+        GameConfig::Level1::WalkableMaximumMapY * scale);
+    collisionSystem.initializeFromObstacles(
+        GameConfig::Level1::CollisionObstacles.data(),
+        GameConfig::Level1::CollisionObstacles.size(),
+        scale);
     player.setPosition({
         GameConfig::Level1::PlayerStartMapX * scale,
         GameConfig::Level1::PlayerStartMapY * scale
@@ -217,7 +225,10 @@ void Level1::updateLevel(
 {
     const sf::Vector2f previousPlayerPosition = player.getPosition();
     player.update(deltaTime, !playerDefeated);
-    resolveMovement(player, previousPlayerPosition, activeArenaBounds);
+    collisionSystem.resolveMovement(
+        player,
+        previousPlayerPosition,
+        activeArenaBounds);
 
     if (player.isDead() && !playerDefeated)
         {
@@ -271,7 +282,10 @@ void Level1::updateLevel(
             else
             {
                 enemy.move(difference / distance, deltaTime);
-                resolveMovement(enemy, previousPosition, activeArenaBounds);
+                collisionSystem.resolveMovement(
+                    enemy,
+                    previousPosition,
+                    activeArenaBounds);
                 enemy.update(deltaTime);
             }
 
@@ -282,7 +296,10 @@ void Level1::updateLevel(
         if (!entering)
         {
             enemy.updateAI(deltaTime, player);
-            resolveMovement(enemy, previousPosition, activeArenaBounds);
+            collisionSystem.resolveMovement(
+                enemy,
+                previousPosition,
+                activeArenaBounds);
         }
 
         if (enemy.isDead())
@@ -853,7 +870,10 @@ void Level1::updateLooseEnemies(float deltaTime)
         Enemy& enemy = *looseEnemies[index];
         const sf::Vector2f previousPosition = enemy.getPosition();
         enemy.updateAI(deltaTime, player);
-        resolveMovement(enemy, previousPosition, std::nullopt);
+        collisionSystem.resolveMovement(
+            enemy,
+            previousPosition,
+            std::nullopt);
 
         if (enemy.isDead())
         {
@@ -913,7 +933,9 @@ void Level1::spawnBossReinforcements()
 
         if (Soldier* soldier = dynamic_cast<Soldier*>(enemy.get()))
         {
-            soldier->setCollisionGeometry(projectileCollisionAreas, worldBounds);
+            soldier->setCollisionGeometry(
+                collisionSystem.getProjectileAreas(),
+                collisionSystem.getWorldBounds());
             soldier->setSquadSlot(index, reinforcementCount);
         }
 
@@ -943,8 +965,8 @@ void Level1::updatePlayerBullets(float deltaTime)
         if (!playerBullets[index].update(
                 deltaTime,
                 targets,
-                projectileCollisionAreas,
-                worldBounds))
+                collisionSystem.getProjectileAreas(),
+                collisionSystem.getWorldBounds()))
         {
             playerBullets.remove_pos(index);
         }
@@ -1095,7 +1117,8 @@ void Level1::spawnEncounter(
             if (Soldier* soldier = dynamic_cast<Soldier*>(enemy.get()))
             {
                 soldier->setCollisionGeometry(
-                    projectileCollisionAreas, worldBounds);
+                    collisionSystem.getProjectileAreas(),
+                    collisionSystem.getWorldBounds());
                 if (isBossEncounter)
                 {
                     enemy->setMaxHp(GameConfig::Level1::MiniBossHealth);
@@ -1170,109 +1193,4 @@ void Level1::spawnEncounter(
         bossReinforcementWavesRemaining =
             GameConfig::Level1::BossReinforcementWaves;
     }
-}
-
-void Level1::initializeCollisionAreas()
-{
-    const float scale = getWorldScale(window);
-    movementCollisionAreas.clear();
-    projectileCollisionAreas.clear();
-    movementCollisionAreas.reserve(
-        GameConfig::Level1::CollisionObstacles.size());
-    projectileCollisionAreas.reserve(
-        GameConfig::Level1::CollisionObstacles.size());
-
-    const auto appendObstacle = [&](const GameConfig::CollisionObstacle& obstacle)
-    {
-        const GameConfig::Rect& bounds = obstacle.bounds;
-        const sf::FloatRect area(
-            {bounds.x * scale, bounds.y * scale},
-            {bounds.width * scale, bounds.height * scale});
-        if (obstacle.blocksMovement)
-        {
-            movementCollisionAreas.append(area);
-        }
-        if (obstacle.blocksProjectiles)
-        {
-            projectileCollisionAreas.append(area);
-        }
-    };
-    for (const GameConfig::CollisionObstacle& obstacle :
-         GameConfig::Level1::CollisionObstacles)
-    {
-        appendObstacle(obstacle);
-    }
-}
-
-bool Level1::collidesAt(const sf::Vector2f& position) const
-{
-    constexpr float bodyHalfWidth = GameConfig::Level1::BodyHalfWidth;
-    constexpr float bodyHeight = GameConfig::Level1::BodyHeight;
-    const float scale = getWorldScale(window);
-    const float minimumY = GameConfig::Level1::WalkableMinimumMapY * scale;
-    const float maximumY = GameConfig::Level1::WalkableMaximumMapY * scale;
-    const float minimumX = worldBounds.position.x + bodyHalfWidth;
-    const float maximumX =
-        worldBounds.position.x + worldBounds.size.x - bodyHalfWidth;
-
-    if (position.x < minimumX ||
-        position.x > maximumX ||
-        position.y < minimumY ||
-        position.y > maximumY)
-    {
-        return true;
-    }
-
-    const sf::FloatRect body(
-        {position.x - bodyHalfWidth, position.y - bodyHeight},
-        {bodyHalfWidth * 2.f, bodyHeight});
-    for (const sf::FloatRect& area : movementCollisionAreas)
-    {
-        if (area.findIntersection(body))
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-void Level1::resolveMovement(
-    Entity& entity,
-    const sf::Vector2f& previousPosition,
-    const std::optional<LevelArenaBounds>& activeArenaBounds)
-{
-    constexpr float bodyHalfWidth = GameConfig::Level1::BodyHalfWidth;
-    const float scale = getWorldScale(window);
-    const sf::Vector2f target = entity.getPosition();
-    sf::Vector2f resolved = previousPosition;
-    float minimumX = worldBounds.position.x + bodyHalfWidth;
-    float maximumX =
-        worldBounds.position.x + worldBounds.size.x - bodyHalfWidth;
-    if (activeArenaBounds.has_value())
-    {
-        minimumX = std::max(minimumX, activeArenaBounds->minimumX);
-        maximumX = std::min(maximumX, activeArenaBounds->maximumX);
-    }
-    const float minimumY = GameConfig::Level1::WalkableMinimumMapY * scale;
-    const float maximumY = GameConfig::Level1::WalkableMaximumMapY * scale;
-
-    sf::Vector2f candidate(
-        std::clamp(target.x, minimumX, maximumX),
-        resolved.y);
-    if (!collidesAt(candidate))
-    {
-        resolved.x = candidate.x;
-    }
-
-    candidate = {
-        resolved.x,
-        std::clamp(target.y, minimumY, maximumY)
-    };
-    if (!collidesAt(candidate))
-    {
-        resolved.y = candidate.y;
-    }
-
-    entity.setPosition(resolved);
 }
