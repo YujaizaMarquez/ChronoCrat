@@ -180,5 +180,4 @@ private:
         const sf::Vector2f& center,
         float pixelSize,
         const sf::Color& color);
-    void drawAmmoCounter(int ammo);
 };

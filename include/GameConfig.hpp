@@ -200,6 +200,34 @@ inline constexpr float SquadShotStagger = 1.f;
 inline constexpr int ExperienceReward = GameConfig::Enemy::ExperienceReward;
 }
 
+namespace CombatHud
+{
+inline constexpr float AmmoPanelX = 20.f;
+inline constexpr float AmmoPanelY = 46.f;
+inline constexpr float AmmoPanelWidth = 108.f;
+inline constexpr float AmmoPanelHeight = 40.f;
+inline const sf::Color AmmoPanelColor(25, 25, 25, 220);
+inline const sf::Color AmmoIconColor(235, 220, 165);
+inline const sf::Color AmmoDigitColor(245, 220, 110);
+inline constexpr float AmmoIconBodyX = 32.f;
+inline constexpr float AmmoIconBodyY = 63.f;
+inline constexpr float AmmoIconBodyWidth = 13.f;
+inline constexpr float AmmoIconBodyHeight = 5.f;
+inline constexpr float AmmoIconTipRadius = 2.5f;
+inline constexpr float AmmoIconTipX = 46.f;
+inline constexpr float AmmoIconTipY = 65.5f;
+inline constexpr float AmmoFirstDigitX = 57.f;
+inline constexpr float AmmoSecondDigitX = 78.f;
+inline constexpr float AmmoDigitY = 52.f;
+inline constexpr Rect AmmoSegmentTop{4.f, 0.f, 11.f, 3.f};
+inline constexpr Rect AmmoSegmentUpperRight{14.f, 3.f, 3.f, 10.f};
+inline constexpr Rect AmmoSegmentLowerRight{14.f, 14.f, 3.f, 10.f};
+inline constexpr Rect AmmoSegmentBottom{4.f, 24.f, 11.f, 3.f};
+inline constexpr Rect AmmoSegmentLowerLeft{0.f, 14.f, 3.f, 10.f};
+inline constexpr Rect AmmoSegmentUpperLeft{0.f, 3.f, 3.f, 10.f};
+inline constexpr Rect AmmoSegmentMiddle{4.f, 12.f, 11.f, 3.f};
+}
+
 namespace Level1
 {
 struct ArenaLayout
@@ -318,30 +346,6 @@ inline const sf::Color HealthBarBackground(30, 30, 30, 220);
 inline const sf::Color PlayerHealthBarColor(55, 190, 85);
 inline const sf::Color EnemyHealthBarColor(200, 55, 45);
 
-inline constexpr float AmmoPanelX = 20.f;
-inline constexpr float AmmoPanelY = 46.f;
-inline constexpr float AmmoPanelWidth = 108.f;
-inline constexpr float AmmoPanelHeight = 40.f;
-inline const sf::Color AmmoPanelColor(25, 25, 25, 220);
-inline const sf::Color AmmoIconColor(235, 220, 165);
-inline const sf::Color AmmoDigitColor(245, 220, 110);
-inline constexpr float AmmoIconBodyX = 32.f;
-inline constexpr float AmmoIconBodyY = 63.f;
-inline constexpr float AmmoIconBodyWidth = 13.f;
-inline constexpr float AmmoIconBodyHeight = 5.f;
-inline constexpr float AmmoIconTipRadius = 2.5f;
-inline constexpr float AmmoIconTipX = 46.f;
-inline constexpr float AmmoIconTipY = 65.5f;
-inline constexpr float AmmoFirstDigitX = 57.f;
-inline constexpr float AmmoSecondDigitX = 78.f;
-inline constexpr float AmmoDigitY = 52.f;
-inline constexpr Rect AmmoSegmentTop{4.f, 0.f, 11.f, 3.f};
-inline constexpr Rect AmmoSegmentUpperRight{14.f, 3.f, 3.f, 10.f};
-inline constexpr Rect AmmoSegmentLowerRight{14.f, 14.f, 3.f, 10.f};
-inline constexpr Rect AmmoSegmentBottom{4.f, 24.f, 11.f, 3.f};
-inline constexpr Rect AmmoSegmentLowerLeft{0.f, 14.f, 3.f, 10.f};
-inline constexpr Rect AmmoSegmentUpperLeft{0.f, 3.f, 3.f, 10.f};
-inline constexpr Rect AmmoSegmentMiddle{4.f, 12.f, 11.f, 3.f};
 }
 
 namespace PastLevel2

@@ -73,5 +73,4 @@ private:
     void updatePlayerBullets(float deltaTime);
     void updateRadioactiveVents(float deltaTime);
     void drawRadioactiveVents();
-    void drawAmmoCounter(int ammo);
 };

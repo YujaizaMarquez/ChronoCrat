@@ -1,6 +1,7 @@
 #include "include/levels/level_past/Level1.hpp"
 #include "include/GameConfig.hpp"
 #include "include/enemies/era1/Soldier.hpp"
+#include "include/managers/CombatHudRenderer.hpp"
 #include "include/item/Weapon.hpp"
 #include <algorithm>
 #include "include/item/Medkit.hpp"
@@ -247,85 +248,32 @@ void Level1::updateLevel(
     updateWorldWeapon(deltaTime);
     updatePlayerWeapon(deltaTime);
 
-    for (std::size_t index = 0; index < enemies.size();)
-    {
-        Enemy& enemy = *enemies[index];
-        const sf::Vector2f previousPosition = enemy.getPosition();
-        bool entering = false;
-        for (std::size_t entranceIndex = 0;
-             entranceIndex < enteringEnemies.size();
-             ++entranceIndex)
+    enemyEncounterManager.updateEncounterEnemies(
+        deltaTime,
+        player,
+        collisionSystem,
+        activeArenaBounds,
         {
-            EnemyEntrance& entrance = enteringEnemies[entranceIndex];
-            if (entrance.enemy != &enemy)
-            {
-                continue;
-            }
-
-            if (enemy.getHp() <= 0)
-            {
-                enteringEnemies.remove_pos_closing_breach(entranceIndex);
-                break;
-            }
-
-            const sf::Vector2f difference =
-                entrance.target - enemy.getPosition();
-            const float distance =
-                std::sqrt(difference.x * difference.x +
-                          difference.y * difference.y);
-            if (distance <= GameConfig::Level1::EnemyEntryArrivalDistance)
-            {
-                enemy.setPosition(entrance.target);
-                enemy.move({0.f, 0.f}, deltaTime);
-                enteringEnemies.remove_pos_closing_breach(entranceIndex);
-            }
-            else
-            {
-                enemy.move(difference / distance, deltaTime);
-                collisionSystem.resolveMovement(
-                    enemy,
-                    previousPosition,
-                    activeArenaBounds);
-                enemy.update(deltaTime);
-            }
-
-            entering = true;
-            break;
-        }
-
-        if (!entering)
+            GameConfig::Level1::EnemyEntryArrivalDistance,
+            false,
+            false
+        },
+        {},
+        [this](Enemy& enemy)
         {
-            enemy.updateAI(deltaTime, player);
-            collisionSystem.resolveMovement(
-                enemy,
-                previousPosition,
-                activeArenaBounds);
-        }
-
-        if (enemy.isDead())
-        {
-            if (&enemy == bossEnemy)
-            {
-                bossEnemy = nullptr;
-            }
             spawnEnemyDrop(enemy.getPosition());
-            enemies.remove_pos_closing_breach(index);
-        }
-        else
-        {
-            ++index;
-        }
-    }
-
-    updateLooseEnemies(deltaTime);
+        });
+    enemyEncounterManager.updateLooseEnemies(
+        deltaTime,
+        player,
+        collisionSystem);
     updateBossReinforcements(deltaTime);
     updatePlayerBullets(deltaTime);
 
-    if (activeEncounterIndex >= 0 && enemies.is_empty())
+    if (const std::optional<int> completedEncounter =
+            enemyEncounterManager.completeEncounterIfEmpty())
     {
-        completeEncounter(activeEncounterIndex);
-        activeEncounterIndex = -1;
-        bossEnemy = nullptr;
+        completeEncounter(*completedEncounter);
         bossReinforcementWavesRemaining = 0;
         if (areAllEncountersCompleted() && !levelCompleted)
         {
@@ -359,10 +307,12 @@ void Level1::drawWorld()
         weapon->drawHeld(*window);
     }
 
+    const auto& enemies = enemyEncounterManager.getEncounterEnemies();
     for (std::size_t index = 0; index < enemies.size(); ++index)
     {
         enemies[index]->draw(*window);
     }
+    const auto& looseEnemies = enemyEncounterManager.getLooseEnemies();
     for (std::size_t index = 0; index < looseEnemies.size(); ++index)
     {
         looseEnemies[index]->draw(*window);
@@ -759,45 +709,35 @@ void Level1::drawWarFog()
 void Level1::drawHud()
 {
     const sf::Vector2u windowSize = window->getSize();
-    const auto drawHealthBar = [this](const sf::Vector2f& position, int hp, int maxHp,
-                                      const sf::Color& color)
-    {
-        const sf::Vector2f size(
-            GameConfig::Level1::HealthBarWidth,
-            GameConfig::Level1::HealthBarHeight);
-        sf::RectangleShape background(size);
-        background.setPosition(position);
-        background.setFillColor(GameConfig::Level1::HealthBarBackground);
-        window->draw(background);
-
-        const float fraction = maxHp > 0
-            ? std::clamp(static_cast<float>(hp) / static_cast<float>(maxHp), 0.f, 1.f)
-            : 0.f;
-        sf::RectangleShape fill({size.x * fraction, size.y});
-        fill.setPosition(position);
-        fill.setFillColor(color);
-        window->draw(fill);
-    };
-
-    drawHealthBar(
+    const sf::Vector2f healthBarSize(
+        GameConfig::Level1::HealthBarWidth,
+        GameConfig::Level1::HealthBarHeight);
+    CombatHudRenderer::drawHealthBar(
+        *window,
         {GameConfig::Level1::HealthBarMargin, GameConfig::Level1::HealthBarMargin},
+        healthBarSize,
         player.getHp(),
         player.getMaxHp(),
+        GameConfig::Level1::HealthBarBackground,
         GameConfig::Level1::PlayerHealthBarColor);
+    const auto& enemies = enemyEncounterManager.getEncounterEnemies();
     if (!enemies.is_empty())
     {
-        drawHealthBar(
+        CombatHudRenderer::drawHealthBar(
+            *window,
             {static_cast<float>(windowSize.x) -
                  GameConfig::Level1::EnemyHealthBarRightOffset,
              GameConfig::Level1::HealthBarMargin},
+            healthBarSize,
             enemies[0]->getHp(),
             enemies[0]->getMaxHp(),
+            GameConfig::Level1::HealthBarBackground,
             GameConfig::Level1::EnemyHealthBarColor);
     }
 
     if (const Weapon* weapon = player.getEquippedWeapon())
     {
-        drawAmmoCounter(weapon->getAmmo());
+        CombatHudRenderer::drawAmmoCounter(*window, weapon->getAmmo());
     }
 }
 
@@ -863,31 +803,9 @@ void Level1::updatePlayerWeapon(float deltaTime)
     }
 }
 
-void Level1::updateLooseEnemies(float deltaTime)
-{
-    for (std::size_t index = 0; index < looseEnemies.size();)
-    {
-        Enemy& enemy = *looseEnemies[index];
-        const sf::Vector2f previousPosition = enemy.getPosition();
-        enemy.updateAI(deltaTime, player);
-        collisionSystem.resolveMovement(
-            enemy,
-            previousPosition,
-            std::nullopt);
-
-        if (enemy.isDead())
-        {
-            looseEnemies.remove_pos_closing_breach(index);
-        }
-        else
-        {
-            ++index;
-        }
-    }
-}
-
 void Level1::updateBossReinforcements(float deltaTime)
 {
+    Enemy* bossEnemy = enemyEncounterManager.getBossEnemy();
     if (bossEnemy == nullptr || bossReinforcementWavesRemaining == 0)
     {
         return;
@@ -902,10 +820,16 @@ void Level1::updateBossReinforcements(float deltaTime)
 
 void Level1::spawnBossReinforcements()
 {
+    Enemy* bossEnemy = enemyEncounterManager.getBossEnemy();
+    if (bossEnemy == nullptr)
+    {
+        return;
+    }
+
     const std::size_t reinforcementCount =
         GameConfig::Level1::BossReinforcementsPerWave;
     Designar::DynArray<std::unique_ptr<Enemy>> reinforcements =
-        enemyFactory.createEnemies("soldier", reinforcementCount);
+        enemyEncounterManager.createEnemies("soldier", reinforcementCount);
     const float scale = getWorldScale(window);
     const float arenaMinimumX =
         GameConfig::Level1::MiniBossArenaMinimumMapX * scale;
@@ -939,8 +863,9 @@ void Level1::spawnBossReinforcements()
             soldier->setSquadSlot(index, reinforcementCount);
         }
 
-        enteringEnemies.append({enemy.get(), targetPosition});
-        enemies.append(std::move(enemy));
+        enemyEncounterManager.addEncounterEnemy(
+            std::move(enemy),
+            targetPosition);
     }
 
     --bossReinforcementWavesRemaining;
@@ -950,6 +875,8 @@ void Level1::spawnBossReinforcements()
 void Level1::updatePlayerBullets(float deltaTime)
 {
     Designar::DynArray<Entity*> targets;
+    const auto& enemies = enemyEncounterManager.getEncounterEnemies();
+    const auto& looseEnemies = enemyEncounterManager.getLooseEnemies();
     targets.reserve(enemies.size() + looseEnemies.size());
     for (std::size_t index = 0; index < enemies.size(); ++index)
     {
@@ -977,100 +904,6 @@ void Level1::updatePlayerBullets(float deltaTime)
     }
 }
 
-void Level1::drawAmmoCounter(int ammo)
-{
-    const sf::Vector2f panelPosition(
-        GameConfig::Level1::AmmoPanelX,
-        GameConfig::Level1::AmmoPanelY);
-    sf::RectangleShape panel({
-        GameConfig::Level1::AmmoPanelWidth,
-        GameConfig::Level1::AmmoPanelHeight
-    });
-    panel.setPosition(panelPosition);
-    panel.setFillColor(GameConfig::Level1::AmmoPanelColor);
-    window->draw(panel);
-
-    sf::RectangleShape bulletBody({
-        GameConfig::Level1::AmmoIconBodyWidth,
-        GameConfig::Level1::AmmoIconBodyHeight
-    });
-    bulletBody.setPosition({
-        GameConfig::Level1::AmmoIconBodyX,
-        GameConfig::Level1::AmmoIconBodyY
-    });
-    bulletBody.setFillColor(GameConfig::Level1::AmmoIconColor);
-    window->draw(bulletBody);
-
-    sf::CircleShape bulletTip(GameConfig::Level1::AmmoIconTipRadius);
-    bulletTip.setOrigin({
-        GameConfig::Level1::AmmoIconTipRadius,
-        GameConfig::Level1::AmmoIconTipRadius
-    });
-    bulletTip.setPosition({
-        GameConfig::Level1::AmmoIconTipX,
-        GameConfig::Level1::AmmoIconTipY
-    });
-    bulletTip.setFillColor(GameConfig::Level1::AmmoIconColor);
-    window->draw(bulletTip);
-
-    constexpr bool segments[10][7] = {
-        {true, true, true, true, true, true, false},
-        {false, true, true, false, false, false, false},
-        {true, true, false, true, true, false, true},
-        {true, true, true, true, false, false, true},
-        {false, true, true, false, false, true, true},
-        {true, false, true, true, false, true, true},
-        {true, false, true, true, true, true, true},
-        {true, true, true, false, false, false, false},
-        {true, true, true, true, true, true, true},
-        {true, true, true, true, false, true, true}
-    };
-    const auto drawDigit = [&](int digit, const sf::Vector2f& position)
-    {
-        const auto drawSegment = [&](bool enabled,
-                                     const GameConfig::Rect& segment)
-        {
-            if (!enabled)
-            {
-                return;
-            }
-
-            sf::RectangleShape shape({segment.width, segment.height});
-            shape.setPosition({
-                position.x + segment.x,
-                position.y + segment.y
-            });
-            shape.setFillColor(GameConfig::Level1::AmmoDigitColor);
-            window->draw(shape);
-        };
-
-        drawSegment(segments[digit][0], GameConfig::Level1::AmmoSegmentTop);
-        drawSegment(
-            segments[digit][1],
-            GameConfig::Level1::AmmoSegmentUpperRight);
-        drawSegment(
-            segments[digit][2],
-            GameConfig::Level1::AmmoSegmentLowerRight);
-        drawSegment(segments[digit][3], GameConfig::Level1::AmmoSegmentBottom);
-        drawSegment(
-            segments[digit][4],
-            GameConfig::Level1::AmmoSegmentLowerLeft);
-        drawSegment(
-            segments[digit][5],
-            GameConfig::Level1::AmmoSegmentUpperLeft);
-        drawSegment(segments[digit][6], GameConfig::Level1::AmmoSegmentMiddle);
-    };
-
-    const int clampedAmmo =
-        std::clamp(ammo, 0, 99);
-    drawDigit(
-        clampedAmmo / 10,
-        {GameConfig::Level1::AmmoFirstDigitX, GameConfig::Level1::AmmoDigitY});
-    drawDigit(
-        clampedAmmo % 10,
-        {GameConfig::Level1::AmmoSecondDigitX, GameConfig::Level1::AmmoDigitY});
-}
-
 void Level1::spawnEncounter(
     int encounterIndex,
     const LevelEncounter& encounter)
@@ -1080,14 +913,15 @@ void Level1::spawnEncounter(
     const bool isBossEncounter =
         encounter.type == LevelEncounter::Type::Boss;
     if (!isLooseEncounter &&
-        (activeEncounterIndex >= 0 || !enemies.is_empty()))
+        (enemyEncounterManager.getActiveEncounterIndex() >= 0 ||
+         enemyEncounterManager.hasEncounterEnemies()))
     {
         throw std::logic_error("No se puede iniciar otro encuentro mientras haya enemigos activos");
     }
 
     if (!isLooseEncounter)
     {
-        activeEncounterIndex = encounterIndex;
+        enemyEncounterManager.beginEncounter(encounterIndex);
     }
 
     std::size_t spawnIndex = 0;
@@ -1102,7 +936,9 @@ void Level1::spawnEncounter(
         }
 
         Designar::DynArray<std::unique_ptr<Enemy>> createdEnemies =
-            enemyFactory.createEnemies(enemyType, groupEnd - spawnIndex);
+            enemyEncounterManager.createEnemies(
+                enemyType,
+                groupEnd - spawnIndex);
         for (std::size_t index = 0; index < createdEnemies.size(); ++index)
         {
             std::unique_ptr<Enemy>& enemy = createdEnemies[index];
@@ -1134,7 +970,6 @@ void Level1::spawnEncounter(
                         GameConfig::Level1::MiniBossRangedCooldown,
                         GameConfig::Level1::MiniBossRangedDamage);
                     soldier->setSquadSlot(0, 1);
-                    bossEnemy = enemy.get();
                 }
                 else if (isLooseEncounter)
                 {
@@ -1157,7 +992,7 @@ void Level1::spawnEncounter(
                     targetPosition.x + 75.f * scale,
                     targetPosition.y
                 });
-                looseEnemies.append(std::move(enemy));
+                enemyEncounterManager.addLooseEnemy(std::move(enemy));
                 continue;
             }
 
@@ -1175,8 +1010,10 @@ void Level1::spawnEncounter(
                         GameConfig::Level1::BodyHalfWidth);
             }
             enemy->setPosition({entryX, targetPosition.y});
-            enteringEnemies.append({enemy.get(), targetPosition});
-            enemies.append(std::move(enemy));
+            enemyEncounterManager.addEncounterEnemy(
+                std::move(enemy),
+                targetPosition,
+                isBossEncounter);
         }
 
         spawnIndex = groupEnd;

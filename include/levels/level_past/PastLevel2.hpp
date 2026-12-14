@@ -1,6 +1,7 @@
 #pragma once
 
-#include "include/enemies/shared/EnemyFactory.hpp"
+#include "include/managers/EnemyEncounterManager.hpp"
+#include "include/managers/WorldCollisionSystem.hpp"
 #include "include/Player.hpp"
 #include "include/item/Item.hpp"
 #include "include/levels/LevelState.hpp"
@@ -26,35 +27,18 @@ protected:
     void spawnEncounter(int encounterIndex, const LevelEncounter& encounter) override;
 
 private:
-    struct EnemyEntrance
-    {
-        Enemy* enemy;
-        sf::Vector2f target;
-    };
-
     Player player;
-    EnemyFactory enemyFactory;
-    Designar::DynArray<std::unique_ptr<Enemy>> enemies;
-    Designar::DynArray<std::unique_ptr<Enemy>> looseEnemies;
-    Designar::DynArray<EnemyEntrance> enteringEnemies;
+    EnemyEncounterManager enemyEncounterManager;
     Designar::DynArray<std::unique_ptr<Item>> worldItems;
     sf::FloatRect worldBounds;
-    Designar::DynArray<sf::FloatRect> movementCollisionAreas;
+    WorldCollisionSystem collisionSystem;
     float campfireAnimationTimer = 0.f;
     float campfireDamageTimer = 0.f;
     float mistTimer = 0.f;
-    int activeEncounterIndex = -1;
     bool levelCompleted = false;
     bool playerDefeated = false;
 
-    void initializeCollisionAreas();
     void updateWorldItems(float deltaTime);
-    void updateLooseEnemies(float deltaTime);
     void drawCampfire();
     void drawWalkableMist();
-    bool collidesAt(const sf::Vector2f& position) const;
-    void resolveMovement(
-        Entity& entity,
-        const sf::Vector2f& previousPosition,
-        const std::optional<LevelArenaBounds>& activeArenaBounds);
 };

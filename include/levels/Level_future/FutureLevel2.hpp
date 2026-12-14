@@ -101,6 +101,5 @@ private:
     void drawSandWormBurrows();
     void drawSandWorm(const SandWorm& worm);
     void drawBarrelsAndExplosions();
-    void drawAmmoCounter(int ammo);
     void drawBleedIndicator();
 };

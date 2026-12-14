@@ -98,7 +98,6 @@ private:
 
     void drawOrbitalStrikes();
     void drawExplosions();
-    void drawAmmoCounter(int ammo);
     void drawBossHud(const sf::Vector2u& windowSize);
     void drawPixelText(
         const std::string& text,

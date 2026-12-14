@@ -1,7 +1,7 @@
 #pragma once
 
 #include "include/enemies/shared/Bullet.hpp"
-#include "include/enemies/shared/EnemyFactory.hpp"
+#include "include/managers/EnemyEncounterManager.hpp"
 #include "include/managers/WorldCollisionSystem.hpp"
 #include "include/Player.hpp"
 #include "include/levels/LevelState.hpp"
@@ -28,12 +28,6 @@ protected:
     void spawnEncounter(int encounterIndex, const LevelEncounter& encounter) override;
 
 private:
-    struct EnemyEntrance
-    {
-        Enemy* enemy;
-        sf::Vector2f target;
-    };
-
     struct BackgroundExplosion
     {
         sf::Vector2f position;
@@ -55,10 +49,7 @@ private:
     };
 
     Player player;
-    EnemyFactory enemyFactory;
-    Designar::DynArray<std::unique_ptr<Enemy>> enemies;
-    Designar::DynArray<std::unique_ptr<Enemy>> looseEnemies;
-    Designar::DynArray<EnemyEntrance> enteringEnemies;
+    EnemyEncounterManager enemyEncounterManager;
     Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
     WorldCollisionSystem collisionSystem;
     Designar::DynArray<Bullet> playerBullets;
@@ -72,20 +63,16 @@ private:
     float fogTimer = 0.f;
     float bossReinforcementTimer = 0.f;
     std::size_t bossReinforcementWavesRemaining = 0;
-    Enemy* bossEnemy = nullptr;
-    int activeEncounterIndex = -1;
     bool levelCompleted = false;
     bool playerDefeated = false;
 
     void updateWorldWeapon(float deltaTime);
     void updatePlayerWeapon(float deltaTime);
     void updatePlayerBullets(float deltaTime);
-    void updateLooseEnemies(float deltaTime);
     void updateBossReinforcements(float deltaTime);
     void spawnBossReinforcements();
     void updateBattleEffects(float deltaTime);
     void drawBackgroundExplosions();
     void drawArtilleryEffects();
     void drawWarFog();
-    void drawAmmoCounter(int ammo);
 };

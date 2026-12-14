@@ -1,6 +1,7 @@
 #include "include/levels/Level_present/level2_present.hpp"
 
 #include "include/item/Medkit.hpp"
+#include "include/managers/CombatHudRenderer.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1357,7 +1358,7 @@ void Level2Present::drawAmmoAndBombsHud(const sf::Vector2u& windowSize)
 {
     if (const Weapon* weapon = player.getEquippedWeapon())
     {
-        drawAmmoCounter(weapon->getAmmo());
+        CombatHudRenderer::drawAmmoCounter(*window, weapon->getAmmo());
     }
 
     const float panelX = static_cast<float>(windowSize.x) - 210.f;
@@ -1374,69 +1375,6 @@ void Level2Present::drawAmmoAndBombsHud(const sf::Vector2u& windowSize)
         {panelX + 95.f, panelY + 20.f},
         2.2f,
         sf::Color(255, 210, 145));
-}
-
-void Level2Present::drawAmmoCounter(int ammo)
-{
-    sf::RectangleShape panel({
-        GameConfig::Level1::AmmoPanelWidth,
-        GameConfig::Level1::AmmoPanelHeight
-    });
-    panel.setPosition({GameConfig::Level1::AmmoPanelX, GameConfig::Level1::AmmoPanelY});
-    panel.setFillColor(GameConfig::Level1::AmmoPanelColor);
-    window->draw(panel);
-
-    sf::RectangleShape bulletBody({
-        GameConfig::Level1::AmmoIconBodyWidth,
-        GameConfig::Level1::AmmoIconBodyHeight
-    });
-    bulletBody.setPosition({GameConfig::Level1::AmmoIconBodyX, GameConfig::Level1::AmmoIconBodyY});
-    bulletBody.setFillColor(GameConfig::Level1::AmmoIconColor);
-    window->draw(bulletBody);
-
-    sf::CircleShape bulletTip(GameConfig::Level1::AmmoIconTipRadius);
-    bulletTip.setOrigin({GameConfig::Level1::AmmoIconTipRadius, GameConfig::Level1::AmmoIconTipRadius});
-    bulletTip.setPosition({GameConfig::Level1::AmmoIconTipX, GameConfig::Level1::AmmoIconTipY});
-    bulletTip.setFillColor(GameConfig::Level1::AmmoIconColor);
-    window->draw(bulletTip);
-
-    constexpr bool segments[10][7] = {
-        {true, true, true, true, true, true, false},
-        {false, true, true, false, false, false, false},
-        {true, true, false, true, true, false, true},
-        {true, true, true, true, false, false, true},
-        {false, true, true, false, false, true, true},
-        {true, false, true, true, false, true, true},
-        {true, false, true, true, true, true, true},
-        {true, true, true, false, false, false, false},
-        {true, true, true, true, true, true, true},
-        {true, true, true, true, false, true, true}
-    };
-    const auto drawDigit = [&](int digit, const sf::Vector2f& position)
-    {
-        const auto drawSeg = [&](bool enabled, const GameConfig::Rect& seg)
-        {
-            if (!enabled)
-            {
-                return;
-            }
-            sf::RectangleShape shape({seg.width, seg.height});
-            shape.setPosition({position.x + seg.x, position.y + seg.y});
-            shape.setFillColor(GameConfig::Level1::AmmoDigitColor);
-            window->draw(shape);
-        };
-        drawSeg(segments[digit][0], GameConfig::Level1::AmmoSegmentTop);
-        drawSeg(segments[digit][1], GameConfig::Level1::AmmoSegmentUpperRight);
-        drawSeg(segments[digit][2], GameConfig::Level1::AmmoSegmentLowerRight);
-        drawSeg(segments[digit][3], GameConfig::Level1::AmmoSegmentBottom);
-        drawSeg(segments[digit][4], GameConfig::Level1::AmmoSegmentLowerLeft);
-        drawSeg(segments[digit][5], GameConfig::Level1::AmmoSegmentUpperLeft);
-        drawSeg(segments[digit][6], GameConfig::Level1::AmmoSegmentMiddle);
-    };
-
-    const int clamped = std::clamp(ammo, 0, 99);
-    drawDigit(clamped / 10, {GameConfig::Level1::AmmoFirstDigitX, GameConfig::Level1::AmmoDigitY});
-    drawDigit(clamped % 10, {GameConfig::Level1::AmmoSecondDigitX, GameConfig::Level1::AmmoDigitY});
 }
 
 void Level2Present::drawMaduroHud(const sf::Vector2u& windowSize)

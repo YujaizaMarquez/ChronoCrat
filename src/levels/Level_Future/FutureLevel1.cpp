@@ -2,6 +2,7 @@
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
 #include "include/enemies/era3/Robot.hpp"
+#include "include/managers/CombatHudRenderer.hpp"
 #include "include/item/Weapon.hpp"
 #include "include/item/Medkit.hpp"
 #include <algorithm>
@@ -429,7 +430,7 @@ void FutureLevel1::drawHud()
 
     if (const Weapon* weapon = player.getEquippedWeapon())
     {
-        drawAmmoCounter(weapon->getAmmo());
+        CombatHudRenderer::drawAmmoCounter(*window, weapon->getAmmo());
     }
 
     if (damageFlashTimer > 0.f)
@@ -512,87 +513,6 @@ void FutureLevel1::updatePlayerBullets(float deltaTime)
             ++index;
         }
     }
-}
-
-void FutureLevel1::drawAmmoCounter(int ammo)
-{
-    sf::RectangleShape panel({
-        GameConfig::Level1::AmmoPanelWidth,
-        GameConfig::Level1::AmmoPanelHeight
-    });
-    panel.setPosition({
-        GameConfig::Level1::AmmoPanelX,
-        GameConfig::Level1::AmmoPanelY
-    });
-    panel.setFillColor(GameConfig::Level1::AmmoPanelColor);
-    window->draw(panel);
-
-    sf::RectangleShape bulletBody({
-        GameConfig::Level1::AmmoIconBodyWidth,
-        GameConfig::Level1::AmmoIconBodyHeight
-    });
-    bulletBody.setPosition({
-        GameConfig::Level1::AmmoIconBodyX,
-        GameConfig::Level1::AmmoIconBodyY
-    });
-    bulletBody.setFillColor(GameConfig::Level1::AmmoIconColor);
-    window->draw(bulletBody);
-
-    sf::CircleShape bulletTip(GameConfig::Level1::AmmoIconTipRadius);
-    bulletTip.setOrigin({
-        GameConfig::Level1::AmmoIconTipRadius,
-        GameConfig::Level1::AmmoIconTipRadius
-    });
-    bulletTip.setPosition({
-        GameConfig::Level1::AmmoIconTipX,
-        GameConfig::Level1::AmmoIconTipY
-    });
-    bulletTip.setFillColor(GameConfig::Level1::AmmoIconColor);
-    window->draw(bulletTip);
-
-    constexpr bool segments[10][7] = {
-        {true, true, true, true, true, true, false},
-        {false, true, true, false, false, false, false},
-        {true, true, false, true, true, false, true},
-        {true, true, true, true, false, false, true},
-        {false, true, true, false, false, true, true},
-        {true, false, true, true, false, true, true},
-        {true, false, true, true, true, true, true},
-        {true, true, true, false, false, false, false},
-        {true, true, true, true, true, true, true},
-        {true, true, true, true, false, true, true}
-    };
-    const auto drawDigit = [&](int digit, const sf::Vector2f& position)
-    {
-        const auto drawSegment = [&](bool enabled, const GameConfig::Rect& segment)
-        {
-            if (!enabled)
-            {
-                return;
-            }
-
-            sf::RectangleShape shape({segment.width, segment.height});
-            shape.setPosition({position.x + segment.x, position.y + segment.y});
-            shape.setFillColor(GameConfig::Level1::AmmoDigitColor);
-            window->draw(shape);
-        };
-
-        drawSegment(segments[digit][0], GameConfig::Level1::AmmoSegmentTop);
-        drawSegment(segments[digit][1], GameConfig::Level1::AmmoSegmentUpperRight);
-        drawSegment(segments[digit][2], GameConfig::Level1::AmmoSegmentLowerRight);
-        drawSegment(segments[digit][3], GameConfig::Level1::AmmoSegmentBottom);
-        drawSegment(segments[digit][4], GameConfig::Level1::AmmoSegmentLowerLeft);
-        drawSegment(segments[digit][5], GameConfig::Level1::AmmoSegmentUpperLeft);
-        drawSegment(segments[digit][6], GameConfig::Level1::AmmoSegmentMiddle);
-    };
-
-    const int clampedAmmo = std::clamp(ammo, 0, 99);
-    drawDigit(
-        clampedAmmo / 10,
-        {GameConfig::Level1::AmmoFirstDigitX, GameConfig::Level1::AmmoDigitY});
-    drawDigit(
-        clampedAmmo % 10,
-        {GameConfig::Level1::AmmoSecondDigitX, GameConfig::Level1::AmmoDigitY});
 }
 
 void FutureLevel1::spawnEncounter(
