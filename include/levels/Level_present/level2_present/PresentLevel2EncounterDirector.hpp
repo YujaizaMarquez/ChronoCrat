@@ -38,10 +38,8 @@ public:
         float worldScale,
         const sf::FloatRect& worldBounds) const;
     void updateMaduroEncounter(
-        float deltaTime,
         float worldScale,
         Player& player,
-        MaduroBoss& boss,
         EnemyEncounterManager& enemyManager,
         const sf::FloatRect& worldBounds);
 

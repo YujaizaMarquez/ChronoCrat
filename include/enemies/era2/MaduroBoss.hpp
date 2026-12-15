@@ -34,6 +34,7 @@ public:
     void setHp(int newHp) override;
     void draw(sf::RenderWindow& window) override;
     void drawEffects(sf::RenderWindow& window, float worldScale) const;
+    bool shouldResolveWorldCollision() const override;
 
 protected:
     void buildBehaviorTree() override;

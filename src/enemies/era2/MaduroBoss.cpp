@@ -130,6 +130,11 @@ bool MaduroBoss::isEscapeFinished() const
     return escapeFinished;
 }
 
+bool MaduroBoss::shouldResolveWorldCollision() const
+{
+    return !escaping;
+}
+
 float MaduroBoss::getEscapeProgress() const
 {
     return std::clamp(escapeTimer / EscapeTotalDuration, 0.f, 1.f);

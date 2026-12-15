@@ -115,44 +115,49 @@ std::size_t PresentLevel2EncounterDirector::getActiveShieldGuardCount(
 }
 
 void PresentLevel2EncounterDirector::updateMaduroEncounter(
-    float deltaTime,
     float worldScale,
     Player& player,
-    MaduroBoss& boss,
     EnemyEncounterManager& enemyManager,
     const sf::FloatRect& worldBounds)
 {
+    MaduroBoss* boss =
+        dynamic_cast<MaduroBoss*>(enemyManager.getBossEnemy());
+    if (boss == nullptr)
+    {
+        throw std::logic_error(
+            "Maduro no está registrado en EnemyEncounterManager");
+    }
+
     const sf::Vector2f difference =
-        player.getPosition() - boss.getPosition();
+        player.getPosition() - boss->getPosition();
     const float distance = std::hypot(difference.x, difference.y);
 
-    if (!boss.isEncounterActive() &&
+    if (!boss->isEncounterActive() &&
         distance <= config.maduroTriggerDistance * worldScale)
     {
-        boss.activateEncounter();
+        boss->activateEncounter();
         spawnMaduroShieldRing(
             enemyManager,
-            boss,
+            *boss,
             worldScale,
             worldBounds,
             false);
     }
 
-    boss.setActiveShieldGuardCount(
+    boss->setActiveShieldGuardCount(
         getActiveShieldGuardCount(enemyManager));
-    boss.updateAI(deltaTime, player);
 
-    if (boss.consumeReinforcementRequest())
+    if (boss->consumeReinforcementRequest())
     {
         spawnMaduroShieldRing(
             enemyManager,
-            boss,
+            *boss,
             worldScale,
             worldBounds,
             true);
     }
 
-    if (boss.isEscaping())
+    if (boss->isEscaping())
     {
         enemyManager.clearLooseEnemies();
     }

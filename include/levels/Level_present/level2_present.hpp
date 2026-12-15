@@ -6,6 +6,7 @@
 #include "include/enemies/era2/Tank.hpp"
 #include "include/levels/Level_present/level2_present/PresentLevel2BombSystem.hpp"
 #include "include/levels/Level_present/level2_present/PresentLevel2EncounterDirector.hpp"
+#include "include/levels/Level_present/level2_present/PresentLevel2Hud.hpp"
 #include "include/levels/Level_present/level2_present/PresentLevel2ProjectileSystem.hpp"
 #include "include/levels/Level_present/level2_present/PresentLevel2TankDirector.hpp"
 #include "include/levels/Level_present/level2_present/PresentLevel2TearGasSystem.hpp"
@@ -42,8 +43,6 @@ private:
     PresentLevel2TankDirector tankDirector;
     PresentLevel2TearGasSystem tearGasSystem;
 
-    MaduroBoss maduroBoss;
-
     PresentLevel2BombSystem bombSystem;
     PlayerWeaponSystem playerWeaponSystem;
     PlayerWeaponSystem::Config weaponSystemConfig;
@@ -53,8 +52,10 @@ private:
 
     bool playerDefeated = false;
     bool levelCompleted = false;
+    bool bossEscaped = false;
 
     float getWorldScale() const;
+    MaduroBoss* getMaduroBoss();
     sf::FloatRect getPlayerHurtbox() const;
     sf::Vector2f getPlayerCenter() const;
 
@@ -66,6 +67,4 @@ private:
 
     void updatePlayerBullets(float dt);
 
-    void drawAmmoAndBombsHud();
-    void drawTargetHealthHud(const sf::Vector2u& windowSize);
 };

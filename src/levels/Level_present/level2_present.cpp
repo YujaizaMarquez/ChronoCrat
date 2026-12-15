@@ -4,12 +4,10 @@
 #include "include/enemies/era2/Tank.hpp"
 #include "include/item/Medkit.hpp"
 #include "include/item/Weapon.hpp"
-#include "include/managers/CombatHudRenderer.hpp"
 
 #include <algorithm>
 #include <filesystem>
 #include <memory>
-#include <string>
 #include <stdexcept>
 #include <utility>
 
@@ -203,14 +201,16 @@ void Level2Present::configureEnemies(float worldScale)
                 getWorldScale());
         });
 
-    maduroBoss.loadAssets(
-        {
-            Level2Config::BossMapX * worldScale,
-            Level2Config::BossMapY * worldScale
-        },
+    const sf::Vector2f bossPosition{
+        Level2Config::BossMapX * worldScale,
+        Level2Config::BossMapY * worldScale
+    };
+    auto boss = std::make_unique<MaduroBoss>();
+    boss->loadAssets(
+        bossPosition,
         worldScale,
         Level2Config::MapImageWidth * worldScale);
-    maduroBoss.setProjectileCallback(
+    boss->setProjectileCallback(
         [this](const sf::Vector2f& muzzle, int damage)
         {
             projectileSystem.spawnEnemyProjectile(
@@ -223,6 +223,10 @@ void Level2Present::configureEnemies(float worldScale)
                 Level2Config::BossProjectileColor,
                 getWorldScale());
         });
+    enemyEncounterManager.addEncounterEnemy(
+        std::move(boss),
+        bossPosition,
+        true);
 
     auto sniper = std::make_unique<Sniper>(
         sf::Vector2f{
@@ -266,6 +270,11 @@ void Level2Present::configureInitialWorldState(float worldScale)
 float Level2Present::getWorldScale() const
 {
     return getWorldScaleForWindow(window);
+}
+
+MaduroBoss* Level2Present::getMaduroBoss()
+{
+    return dynamic_cast<MaduroBoss*>(enemyEncounterManager.getBossEnemy());
 }
 
 sf::FloatRect Level2Present::getPlayerHurtbox() const
@@ -324,7 +333,9 @@ sf::Vector2f Level2Present::getPlayerPosition() const
 void Level2Present::handleLevelEvent(sf::Event& event)
 {
     const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
-    if (keyPressed == nullptr || playerDefeated || maduroBoss.isEscaping())
+    const MaduroBoss* boss = getMaduroBoss();
+    if (keyPressed == nullptr || playerDefeated ||
+        (boss != nullptr && boss->isEscaping()))
     {
         return;
     }
@@ -346,9 +357,12 @@ void Level2Present::handleLevelEvent(sf::Event& event)
 void Level2Present::updatePlayerBullets(float dt)
 {
     Designar::DynArray<Entity*> targets;
-    if (maduroBoss.isEncounterActive() && !maduroBoss.isEscaping())
+    MaduroBoss* boss = getMaduroBoss();
+    if (boss != nullptr &&
+        boss->isEncounterActive() &&
+        !boss->isEscaping())
     {
-        targets.append(&maduroBoss);
+        targets.append(boss);
     }
     const auto& looseEnemies = enemyEncounterManager.getLooseEnemies();
     for (std::size_t enemyIndex = 0;
@@ -378,6 +392,13 @@ void Level2Present::updateLevel(
         return;
     }
 
+    MaduroBoss* boss = getMaduroBoss();
+    if (boss == nullptr)
+    {
+        throw std::logic_error(
+            "Maduro no está registrado como enemigo del Nivel 2");
+    }
+
     const float dt = std::min(
         std::max(0.f, deltaTime),
         Level2Config::MaximumDeltaTime);
@@ -385,7 +406,7 @@ void Level2Present::updateLevel(
     const sf::Vector2f prevPos = player.getPosition();
 
     // Durante la cinemática de huida se bloquean los controles del jugador
-    player.update(dt, !maduroBoss.isEscaping());
+    player.update(dt, !boss->isEscaping());
     collisionSystem.resolveMovement(player, prevPos, std::nullopt);
     const sf::Vector2f pos = player.getPosition();
 
@@ -410,13 +431,13 @@ void Level2Present::updateLevel(
         dt,
         scale,
         player,
-        maduroBoss.isEscaping());
+        boss->isEscaping());
     tankDirector.updateBeforeEnemies(
         dt,
         scale,
         player,
         enemyEncounterManager,
-        !maduroBoss.isEscaping(),
+        !boss->isEscaping(),
         encounterDirector);
     bombSystem.updateRespawn(
         dt,
@@ -427,31 +448,66 @@ void Level2Present::updateLevel(
     bombSystem.updateThrownBombs(
         dt,
         scale,
-        maduroBoss,
+        *boss,
         enemyEncounterManager,
         projectileSystem);
     encounterDirector.updateMaduroEncounter(
-        dt,
         scale,
         player,
-        maduroBoss,
         enemyEncounterManager,
         collisionSystem.getWorldBounds());
-    if (maduroBoss.isEscaping())
+    if (boss->isEscaping())
     {
         projectileSystem.clearEnemyProjectiles();
         tearGasSystem.clearFallingBombs();
+    }
+
+    enemyEncounterManager.updateEncounterEnemies(
+        dt,
+        player,
+        collisionSystem,
+        std::nullopt,
+        EnemyEncounterManager::EntryBehavior{8.f, false, true, true},
+        {},
+        [this](Enemy& enemy)
+        {
+            const MaduroBoss* removedBoss =
+                dynamic_cast<const MaduroBoss*>(&enemy);
+            if (removedBoss != nullptr)
+            {
+                if (!removedBoss->isEscapeFinished())
+                {
+                    throw std::logic_error(
+                        "Maduro fue retirado antes de terminar su huida");
+                }
+                bossEscaped = true;
+                levelCompleted = true;
+            }
+        });
+
+    if (levelCompleted)
+    {
+        if (player.isDead())
+        {
+            playerDefeated = true;
+            triggerDefeat();
+        }
+        else
+        {
+            triggerVictory();
+        }
+        return;
     }
 
     enemyEncounterManager.updateLooseEnemies(
         dt,
         player,
         collisionSystem,
-        [this, scale](Enemy& enemy, Player&)
+        [this, scale, boss](Enemy& enemy, Player&)
         {
             encounterDirector.prepareGuardForUpdate(
                 enemy,
-                maduroBoss.getPosition(),
+                boss->getPosition(),
                 scale,
                 collisionSystem.getWorldBounds());
         },
@@ -462,12 +518,13 @@ void Level2Present::updateLevel(
                 spawnEnemyDrop(enemy.getPosition());
             }
         },
-        [this](Enemy& enemy, Player& controlledPlayer)
+        [this, boss](Enemy& enemy, Player& controlledPlayer)
         {
             Tank* tank = dynamic_cast<Tank*>(&enemy);
             if (tank != nullptr)
             {
-                if (!maduroBoss.isEscaping() && tank->getHp() > 0)
+                if (!boss->isEscaping() &&
+                    tank->getHp() > 0)
                 {
                     controlledPlayer.attackTarget(enemy);
                 }
@@ -479,24 +536,24 @@ void Level2Present::updateLevel(
                         spawnEnemyDrop(position);
                     });
             }
-            else if (!maduroBoss.isEscaping() && enemy.getHp() > 0)
+            else if (!boss->isEscaping() && enemy.getHp() > 0)
             {
                 controlledPlayer.attackTarget(enemy);
             }
         });
 
-    if (!maduroBoss.isEscaping())
+    if (!boss->isEscaping())
     {
-        if (maduroBoss.isEncounterActive())
+        if (boss->isEncounterActive())
         {
-            player.attackTarget(maduroBoss);
+            player.attackTarget(*boss);
         }
 
         playerWeaponSystem.updateWeapon(
             player,
             dt,
             weaponSystemConfig,
-            !playerDefeated && !maduroBoss.isEscaping(),
+            !playerDefeated && !boss->isEscaping(),
             [this](
                 const Weapon& weapon,
                 const sf::Vector2f& projectilePosition,
@@ -515,7 +572,7 @@ void Level2Present::updateLevel(
             dt,
             scale,
             collisionSystem.getWorldBounds(),
-            maduroBoss,
+            *boss,
             enemyEncounterManager);
         projectileSystem.updateEnemyProjectiles(
             dt,
@@ -532,11 +589,6 @@ void Level2Present::updateLevel(
         playerDefeated = true;
         triggerDefeat();
     }
-    else if (maduroBoss.isEscapeFinished())
-    {
-        levelCompleted = true;
-        triggerVictory();
-    }
 }
 
 void Level2Present::drawWorld()
@@ -545,13 +597,17 @@ void Level2Present::drawWorld()
     tearGasSystem.drawBombs(*window, scale);
     bombSystem.drawPickups(*window, tearGasSystem.getTexture(), scale);
     tearGasSystem.drawClouds(*window, scale);
-    maduroBoss.drawEffects(*window, scale);
 
     std::vector<Entity*> entities;
     const auto& looseEnemies = enemyEncounterManager.getLooseEnemies();
-    entities.reserve(looseEnemies.size() + 3);
+    MaduroBoss* boss = getMaduroBoss();
+    entities.reserve(looseEnemies.size() + (boss == nullptr ? 1 : 2));
     entities.push_back(&player);
-    entities.push_back(&maduroBoss);
+    if (boss != nullptr)
+    {
+        entities.push_back(boss);
+        boss->drawEffects(*window, scale);
+    }
     for (std::size_t enemyIndex = 0;
          enemyIndex < looseEnemies.size();
          ++enemyIndex)
@@ -598,161 +654,52 @@ void Level2Present::drawWorld()
     projectileSystem.draw(*window, scale);
 }
 
-void Level2Present::drawAmmoAndBombsHud()
+void Level2Present::drawHud()
 {
+    PresentLevel2Hud::Data data;
+    data.playerHealth = player.getHp();
+    data.playerMaximumHealth = player.getMaxHp();
     if (const Weapon* weapon = player.getEquippedWeapon())
     {
-        CombatHudRenderer::drawAmmoCounter(*window, weapon->getAmmo());
+        data.ammo = weapon->getAmmo();
     }
-
-    const sf::Vector2f panelPosition{
-        GameConfig::CombatHud::AmmoPanelX,
-        GameConfig::CombatHud::AmmoPanelY +
-            GameConfig::CombatHud::AmmoPanelHeight + 6.f
-    };
-    CombatHudRenderer::drawPanel(
-        *window,
-        panelPosition,
+    data.carriedBombs = bombSystem.getCarriedCount();
+    data.bossEscaping = bossEscaped;
+    if (MaduroBoss* boss = getMaduroBoss())
+    {
+        data.bossEscaping = boss->isEscaping();
+        data.bossShieldActive =
+            boss->getActiveShieldGuardCount() > 0;
+        if (boss->isEncounterActive())
         {
-            GameConfig::CombatHud::AmmoPanelWidth,
-            GameConfig::CombatHud::AmmoPanelHeight
-        },
-        GameConfig::CombatHud::AmmoPanelColor);
-
-    CombatHudRenderer::drawPixelText(
-        *window,
-        "G BOMBAS " + std::to_string(bombSystem.getCarriedCount()),
-        {
-            panelPosition.x + GameConfig::CombatHud::AmmoPanelWidth * 0.5f,
-            panelPosition.y + GameConfig::CombatHud::AmmoPanelHeight * 0.5f
-        },
-        1.5f,
-        GameConfig::CombatHud::AmmoDigitColor);
-}
-
-void Level2Present::drawTargetHealthHud(const sf::Vector2u& windowSize)
-{
-    const sf::Vector2f healthBarSize{
-        GameConfig::CombatHud::PlayerHealthBarWidth,
-        GameConfig::CombatHud::PlayerHealthBarHeight
-    };
-    const sf::Vector2f healthBarPosition{
-        static_cast<float>(windowSize.x) -
-            GameConfig::CombatHud::PlayerHealthBarX - healthBarSize.x,
-        GameConfig::CombatHud::PlayerHealthBarY
-    };
-    const float centerX = static_cast<float>(windowSize.x) * 0.5f;
-
-    if (maduroBoss.isEscaping())
-    {
-        CombatHudRenderer::drawPanel(
-            *window,
-            {centerX - 270.f, 47.f},
-            {540.f, 62.f},
-            sf::Color(20, 14, 18, 225),
-            sf::Color(255, 195, 65),
-            3.f);
-
-        CombatHudRenderer::drawPixelText(
-            *window,
-            "MADURO LOGRO ESCAPAR",
-            {centerX, 78.f},
-            3.2f,
-            sf::Color(255, 215, 95));
-        return;
-    }
-
-    float nextHealthBarY = healthBarPosition.y;
-    const auto drawTargetHealthBar = [this, &healthBarPosition, &healthBarSize,
-                                      &nextHealthBarY](
-                                         int health,
-                                         int maximumHealth,
-                                         const sf::Color& healthColor,
-                                         const char* label,
-                                         const sf::Color& labelColor)
-    {
-        const sf::Vector2f position{
-            healthBarPosition.x,
-            nextHealthBarY
-        };
-        CombatHudRenderer::drawHealthBar(
-            *window,
-            position,
-            healthBarSize,
-            health,
-            maximumHealth,
-            sf::Color(22, 24, 30, 220),
-            healthColor,
-            sf::Color(180, 185, 195, 180),
-            2.f);
-        CombatHudRenderer::drawPixelText(
-            *window,
-            label,
-            {
-                position.x + healthBarSize.x * 0.5f,
-                position.y + healthBarSize.y + 11.f
-            },
-            2.f,
-            labelColor);
-        nextHealthBarY += healthBarSize.y + 22.f;
-    };
-
-    if (maduroBoss.isEncounterActive())
-    {
-        const bool shieldActive =
-            maduroBoss.getActiveShieldGuardCount() > 0;
-        drawTargetHealthBar(
-            maduroBoss.getHp(),
-            maduroBoss.getMaxHp(),
-            shieldActive
-                ? sf::Color(90, 155, 235)
-                : sf::Color(225, 55, 65),
-            shieldActive ? "ESCUDO ACTIVO" : "EXPUESTO",
-            shieldActive
-                ? sf::Color(145, 215, 255)
-                : sf::Color(255, 115, 115));
+            data.boss = PresentLevel2Hud::Health{
+                boss->getHp(),
+                boss->getMaxHp()
+            };
+        }
     }
 
     Tank* primaryTank =
         tankDirector.getPrimaryTank(enemyEncounterManager);
     if (primaryTank != nullptr && primaryTank->isAlive())
     {
-        drawTargetHealthBar(
+        data.primaryTank = PresentLevel2Hud::Health{
             primaryTank->getHp(),
-            primaryTank->getMaxHp(),
-            sf::Color(230, 95, 45),
-            "TANQUE",
-            sf::Color(255, 185, 95));
+            primaryTank->getMaxHp()
+        };
     }
 
     Tank* extraTank =
         tankDirector.getTank(enemyEncounterManager, Tank::Slot::Extra);
     if (extraTank != nullptr && extraTank->isAlive())
     {
-        drawTargetHealthBar(
+        data.extraTank = PresentLevel2Hud::Health{
             extraTank->getHp(),
-            extraTank->getMaxHp(),
-            sf::Color(230, 95, 45),
-            "TANQUE 2",
-            sf::Color(255, 185, 95));
+            extraTank->getMaxHp()
+        };
     }
-}
 
-void Level2Present::drawHud()
-{
-    const sf::Vector2u windowSize = window->getSize();
-
-    CombatHudRenderer::drawPlayerHealthBar(
-        *window,
-        player.getHp(),
-        player.getMaxHp(),
-        sf::Color(22, 24, 30, 220),
-        sf::Color(70, 210, 110),
-        sf::Color(180, 185, 195, 180),
-        2.f);
-
-    drawAmmoAndBombsHud();
-    drawTargetHealthHud(windowSize);
+    PresentLevel2Hud::draw(*window, data);
 }
 
 void Level2Present::spawnEncounter(

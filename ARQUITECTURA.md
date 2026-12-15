@@ -207,7 +207,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
 | **Pasado** | Nivel 2 | `PastLevel2` | 3 arenas + sueltos de `Caveman` y oleada de `Dinosaur`, hoguera dañina y neblina. |
 | **Pasado** | Mini-Jefe | `PastLevel3` | Combate contra `Dragon` y refuerzos de `Knight`; suelta fragmento de gema del Pasado. |
 | **Presente** | Nivel 1 | `Level2` | 2 oleadas de `Scientist` + `Serpent`, tubos de virus dañinos, `MaskItem` y pociones gris/naranja (`G`). |
-| **Presente** | Nivel 2 | `Level2Present` | Configuración en `GameConfig::PresentLevel2`; `LevelEncounter` activa la emboscada inicial y los directores especializados coordinan francotirador (cada 6.º disparo teledirigido), gas lacrimógeno, bombas explosivas, dos `Tank` y `MaduroBoss`. |
+| **Presente** | Nivel 2 | `Level2Present` | Configuración en `GameConfig::PresentLevel2`; `LevelEncounter` activa la emboscada inicial; `PresentLevel2Hud` compone el HUD usando `CombatHudRenderer`; `EnemyEncounterManager` actualiza al `MaduroBoss` como enemigo boss y al Sniper/guardias como enemigos sueltos; los directores coordinan las formaciones del jefe y etapas de `Tank`. |
 | **Presente** | Mini-Jefe | `Level3Present` | 3 fases de mapa (`Earth` -> `RocketLaunch` -> `Moon` con `setBackground`): guardias con rayos, despegue del cohete Artemis, burbujas ácidas, aliens y jefe lunar de 3 fases; suelta fragmento del Presente. |
 | **Futuro** | Nivel 1 | `FutureLevel1` | 3 arenas de `Robot`, obstáculos de vehículos y respiraderos radiactivos. |
 | **Futuro** | Nivel 2 | `FutureLevel2` | 3 arenas de `Infected`, sangrado curable con botiquín, barriles explosivos en cadena y gusanos de arena emergentes. |
