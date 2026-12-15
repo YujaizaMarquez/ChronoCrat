@@ -12,11 +12,28 @@ namespace Level2
     inline constexpr float MapImageWidth = 3840.f;
     inline constexpr float MapImageHeight = 1080.f;
 
+    inline constexpr float WalkableMinimumMapY = 870.f;
+    inline constexpr float WalkableMaximumMapY = 1080.f;
     inline constexpr float FirstWaveTriggerX = 900.f;
     inline constexpr float FirstWaveMinX = 700.f;
     inline constexpr float FirstWaveMaxX = 1800.f;
     inline constexpr float SecondWaveMinX = 1800.f;
     inline constexpr float SecondWaveMaxX = 3000.f;
+    inline constexpr std::array<MapPoint, 5> FirstWaveScientistPositions{{
+        {1100.f, 880.f},
+        {1250.f, 940.f},
+        {1400.f, 1000.f},
+        {1550.f, 1060.f},
+        {1700.f, 920.f}
+    }};
+    inline constexpr std::array<MapPoint, 6> SecondWaveScientistPositions{{
+        {2000.f, 880.f},
+        {2160.f, 940.f},
+        {2320.f, 1000.f},
+        {2480.f, 1060.f},
+        {2640.f, 920.f},
+        {2800.f, 980.f}
+    }};
 
     inline constexpr float PlayerStartMapX = 300.f;
 
@@ -46,13 +63,16 @@ namespace Level2
     inline constexpr float GrayPotionMapY = 979.f;
     inline constexpr float OrangePotionMapX = 2360.f;
     inline constexpr float OrangePotionMapY = 1056.f;
+    inline constexpr char VirusTubeImagePath[] =
+        "assets/level_pandemia/tubo_virus_transparente.png";
     inline constexpr std::array<MapPoint, 10> CoinPositions{{
         {400.f, 970.f}, {900.f, 1010.f}, {1300.f, 930.f},
         {1750.f, 1010.f}, {2050.f, 930.f}, {2700.f, 1010.f},
         {3000.f, 930.f}, {3300.f, 1010.f}, {3550.f, 930.f},
         {3750.f, 1000.f}
     }};
-    inline constexpr float PotionPickupRadius = 90.f;
+    inline constexpr float WorldItemPickupRadius = 90.f;
+    inline constexpr float PotionPickupRadius = WorldItemPickupRadius;
     inline constexpr float PotionVisualScale = 3.f;
     inline constexpr float PotionFrameDuration = 0.1f;
     inline constexpr float FireAnimationVisualScale = 2.5f;
@@ -98,7 +118,6 @@ namespace Level2
     inline constexpr float InjectorInitialMapY = 900.f;
     inline constexpr float InjectorMapX = 1517.f;
     inline constexpr float InjectorMapY = 865.f;
-    inline constexpr float InjectorPickupRadius = 90.f;
     inline constexpr char InjectorImagePath[] =
         "assets/level_pandemia/inyeccion.png";
     inline constexpr int InjectorFrameWidth = 32;
@@ -115,6 +134,10 @@ namespace Level2
         {2474.f, 782.f},
         {3219.f, 876.f}
     }};
+    inline constexpr int VirusTubeFrameWidth = 64;
+    inline constexpr int VirusTubeFrameHeight = 64;
+    inline constexpr int VirusTubeFrameCount = 5;
+    inline constexpr float VirusTubeFrameDuration = 0.1f;
     inline constexpr float VirusTubeVisualScale = 3.f;
     inline constexpr int VirusTubeDamage = 10;
     inline constexpr float VirusTubeDamageInterval = 0.75f;
@@ -142,6 +165,4 @@ namespace Level2
     inline constexpr float PlayerBulletSpawnOffsetY = -24.f;
     inline constexpr float PlayerBulletSpeed = 950.f;
     inline const sf::Color PlayerBulletColor{255, 220, 90, 255};
-
-    inline constexpr std::array<CollisionObstacle, 0> Obstacles{};
 }}

@@ -23,6 +23,7 @@ public:
 
     using BeforeUpdate = std::function<void(Enemy&, Player&)>;
     using OnEnemyRemoved = std::function<void(Enemy&)>;
+    using AfterUpdate = std::function<void(Enemy&, Player&)>;
 
     Designar::DynArray<std::unique_ptr<Enemy>> createEnemies(
         const std::string& type,
@@ -42,17 +43,20 @@ public:
         const std::optional<LevelArenaBounds>& activeArenaBounds,
         const EntryBehavior& entryBehavior,
         const BeforeUpdate& beforeUpdate = {},
-        const OnEnemyRemoved& onEnemyRemoved = {});
+        const OnEnemyRemoved& onEnemyRemoved = {},
+        const AfterUpdate& afterUpdate = {});
     void updateLooseEnemies(
         float deltaTime,
         Player& player,
         const WorldCollisionSystem& collisionSystem,
         const BeforeUpdate& beforeUpdate = {},
-        const OnEnemyRemoved& onEnemyRemoved = {});
+        const OnEnemyRemoved& onEnemyRemoved = {},
+        const AfterUpdate& afterUpdate = {});
 
     std::optional<int> completeEncounterIfEmpty();
     int getActiveEncounterIndex() const;
     bool hasEncounterEnemies() const;
+    bool hasLooseEnemies() const;
     Enemy* getBossEnemy() const;
 
     const Designar::DynArray<std::unique_ptr<Enemy>>&

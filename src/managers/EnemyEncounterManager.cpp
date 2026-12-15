@@ -51,7 +51,8 @@ void EnemyEncounterManager::updateEncounterEnemies(
     const std::optional<LevelArenaBounds>& activeArenaBounds,
     const EntryBehavior& entryBehavior,
     const BeforeUpdate& beforeUpdate,
-    const OnEnemyRemoved& onEnemyRemoved)
+    const OnEnemyRemoved& onEnemyRemoved,
+    const AfterUpdate& afterUpdate)
 {
     for (std::size_t index = 0; index < encounterEnemies.size();)
     {
@@ -122,6 +123,11 @@ void EnemyEncounterManager::updateEncounterEnemies(
                 activeArenaBounds);
         }
 
+        if (afterUpdate)
+        {
+            afterUpdate(enemy, player);
+        }
+
         if (enemy.isDead())
         {
             if (bossEnemy == &enemy)
@@ -146,7 +152,8 @@ void EnemyEncounterManager::updateLooseEnemies(
     Player& player,
     const WorldCollisionSystem& collisionSystem,
     const BeforeUpdate& beforeUpdate,
-    const OnEnemyRemoved& onEnemyRemoved)
+    const OnEnemyRemoved& onEnemyRemoved,
+    const AfterUpdate& afterUpdate)
 {
     for (std::size_t index = 0; index < looseEnemies.size();)
     {
@@ -161,6 +168,10 @@ void EnemyEncounterManager::updateLooseEnemies(
             enemy,
             previousPosition,
             std::nullopt);
+        if (afterUpdate)
+        {
+            afterUpdate(enemy, player);
+        }
 
         if (enemy.isDead())
         {
@@ -198,6 +209,11 @@ int EnemyEncounterManager::getActiveEncounterIndex() const
 bool EnemyEncounterManager::hasEncounterEnemies() const
 {
     return !encounterEnemies.is_empty();
+}
+
+bool EnemyEncounterManager::hasLooseEnemies() const
+{
+    return !looseEnemies.is_empty();
 }
 
 Enemy* EnemyEncounterManager::getBossEnemy() const
