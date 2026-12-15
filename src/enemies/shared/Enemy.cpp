@@ -137,7 +137,8 @@ void Enemy::updateAI(float dt, Player& player)
     float distanceToPlayer = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y);
 
     // Recibir daño del jugador si está atacando en rango
-    if (getHp() > 0 && player.isAttacking() && distanceToPlayer <= player.getAttackRange()) {
+    if (usesBaseMeleeDamage() && getHp() > 0 && player.isAttacking() &&
+        distanceToPlayer <= player.getAttackRange()) {
         setHp(getHp() - player.getAttackDamage());
     }
 
@@ -157,6 +158,11 @@ void Enemy::updateAI(float dt, Player& player)
 
 void Enemy::updateAdditionalSystems(float, Player&)
 {
+}
+
+bool Enemy::usesBaseMeleeDamage() const
+{
+    return true;
 }
 
 NodeStatus Enemy::stepDeath(float dt, Player& player)
@@ -277,4 +283,9 @@ void Enemy::update(float dt)
 bool Enemy::isDead() const
 {
     return dead;
+}
+
+bool Enemy::shouldResolveWorldCollision() const
+{
+    return true;
 }

@@ -5,9 +5,16 @@
 #include "include/Player.hpp"
 #include <array.hpp>
 
+#include <functional>
+
+class Weapon;
+
 class PlayerWeaponSystem
 {
 public:
+    using SpecialProjectileHandler =
+        std::function<bool(const Weapon&, const sf::Vector2f&, float)>;
+
     struct Config
     {
         float projectileSpawnOffsetX = 0.f;
@@ -23,7 +30,8 @@ public:
         Player& player,
         float deltaTime,
         const Config& config,
-        bool firingEnabled);
+        bool firingEnabled,
+        const SpecialProjectileHandler& specialProjectileHandler = {});
     void updateProjectiles(
         float deltaTime,
         const Designar::DynArray<Entity*>& targets,

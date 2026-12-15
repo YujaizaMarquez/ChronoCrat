@@ -1,0 +1,49 @@
+{
+  "sprite": {
+    "primaryPath": "assets/level_maduro/tanque_disparando_640x64.png",
+    "fallbackPath": "assets/level_maduro/francotirador_disparando_320x64.png",
+    "primaryFrameWidth": 128,
+    "fallbackFrameWidth": 64,
+    "visualScale": 2.15,
+    "animationFrameDuration": 0.12,
+    "hitboxWidthScale": 0.85,
+    "hitboxHeightScale": 0.9
+  },
+  "health": {
+    "maximum": 400,
+    "bombHitsToDestroy": 4,
+    "bulletArmor": {
+      "damageMultiplier": 0.35,
+      "minimumDamage": 4
+    },
+    "bulletHitFlashDuration": 0.14,
+    "bombHitFlashDuration": 0.22,
+    "rocketHitFlashDuration": 0.3
+  },
+  "movement": {
+    "speed": 95,
+    "preferredDistance": 340,
+    "minimumDistance": 210,
+    "verticalDeadZone": 18,
+    "verticalSpeedMultiplier": 0.45,
+    "retreatSpeedMultiplier": 0.6
+  },
+  "shell": {
+    "interval": 2.7,
+    "initialDelay": 1.1,
+    "speed": 520,
+    "arcHeight": 135,
+    "visualRadius": 9,
+    "explosionRadius": 105,
+    "explosionDuration": 0.5,
+    "damage": 22,
+    "minimumFlightDuration": 0.65,
+    "maximumFlightDuration": 2.3,
+    "muzzleOffsetXScale": 0.38,
+    "muzzleOffsetYScale": 0.62
+  },
+  "destruction": {
+    "radius": 260,
+    "duration": 1.25
+  }
+}

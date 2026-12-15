@@ -5,7 +5,8 @@ void PlayerWeaponSystem::updateWeapon(
     Player& player,
     float deltaTime,
     const Config& config,
-    bool firingEnabled)
+    bool firingEnabled,
+    const SpecialProjectileHandler& specialProjectileHandler)
 {
     Weapon* weapon = player.getEquippedWeapon();
     if (weapon == nullptr)
@@ -23,17 +24,24 @@ void PlayerWeaponSystem::updateWeapon(
 
     const float direction = player.isFacingRight() ? 1.f : -1.f;
     const sf::Vector2f playerPosition = player.getPosition();
-    projectiles.append(Bullet(
-        {
-            playerPosition.x + direction * config.projectileSpawnOffsetX,
-            playerPosition.y + config.projectileSpawnOffsetY
-        },
-        direction,
-        config.projectileSpeed,
-        static_cast<int>(weapon->getDamage()),
-        config.projectileColor,
-        config.projectileRadius,
-        weapon->getRangeMultiplier()));
+    const sf::Vector2f projectilePosition{
+        playerPosition.x + direction * config.projectileSpawnOffsetX,
+        playerPosition.y + config.projectileSpawnOffsetY
+    };
+    const bool handledBySpecialProjectile =
+        specialProjectileHandler &&
+        specialProjectileHandler(*weapon, projectilePosition, direction);
+    if (!handledBySpecialProjectile)
+    {
+        projectiles.append(Bullet(
+            projectilePosition,
+            direction,
+            config.projectileSpeed,
+            static_cast<int>(weapon->getDamage()),
+            config.projectileColor,
+            config.projectileRadius,
+            weapon->getRangeMultiplier()));
+    }
 
     if (weapon->getAmmo() == 0)
     {

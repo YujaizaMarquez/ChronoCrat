@@ -32,6 +32,7 @@ protected:
     // Las subclases pueden sobrescribir este método para armar su propio árbol
     virtual void buildBehaviorTree();
     virtual void updateAdditionalSystems(float dt, Player& player);
+    virtual bool usesBaseMeleeDamage() const;
 
     // Tareas base reutilizables por los nodos hoja del árbol
     NodeStatus stepDeath(float dt, Player& player);
@@ -57,7 +58,8 @@ public:
     void updateAI(float dt, Player& player);
     void update(float dt) override;
 
-    bool isDead() const;
+    virtual bool isDead() const;
+    virtual bool shouldResolveWorldCollision() const;
 
 protected:
     virtual void updateChase(float dt, const Player& player);

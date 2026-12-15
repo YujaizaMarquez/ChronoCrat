@@ -99,10 +99,13 @@ void EnemyEncounterManager::updateEncounterEnemies(
                     enemy.setFacingRight(difference.x >= 0.f);
                 }
                 enemy.move(difference / distance, deltaTime);
-                collisionSystem.resolveMovement(
-                    enemy,
-                    previousPosition,
-                    activeArenaBounds);
+                if (enemy.shouldResolveWorldCollision())
+                {
+                    collisionSystem.resolveMovement(
+                        enemy,
+                        previousPosition,
+                        activeArenaBounds);
+                }
                 enemy.update(deltaTime);
             }
 
@@ -117,10 +120,13 @@ void EnemyEncounterManager::updateEncounterEnemies(
                 beforeUpdate(enemy, player);
             }
             enemy.updateAI(deltaTime, player);
-            collisionSystem.resolveMovement(
-                enemy,
-                previousPosition,
-                activeArenaBounds);
+            if (enemy.shouldResolveWorldCollision())
+            {
+                collisionSystem.resolveMovement(
+                    enemy,
+                    previousPosition,
+                    activeArenaBounds);
+            }
         }
 
         if (afterUpdate)
@@ -164,10 +170,13 @@ void EnemyEncounterManager::updateLooseEnemies(
             beforeUpdate(enemy, player);
         }
         enemy.updateAI(deltaTime, player);
-        collisionSystem.resolveMovement(
-            enemy,
-            previousPosition,
-            std::nullopt);
+        if (enemy.shouldResolveWorldCollision())
+        {
+            collisionSystem.resolveMovement(
+                enemy,
+                previousPosition,
+                std::nullopt);
+        }
         if (afterUpdate)
         {
             afterUpdate(enemy, player);
@@ -186,6 +195,11 @@ void EnemyEncounterManager::updateLooseEnemies(
             ++index;
         }
     }
+}
+
+void EnemyEncounterManager::clearLooseEnemies()
+{
+    looseEnemies.clear();
 }
 
 std::optional<int> EnemyEncounterManager::completeEncounterIfEmpty()

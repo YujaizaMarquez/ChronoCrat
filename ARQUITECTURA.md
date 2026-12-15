@@ -80,7 +80,7 @@
   - [`include/enemies/era2/Scientist.hpp`](include/enemies/era2/Scientist.hpp) / [`src/enemies/era2/Scientist.cpp`](src/enemies/era2/Scientist.cpp)
   - [`include/enemies/era2/Serpent.hpp`](include/enemies/era2/Serpent.hpp) / [`src/enemies/era2/Serpent.cpp`](src/enemies/era2/Serpent.cpp)
   - [`include/enemies/era2/PresentGuard.hpp`](include/enemies/era2/PresentGuard.hpp) / [`src/enemies/era2/PresentGuard.cpp`](src/enemies/era2/PresentGuard.cpp)
-  - [`include/enemies/era2/PresentTank.hpp`](include/enemies/era2/PresentTank.hpp) / [`src/enemies/era2/PresentTank.cpp`](src/enemies/era2/PresentTank.cpp)
+  - [`include/enemies/era2/Tank.hpp`](include/enemies/era2/Tank.hpp) / [`src/enemies/era2/Tank.cpp`](src/enemies/era2/Tank.cpp); sus parámetros de sprites, salud, movimiento, proyectiles y destrucción se configuran en [`data/tank.json`](data/tank.json).
   - [`include/enemies/era2/MaduroBoss.hpp`](include/enemies/era2/MaduroBoss.hpp) / [`src/enemies/era2/MaduroBoss.cpp`](src/enemies/era2/MaduroBoss.cpp)
 - **Era 3 — Futuro (`era3/`)**:
   - [`include/enemies/era3/Robot.hpp`](include/enemies/era3/Robot.hpp) / [`src/enemies/era3/Robot.cpp`](src/enemies/era3/Robot.cpp)
@@ -193,7 +193,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
 - **Rol de `data/*.json`**: Definen `id`, `name`, `speed`, `frameWidth`/`frameHeight` y animaciones cargadas por `Entity::loadFromJson`. En la mayoría de enemigos basados en `Enemy`, las estadísticas de combate efectivas (rangos, daño, cooldown, EXP, e incluso `maxHp` en algunos casos) se asignan o sobrescriben en C++ desde `GameConfig`. Las excepciones son `dragon_medieval.json` y `knight.json`, que parametrizan desde JSON todas sus fases, ataques y posiciones de aparición.
 - **Comportamientos por era**:
   - **Era 1**: `Soldier` (escuadrones divididos en flanqueadores y tiradores a distancia con línea de visión), `Caveman` (`Melee` con frenesí/embestida y `Spear` con lanzas horizontales), `Dinosaur` (huye temporalmente al recibir daño), `Knight` (máquina de estados de combo y esquiva sin `BehaviorTree`), y `Dragon` (jefe de 3 fases sin `BehaviorTree`: pisotón, vuelo con lluvia de fuego y mordida, aliento con quemadura).
-  - **Era 2**: `Scientist` (escuadrones como `Soldier`, cambia dinámicamente de textura al disparar), `Serpent` (carga perezosa de animación de muerte), `PresentGuard` (3 roles: emboscada melee, anillo escudo y perseguidor a distancia), `PresentTank` (hereda directo de `Entity`, blindado frente a balas y vulnerable a bombas/cohetes, dispara proyectiles parabólicos), y `MaduroBoss` (protegido por anillo de guardias, pide refuerzos y huye en cinemática al llegar a 0 HP).
+  - **Era 2**: `Scientist` (escuadrones como `Soldier`, cambia dinámicamente de textura al disparar), `Serpent` (carga perezosa de animación de muerte), `PresentGuard` (3 roles: emboscada melee, anillo escudo y perseguidor a distancia), `Tank` (hereda de `Enemy`, blindado frente a balas y vulnerable a bombas/cohetes, dispara proyectiles parabólicos), y `MaduroBoss` (protegido por anillo de guardias, pide refuerzos y huye en cinemática al llegar a 0 HP).
   - **Era 3**: `Robot` (melee cercano y disparo láser alineado con línea de visión), `Infected` (`Biter` inflige sangrado; `Machete` entra en frenesí y embiste), y `Chavezneitor` (2 fases, ráfagas, invocación de esbirros con estado `exposed` x1.6 de daño y ataques orbitales).
   - **Jefe Final**: `FinalBoss` (`El Innombrable`, 3 fases, teletransporte, rayos `LightningBeamEffect`, abanicos de orbes `EnergyOrb`, portales multi-era y escudo temporal).
 
@@ -207,7 +207,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
 | **Pasado** | Nivel 2 | `PastLevel2` | 3 arenas + sueltos de `Caveman` y oleada de `Dinosaur`, hoguera dañina y neblina. |
 | **Pasado** | Mini-Jefe | `PastLevel3` | Combate contra `Dragon` y refuerzos de `Knight`; suelta fragmento de gema del Pasado. |
 | **Presente** | Nivel 1 | `Level2` | 2 oleadas de `Scientist` + `Serpent`, tubos de virus dañinos, `MaskItem` y pociones gris/naranja (`G`). |
-| **Presente** | Nivel 2 | `Level2Present` | Progresión sin `LevelEncounter`: francotirador (cada 6.º disparo teledirigido), gas lacrimógeno, 2 `PresentTank` destructibles con bombas (`G`) o lanzacohetes, y `MaduroBoss`. |
+| **Presente** | Nivel 2 | `Level2Present` | Configuración en `GameConfig::PresentLevel2`; `LevelEncounter` activa la emboscada inicial y los directores especializados coordinan francotirador (cada 6.º disparo teledirigido), gas lacrimógeno, bombas explosivas, dos `Tank` y `MaduroBoss`. |
 | **Presente** | Mini-Jefe | `Level3Present` | 3 fases de mapa (`Earth` -> `RocketLaunch` -> `Moon` con `setBackground`): guardias con rayos, despegue del cohete Artemis, burbujas ácidas, aliens y jefe lunar de 3 fases; suelta fragmento del Presente. |
 | **Futuro** | Nivel 1 | `FutureLevel1` | 3 arenas de `Robot`, obstáculos de vehículos y respiraderos radiactivos. |
 | **Futuro** | Nivel 2 | `FutureLevel2` | 3 arenas de `Infected`, sangrado curable con botiquín, barriles explosivos en cadena y gusanos de arena emergentes. |
