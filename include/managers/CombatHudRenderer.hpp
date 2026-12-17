@@ -42,4 +42,7 @@ public:
         float outlineThickness = 0.f);
 
     static void drawAmmoCounter(sf::RenderWindow& window, int ammo);
+    static void drawBleedIndicator(
+        sf::RenderWindow& window,
+        float remainingFraction);
 };

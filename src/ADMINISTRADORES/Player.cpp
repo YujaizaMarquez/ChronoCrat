@@ -192,6 +192,26 @@ void Player::clearGrayPotionEffect()
     movementSpeedMultiplier = 1.f;
 }
 
+void Player::applyBleedEffect()
+{
+    statusEffectSystem.applyBleed();
+}
+
+bool Player::hasBleedEffect() const
+{
+    return statusEffectSystem.isBleeding();
+}
+
+float Player::getBleedEffectRemainingFraction() const
+{
+    return statusEffectSystem.getBleedRemainingFraction();
+}
+
+bool Player::didBleedDamageThisUpdate() const
+{
+    return statusEffectSystem.didBleedDamageThisUpdate();
+}
+
 void Player::addCoins(std::uint64_t amount)
 {
     accumulatedCoins += amount;
@@ -272,6 +292,7 @@ void Player::update(float deltaTime)
 
 void Player::update(float deltaTime, bool inputEnabled)
 {
+    statusEffectSystem.update(*this, deltaTime);
     attackingThisFrame = false;
     healNoticeRemaining = std::max(
         0.f,
@@ -937,6 +958,7 @@ bool Player::useMedkit()
     healNoticePosition = getPosition();
     inventory.removeAt(targetSlot);
     updateEquippedInventoryItem();
+    statusEffectSystem.clearBleed();
     return true;
 }
 

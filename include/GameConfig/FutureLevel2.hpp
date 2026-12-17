@@ -96,6 +96,7 @@ inline constexpr int BarrelMaxHp = 40;
 inline constexpr float BarrelHitHalfWidthMap = 22.f;
 inline constexpr float BarrelHitHeightMap = 62.f;
 inline constexpr float BarrelExplosionRadiusMap = 165.f;
+inline constexpr float BarrelExplosionDuration = 0.36f;
 inline constexpr int BarrelEnemyDamage = 95;
 inline constexpr int BarrelPlayerDamage = 20;
 
@@ -105,11 +106,6 @@ inline constexpr std::array<GameConfig::MapPoint, 10> CoinPositions{{
     {5650.f, 645.f}, {6180.f, 600.f}
 }};
 
-
-// Sangrado/infección al recibir una mordida (se limpia al usar botiquín con F)
-inline constexpr float BleedDuration = 3.2f;
-inline constexpr float BleedTickInterval = 0.8f;
-inline constexpr int BleedDamagePerTick = 3;
 
 // Drops de enemigos
 inline constexpr int MedkitDropChancePercent = 40;

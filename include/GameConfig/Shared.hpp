@@ -73,6 +73,13 @@ inline constexpr float AttackRange = 65.f;
 inline constexpr float AttackCooldown = 0.45f;
 }
 
+namespace PlayerStatusEffect
+{
+inline constexpr float BleedDuration = 3.2f;
+inline constexpr float BleedTickInterval = 0.8f;
+inline constexpr int BleedDamagePerTick = 3;
+}
+
 namespace Enemy
 {
 inline constexpr char SoldierDataPath[] = "data/enemigo.json";

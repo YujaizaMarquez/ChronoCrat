@@ -132,10 +132,7 @@ void LevelState::handleEvent(sf::Event& event)
 
         if (keyPressed->code == sf::Keyboard::Key::F)
         {
-            if (getPlayer().useMedkit())
-            {
-                onMedkitUsed();
-            }
+            getPlayer().useMedkit();
             return;
         }
 
@@ -431,10 +428,6 @@ void LevelState::drawAmountNotice(
         if (enabled[6]) drawBlock({digitX + 2.f, digitY + 8.f}, {7.f, pixel});
         digitX += 14.f;
     }
-}
-
-void LevelState::onMedkitUsed()
-{
 }
 
 void LevelState::drawCoinCounter()

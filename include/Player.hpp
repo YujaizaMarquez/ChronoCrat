@@ -3,6 +3,7 @@
 #include "include/GameConfig.hpp"
 #include "include/ShopUpgrade.hpp"
 #include "include/item/Inventory.hpp"
+#include "include/managers/PlayerStatusEffectSystem.hpp"
 #include <array.hpp>
 #include <cstdint>
 #include <memory>
@@ -65,6 +66,7 @@ private:
     static constexpr int AttackFrameCount = 5;
 
     Inventory inventory;
+    PlayerStatusEffectSystem statusEffectSystem;
     std::size_t selectedInventorySlot = 0;
     std::unordered_set<std::string> grantedEquipmentIds;
     Designar::DynArray<std::string> savedInventoryIds;
@@ -96,6 +98,10 @@ public:
     bool beginFirePotionShot();
     void applyGrayPotionEffect(float duration, float speedMultiplier);
     void clearGrayPotionEffect();
+    void applyBleedEffect();
+    bool hasBleedEffect() const;
+    float getBleedEffectRemainingFraction() const;
+    bool didBleedDamageThisUpdate() const;
     void addCoins(std::uint64_t amount);
     void setAccumulatedCoins(std::uint64_t amount);
     std::uint64_t getAccumulatedCoins() const;

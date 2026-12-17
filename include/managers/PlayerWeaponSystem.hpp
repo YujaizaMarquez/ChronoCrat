@@ -14,6 +14,8 @@ class PlayerWeaponSystem
 public:
     using SpecialProjectileHandler =
         std::function<bool(const Weapon&, const sf::Vector2f&, float)>;
+    using ProjectileCollisionHandler =
+        std::function<bool(const Bullet&, float)>;
 
     struct Config
     {
@@ -36,7 +38,8 @@ public:
         float deltaTime,
         const Designar::DynArray<Entity*>& targets,
         const Designar::DynArray<sf::FloatRect>& collisionAreas,
-        const sf::FloatRect& worldBounds);
+        const sf::FloatRect& worldBounds,
+        const ProjectileCollisionHandler& collisionHandler = {});
     void clearProjectiles();
     void drawEquippedWeapon(
         Player& player,

@@ -26,6 +26,8 @@ public:
         const Designar::DynArray<Entity*>& targets,
         const Designar::DynArray<sf::FloatRect>& collisionAreas,
         const sf::FloatRect& worldBounds);
+    sf::FloatRect getSweptBounds(float deltaTime) const;
+    int getDamage() const;
     void draw(sf::RenderWindow& window) const;
 
 private:

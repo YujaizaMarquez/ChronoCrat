@@ -105,6 +105,22 @@ bool Bullet::update(
     return true;
 }
 
+sf::FloatRect Bullet::getSweptBounds(float deltaTime) const
+{
+    const float horizontalTravel =
+        horizontalSpeed * std::max(0.f, deltaTime);
+    const sf::Vector2f start = shape.getPosition();
+    const float endX = start.x + horizontalTravel;
+    return sf::FloatRect(
+        {std::min(start.x, endX) - radius, start.y - radius},
+        {std::abs(horizontalTravel) + radius * 2.f, radius * 2.f});
+}
+
+int Bullet::getDamage() const
+{
+    return damage;
+}
+
 void Bullet::draw(sf::RenderWindow& window) const
 {
     window.draw(shape);

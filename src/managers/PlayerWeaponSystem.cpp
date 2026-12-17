@@ -56,10 +56,17 @@ void PlayerWeaponSystem::updateProjectiles(
     float deltaTime,
     const Designar::DynArray<Entity*>& targets,
     const Designar::DynArray<sf::FloatRect>& collisionAreas,
-    const sf::FloatRect& worldBounds)
+    const sf::FloatRect& worldBounds,
+    const ProjectileCollisionHandler& collisionHandler)
 {
     for (std::size_t index = 0; index < projectiles.size();)
     {
+        if (collisionHandler && collisionHandler(projectiles[index], deltaTime))
+        {
+            projectiles.remove_pos(index);
+            continue;
+        }
+
         if (!projectiles[index].update(
                 deltaTime,
                 targets,

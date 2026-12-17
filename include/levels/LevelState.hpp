@@ -96,7 +96,6 @@ protected:
     virtual void drawWorld() = 0;
     virtual void drawHud() = 0;
     virtual void spawnEncounter(int encounterIndex, const LevelEncounter& encounter) = 0;
-    virtual void onMedkitUsed();
 
     void completeEncounter(int encounterIndex);
     bool areAllEncountersCompleted() const;

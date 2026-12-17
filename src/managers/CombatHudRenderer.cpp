@@ -249,3 +249,26 @@ void CombatHudRenderer::drawAmmoCounter(sf::RenderWindow& window, int ammo)
         clampedAmmo % 10,
         {GameConfig::CombatHud::AmmoSecondDigitX, GameConfig::CombatHud::AmmoDigitY});
 }
+
+void CombatHudRenderer::drawBleedIndicator(
+    sf::RenderWindow& window,
+    float remainingFraction)
+{
+    const sf::Vector2f position{138.f, 58.f};
+    const sf::Vector2f size{102.f, 16.f};
+
+    sf::RectangleShape background(size);
+    background.setPosition(position);
+    background.setFillColor(sf::Color(35, 15, 28, 225));
+    background.setOutlineThickness(1.5f);
+    background.setOutlineColor(sf::Color(220, 60, 140));
+    window.draw(background);
+
+    sf::RectangleShape fill({
+        size.x * std::clamp(remainingFraction, 0.f, 1.f),
+        size.y
+    });
+    fill.setPosition(position);
+    fill.setFillColor(sf::Color(215, 40, 125));
+    window.draw(fill);
+}
