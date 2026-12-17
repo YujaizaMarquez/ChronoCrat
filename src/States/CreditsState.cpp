@@ -250,6 +250,19 @@ void CreditsState::requestReturnToMenu()
     }
 
     exitRequested = true;
+    if (!game->isTransitioning())
+    {
+        startReturnTransition();
+    }
+}
+
+void CreditsState::startReturnTransition()
+{
+    if (game == nullptr || game->isTransitioning())
+    {
+        return;
+    }
+
     const sf::Vector2u winSize = window->getSize();
     game->startIrisTransition(
         {static_cast<float>(winSize.x) * 0.5f, static_cast<float>(winSize.y) * 0.5f},
@@ -288,6 +301,11 @@ void CreditsState::handleEvent(sf::Event& event)
 
 void CreditsState::update(float deltaTime)
 {
+    if (exitRequested && game != nullptr && !game->isTransitioning())
+    {
+        startReturnTransition();
+    }
+
     const float dt = std::min(std::max(0.f, deltaTime), 0.05f);
     elapsedTime += dt;
 

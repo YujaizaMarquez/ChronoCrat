@@ -69,6 +69,7 @@ private:
     void initializeScene();
     void initializeCredits();
     void requestReturnToMenu();
+    void startReturnTransition();
     void drawBackground(const sf::Vector2u& winSize);
     void drawClock(const FloatingClock& clock, const sf::Vector2u& winSize);
     void drawPixelText(

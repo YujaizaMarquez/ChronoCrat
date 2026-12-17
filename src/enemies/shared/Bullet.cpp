@@ -123,5 +123,60 @@ int Bullet::getDamage() const
 
 void Bullet::draw(sf::RenderWindow& window) const
 {
-    window.draw(shape);
+    drawVisual(
+        window,
+        shape.getPosition(),
+        radius,
+        shape.getFillColor(),
+        {horizontalSpeed, 0.f});
+}
+
+void Bullet::drawVisual(
+    sf::RenderTarget& target,
+    const sf::Vector2f& position,
+    float radius,
+    const sf::Color& color,
+    const sf::Vector2f& velocity,
+    bool strongerGlow)
+{
+    if (radius <= 0.f)
+    {
+        return;
+    }
+
+    constexpr float RadiansToDegrees = 57.2957795f;
+    const float angle =
+        std::atan2(velocity.y, velocity.x) * RadiansToDegrees;
+    const sf::Vector2f bodySize{radius * 1.4f, radius * 0.55f};
+
+    const auto drawGlow = [&](float widthScale, float heightScale, float opacity)
+    {
+        const sf::Vector2f glowSize{
+            radius * widthScale,
+            radius * heightScale
+        };
+        sf::RectangleShape glow(glowSize);
+        glow.setOrigin(glowSize * 0.5f);
+        glow.setPosition(position);
+        glow.setRotation(sf::degrees(angle));
+        sf::Color glowColor = color;
+        glowColor.a = static_cast<std::uint8_t>(
+            static_cast<float>(color.a) * opacity);
+        glow.setFillColor(glowColor);
+        target.draw(glow);
+    };
+
+    if (strongerGlow)
+    {
+        drawGlow(3.f, 1.8f, 0.18f);
+    }
+    drawGlow(2.4f, 1.5f, 0.12f);
+    drawGlow(1.8f, 1.f, 0.18f);
+
+    sf::RectangleShape body(bodySize);
+    body.setOrigin(bodySize * 0.5f);
+    body.setPosition(position);
+    body.setRotation(sf::degrees(angle));
+    body.setFillColor(color);
+    target.draw(body);
 }

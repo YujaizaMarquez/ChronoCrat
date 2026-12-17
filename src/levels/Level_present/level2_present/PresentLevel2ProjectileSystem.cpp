@@ -1,6 +1,7 @@
 #include "include/levels/Level_present/level2_present/PresentLevel2ProjectileSystem.hpp"
 
 #include "include/Player.hpp"
+#include "include/enemies/shared/Bullet.hpp"
 #include "include/enemies/era2/MaduroBoss.hpp"
 #include "include/enemies/era2/Tank.hpp"
 #include "include/item/Weapon.hpp"
@@ -339,13 +340,22 @@ void PresentLevel2ProjectileSystem::drawEnemyProjectiles(
             glowColor.a = 65;
             glow.setFillColor(glowColor);
             window.draw(glow);
+
+            sf::CircleShape shape(projectile.radius);
+            shape.setOrigin({projectile.radius, projectile.radius});
+            shape.setPosition(projectile.position);
+            shape.setFillColor(projectile.color);
+            window.draw(shape);
+            continue;
         }
 
-        sf::CircleShape shape(projectile.radius);
-        shape.setOrigin({projectile.radius, projectile.radius});
-        shape.setPosition(projectile.position);
-        shape.setFillColor(projectile.color);
-        window.draw(shape);
+        Bullet::drawVisual(
+            window,
+            projectile.position,
+            projectile.radius,
+            projectile.color,
+            projectile.velocity,
+            false);
     }
 }
 

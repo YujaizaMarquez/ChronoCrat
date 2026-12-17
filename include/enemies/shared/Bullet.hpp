@@ -29,6 +29,13 @@ public:
     sf::FloatRect getSweptBounds(float deltaTime) const;
     int getDamage() const;
     void draw(sf::RenderWindow& window) const;
+    static void drawVisual(
+        sf::RenderTarget& target,
+        const sf::Vector2f& position,
+        float radius,
+        const sf::Color& color,
+        const sf::Vector2f& velocity,
+        bool strongerGlow = false);
 
 private:
     float horizontalSpeed;
