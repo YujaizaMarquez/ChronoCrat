@@ -23,6 +23,7 @@
 - [`include/Entity.hpp`](include/Entity.hpp) / [`src/ADMINISTRADORES/Entity.cpp`](src/ADMINISTRADORES/Entity.cpp)
 - [`include/Player.hpp`](include/Player.hpp) / [`src/ADMINISTRADORES/Player.cpp`](src/ADMINISTRADORES/Player.cpp)
 - [`include/ShopUpgrade.hpp`](include/ShopUpgrade.hpp)
+- [`include/shop/UpgradeCatalog.hpp`](include/shop/UpgradeCatalog.hpp) / [`src/shop/UpgradeCatalog.cpp`](src/shop/UpgradeCatalog.cpp): Define el catálogo inmutable de la tienda, compartido por `Game` para las reglas de compra y por `UpgradeShopState` para presentar los artículos.
 - [`include/json.hpp`](include/json.hpp)
 
 ### 2.2 Managers (`managers/`)
@@ -91,12 +92,20 @@
 ### 2.6 Niveles y Utilidades de Escena (`levels/`)
 - Base, árbol y efectos:
   - [`include/levels/LevelState.hpp`](include/levels/LevelState.hpp) / [`src/levels/LevelState.cpp`](src/levels/LevelState.cpp)
+  - [`include/levels/LevelState/EraGemCinematicSystem.hpp`](include/levels/LevelState/EraGemCinematicSystem.hpp) / [`src/levels/LevelState/EraGemCinematicSystem.cpp`](src/levels/LevelState/EraGemCinematicSystem.cpp)
+  - [`include/levels/LevelState/EraGemRenderState.hpp`](include/levels/LevelState/EraGemRenderState.hpp)
+  - [`include/levels/LevelState/EraGemRenderer.hpp`](include/levels/LevelState/EraGemRenderer.hpp) / [`src/levels/LevelState/EraGemRenderer.cpp`](src/levels/LevelState/EraGemRenderer.cpp)
+  - [`include/levels/LevelState/EraGemCinematicRenderer.hpp`](include/levels/LevelState/EraGemCinematicRenderer.hpp) / [`src/levels/LevelState/EraGemCinematicRenderer.cpp`](src/levels/LevelState/EraGemCinematicRenderer.cpp)
+  - [`include/levels/LevelState/LevelRewardSystem.hpp`](include/levels/LevelState/LevelRewardSystem.hpp) / [`src/levels/LevelState/LevelRewardSystem.cpp`](src/levels/LevelState/LevelRewardSystem.cpp)
+  - [`include/levels/LevelState/LevelHudRenderer.hpp`](include/levels/LevelState/LevelHudRenderer.hpp) / [`src/levels/LevelState/LevelHudRenderer.cpp`](src/levels/LevelState/LevelHudRenderer.cpp)
+  - [`include/levels/LevelState/LevelEncounterSystem.hpp`](include/levels/LevelState/LevelEncounterSystem.hpp) / [`src/levels/LevelState/LevelEncounterSystem.cpp`](src/levels/LevelState/LevelEncounterSystem.cpp)
+  - [`include/levels/LevelState/LevelSceneSystem.hpp`](include/levels/LevelState/LevelSceneSystem.hpp) / [`src/levels/LevelState/LevelSceneSystem.cpp`](src/levels/LevelState/LevelSceneSystem.cpp)
   - [`include/levels/LevelTree.hpp`](include/levels/LevelTree.hpp) / [`src/levels/LevelTree.cpp`](src/levels/LevelTree.cpp)
-  - [`include/levels/FinalBossLevel.hpp`](include/levels/FinalBossLevel.hpp) / [`src/levels/FinalBossLevel.cpp`](src/levels/FinalBossLevel.cpp)
-  - [`include/levels/FinalBossEncounterDirector.hpp`](include/levels/FinalBossEncounterDirector.hpp) / [`src/levels/FinalBossEncounterDirector.cpp`](src/levels/FinalBossEncounterDirector.cpp)
-  - [`include/levels/FinalBossEncounterFlow.hpp`](include/levels/FinalBossEncounterFlow.hpp) / [`src/levels/FinalBossEncounterFlow.cpp`](src/levels/FinalBossEncounterFlow.cpp)
-  - [`include/levels/FinalBossEffects.hpp`](include/levels/FinalBossEffects.hpp) / [`src/levels/FinalBossEffects.cpp`](src/levels/FinalBossEffects.cpp)
-  - [`include/levels/FinalBossHudRenderer.hpp`](include/levels/FinalBossHudRenderer.hpp) / [`src/levels/FinalBossHudRenderer.cpp`](src/levels/FinalBossHudRenderer.cpp)
+  - [`include/levels/FinalBossLevel.hpp`](include/levels/FinalBossLevel.hpp) / [`src/levels/FinalBoss/FinalBossLevel.cpp`](src/levels/FinalBoss/FinalBossLevel.cpp)
+  - [`include/levels/FinalBossEncounterDirector.hpp`](include/levels/FinalBossEncounterDirector.hpp) / [`src/levels/FinalBoss/FinalBossEncounterDirector.cpp`](src/levels/FinalBoss/FinalBossEncounterDirector.cpp)
+  - [`include/levels/FinalBossEncounterFlow.hpp`](include/levels/FinalBossEncounterFlow.hpp) / [`src/levels/FinalBoss/FinalBossEncounterFlow.cpp`](src/levels/FinalBoss/FinalBossEncounterFlow.cpp)
+  - [`include/levels/FinalBossEffects.hpp`](include/levels/FinalBossEffects.hpp) / [`src/levels/FinalBoss/FinalBossEffects.cpp`](src/levels/FinalBoss/FinalBossEffects.cpp)
+  - [`include/levels/FinalBossHudRenderer.hpp`](include/levels/FinalBossHudRenderer.hpp) / [`src/levels/FinalBoss/FinalBossHudRenderer.cpp`](src/levels/FinalBoss/FinalBossHudRenderer.cpp)
   - [`include/LightningBeamEffect.hpp`](include/LightningBeamEffect.hpp) / [`src/levels/LightningBeamEffect.cpp`](src/levels/LightningBeamEffect.cpp)
 - Pasado (`level_past/`):
   - [`include/levels/level_past/Level1.hpp`](include/levels/level_past/Level1.hpp) / [`src/levels/level_past/Level1.cpp`](src/levels/level_past/Level1.cpp)
@@ -213,7 +222,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
 
 ### 3.6 Niveles (`include/levels/`, `src/levels/`)
 **`LevelState`** implementa el bucle común de nivel bajo el patrón *Template Method* (`update`, `handleEvent` y `draw` son `final`):
-- Gestiona cámara con interpolación exponencial acotada a `worldBounds`, activación secuencial de `LevelEncounter` (`LooseEnemies`, `Wave` que bloquea el avance en arena, y `Boss`), reglas de drops, contador de monedas de 7 segmentos, recolección del fragmento de gema de la era (`spawnEraGemFragment`) y cinemática de unión de los 3 fragmentos que abre el portal blanco (`E`) al Jefe Final.
+- Coordina la progresión y los sistemas comunes del jugador. `LevelSceneSystem` gestiona fondo, límites, cámara y seguimiento del jugador. `LevelEncounterSystem` administra estados, triggers y bloqueo genérico de arenas, invocando el callback de spawn de cada nivel; los directores por nivel conservan la definición y preparación de encuentros. `LevelRewardSystem` gestiona monedas del mundo, recogidas, avisos temporales y reglas de drops; `LevelHudRenderer` dibuja el contador y avisos numéricos compartidos. `EraGemCinematicSystem` gestiona el fragmento y las fases de la cinemática; `EraGemRenderer` dibuja el fragmento y los visuales de gema reutilizables; `EraGemCinematicRenderer` dibuja la cinemática, el portal y sus overlays a partir de `EraGemRenderState`. `LevelState` conecta los componentes y procesa la progresión del juego y la transición al jefe final.
 
 | Era | Nivel | Clase | Mecánicas principales |
 | :--- | :--- | :--- | :--- |

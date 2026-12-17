@@ -35,12 +35,10 @@ class Game
         std::vector<std::string> ownedWeaponIds;
         WeaponInventoryOrder weaponInventoryOrder =
             WeaponInventoryOrder::Damage;
-        ShopUpgradeCatalog shopUpgradeCatalog;
         ShopUpgradeLevels shopUpgradeLevels;
         WeaponUpgradeLevels weaponUpgradeLevels;
         std::function<void()> pendingTransition;
         AudioManager audioManager;
-        void initializeShopUpgradeCatalog();
         void initializeLevelTreeStates();
 
         struct IrisTransition
