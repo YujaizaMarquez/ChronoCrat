@@ -4,13 +4,6 @@
 #include <string>
 #include <unordered_map>
 
-enum class MeleeEraAffinity
-{
-    Past,
-    Present,
-    Future
-};
-
 enum class EquipmentEra
 {
     None,
@@ -47,15 +40,12 @@ struct ShopUpgradeDefinition
     bool unlocksMeleeWeapon = false;
     int meleeDamage = 0;
     float meleeRange = 0.f;
-    MeleeEraAffinity meleeEraAffinity = MeleeEraAffinity::Past;
-    int meleeEraBonusPercent = 50;
     ShopEquipmentKind equipmentKind = ShopEquipmentKind::None;
     float equipmentDurability = 0.f;
     float equipmentDamageReduction = 0.f;
     float equipmentWearMultiplier = 0.5f;
     EquipmentEra equipmentEraAffinity = EquipmentEra::None;
     int equipmentPreferredLevel = 0;
-    bool meleeHasPastAffinity = false;
 };
 
 using ShopUpgradeCategory =

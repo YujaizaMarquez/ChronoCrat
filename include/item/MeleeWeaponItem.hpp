@@ -10,11 +10,8 @@ public:
         const std::string& weaponId,
         int damage,
         float range,
-        MeleeEraAffinity eraAffinity,
-        int eraBonusPercent,
         int frameWidth = 32,
-        int frameHeight = 16,
-        bool hasPastAffinity = false);
+        int frameHeight = 16);
 
     void use() override;
     int getMeleeDamage() const;
@@ -22,17 +19,9 @@ public:
     float getMaximumDurability() const;
     float getDurabilityFraction() const;
     const std::string& getMeleeWeaponId() const;
-    MeleeEraAffinity getEraAffinity() const;
-    bool hasEraAffinity(MeleeEraAffinity affinity) const;
-    int getEraBonusPercent() const;
-    void setEraBonusActive(bool active);
 
 private:
     std::string weaponId;
-    int baseDamage;
     float meleeRange;
-    MeleeEraAffinity eraAffinity;
-    int eraBonusPercent;
-    bool hasPastAffinity;
     float maximumDurability;
 };

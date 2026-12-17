@@ -1105,28 +1105,8 @@ void UpgradeShopState::draw()
     }
     if (selectedUpgrade.unlocksMeleeWeapon)
     {
-        std::string affinityName = "FUTURO";
-        if (selectedUpgrade.meleeEraAffinity == MeleeEraAffinity::Past)
-        {
-            affinityName = "PREHISTORIA";
-        }
-        else if (
-            selectedUpgrade.meleeEraAffinity == MeleeEraAffinity::Present)
-        {
-            affinityName = "PRESENTE";
-        }
-        if (selectedUpgrade.meleeHasPastAffinity)
-        {
-            affinityName = "PASADO/PRESENTE";
-        }
-        const int enhancedDamage = static_cast<int>(
-            std::lround(
-                static_cast<float>(selectedUpgrade.meleeDamage) *
-                (1.f +
-                 static_cast<float>(selectedUpgrade.meleeEraBonusPercent) /
-                     100.f)));
         drawPixelText(
-            "DANO BASE: " +
+            "DANO: " +
                 std::to_string(selectedUpgrade.meleeDamage) +
                 "  ALCANCE: " +
                 std::to_string(
@@ -1135,9 +1115,13 @@ void UpgradeShopState::draw()
             1.6f * interfaceScale,
             sf::Color(255, 201, 111));
         drawPixelText(
-            "ERA AFIN: " + affinityName + "  DANO: " +
-                std::to_string(enhancedDamage) + " (+" +
-                std::to_string(selectedUpgrade.meleeEraBonusPercent) + "%)",
+            "DURABILIDAD: " +
+                std::to_string(static_cast<int>(
+                    GameConfig::MeleeWeapon::MaximumDurability)) +
+                "  DESGASTE: " +
+                std::to_string(static_cast<int>(
+                    GameConfig::MeleeWeapon::DurabilityPerUse)) +
+                " POR GOLPE",
             {detailsCenterX, textStartY + 120.f * interfaceScale},
             1.4f * interfaceScale,
             sf::Color(150, 220, 160));

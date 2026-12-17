@@ -5,7 +5,6 @@
 #include "include/item/DefensiveEquipmentItem.hpp"
 #include "include/item/ItemFactory.hpp"
 #include "include/item/Medkit.hpp"
-#include "include/item/MeleeWeaponItem.hpp"
 #include "include/item/Weapon.hpp"
 #include "include/managers/Savemanager.hpp"
 #include "include/shop/UpgradeCatalog.hpp"
@@ -247,7 +246,6 @@ void ShopSystem::applyPendingMedkits(Player& player)
 
 void ShopSystem::applyUpgrades(
     Player& player,
-    LevelEra activeEra,
     LevelEra lastPlayedEra,
     int lastPlayedLevelNumber) const
 {
@@ -346,23 +344,6 @@ void ShopSystem::applyUpgrades(
         }
     }
 
-    for (const std::unique_ptr<Item>& item : player.getInventory().getItems())
-    {
-        auto* meleeWeapon = dynamic_cast<MeleeWeaponItem*>(item.get());
-        if (meleeWeapon == nullptr)
-        {
-            continue;
-        }
-
-        const bool matchingEra =
-            (activeEra == LevelEra::Past &&
-             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Past)) ||
-            (activeEra == LevelEra::Present &&
-             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Present)) ||
-            (activeEra == LevelEra::Future &&
-             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Future));
-        meleeWeapon->setEraBonusActive(matchingEra);
-    }
     player.getInventory().refreshPriorities();
     player.applyEquipmentLevel(
         levelEraToEquipmentEra(lastPlayedEra),

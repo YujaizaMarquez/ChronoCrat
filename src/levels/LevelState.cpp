@@ -38,7 +38,6 @@ void LevelState::update(float deltaTime)
     {
         game->getShopSystem().applyUpgrades(
             getPlayer(),
-            game->getActiveEra(),
             game->getLastPlayedEra(),
             game->getLastPlayedLevelNumber());
         playerShopUpgradesApplied = true;
@@ -243,7 +242,6 @@ void LevelState::applyShopUpgrades()
 
     game->getShopSystem().applyUpgrades(
         getPlayer(),
-        game->getActiveEra(),
         game->getLastPlayedEra(),
         game->getLastPlayedLevelNumber());
     getPlayer().setAccumulatedCoins(

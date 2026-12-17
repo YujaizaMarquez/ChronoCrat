@@ -43,8 +43,6 @@ KnifeItem::KnifeItem()
           ShopUpgradeIds::Knife,
           42,
           90.f,
-          MeleeEraAffinity::Present,
-          50,
           32,
           16)
 {

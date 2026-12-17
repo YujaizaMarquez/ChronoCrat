@@ -43,11 +43,8 @@ SwordItem::SwordItem()
           ShopUpgradeIds::Sword,
           72,
           110.f,
-          MeleeEraAffinity::Present,
-          50,
           32,
-          16,
-          true)
+          16)
 {
     const sf::Image image = createSwordImage();
     if (!loadFromImage(image))

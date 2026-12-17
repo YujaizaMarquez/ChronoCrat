@@ -42,8 +42,6 @@ AxeItem::AxeItem()
           ShopUpgradeIds::Axe,
           85,
           92.f,
-          MeleeEraAffinity::Future,
-          50,
           32,
           16)
 {

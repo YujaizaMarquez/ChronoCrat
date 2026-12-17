@@ -209,7 +209,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
   - La propiedad (`std::unique_ptr<Item>`) reside en un `std::vector`, mientras que los **4 slots** visibles usan max-heaps (`Designar::DynHeap<Item*, ItemPriorityComparator>`):
     - **Slot 0**: Armas de fuego (`Weapon`), ordenadas por daño o munición según `WeaponInventoryOrder`.
     - **Slot 1**: Botiquines (`Medkit`), con curación aleatoria entre `20` y `100` HP (y gráfico procedural de respaldo).
-    - **Slot 2**: Armas cuerpo a cuerpo (`BoneItem`, `KnifeItem`, `SwordItem`, `AxeItem`, iconos `32x16` generados proceduralmente y +50% de daño en su era afín), ordenadas por daño; `StaminaPotion` también puede ocupar este slot con menor prioridad.
+    - **Slot 2**: Armas cuerpo a cuerpo (`BoneItem`, `KnifeItem`, `SwordItem`, `AxeItem`, iconos `32x16` generados proceduralmente), ordenadas por daño; `StaminaPotion` también puede ocupar este slot con menor prioridad.
     - **Slot 3**: Equipo defensivo (`DefensiveEquipmentItem`: escudos de madera/metal, armadura con iconos `16x16` procedurales, y `MaskItem` para el virus de Presente 1).
   - `GrayPotion`, `OrangePotion` y `CoinItem` no se insertan en esos 4 heaps.
 - **`InventoryHud`**: Renderiza las 4 casillas centradas abajo con numeración de 7 segmentos y barra de durabilidad coloreada para el equipo defensivo y las armas melee.
@@ -218,7 +218,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
 
 ### 3.5 Enemigos, IA y Rol de los JSON (`include/enemies/`, `data/`)
 - **`BehaviorTree`**: Implementa `Selector` (OR), `Sequence` (AND), `Inverter`, `ConditionNode` y `ActionNode` evaluando un `BTContext`.
-- **`Enemy`**: Base común sobre `Entity` con árbol por defecto (Muerte -> Ataque -> Persecución -> Patrullaje -> Reposo) y daño melee recibido desde `Player::isAttacking()`.
+- **`Enemy`**: Base común sobre `Entity` con árbol por defecto (Muerte -> Ataque -> Persecución -> Patrullaje -> Reposo) y daño melee aplicado mediante `Player::attackTarget()`.
 - **`EnemyFactory`**: Registra 13 identificadores creables por cadena (`soldier`, `cientifico1`, `serpiente_murcielago`, `robot`, `mordedor`, `machetero`, `caveman_melee`, `caveman_spear`, `dinosaur`, `knight`, `future_soldier`, `chavezneitor`, `final_boss`).
 - **Rol de `data/*.json`**: Definen `id`, `name`, `speed`, `frameWidth`/`frameHeight` y animaciones cargadas por `Entity::loadFromJson`. En la mayoría de enemigos basados en `Enemy`, las estadísticas de combate efectivas (rangos, daño, cooldown, EXP, e incluso `maxHp` en algunos casos) se asignan o sobrescriben en C++ desde `GameConfig`. Las excepciones son `dragon_medieval.json` y `knight.json`, que parametrizan desde JSON todas sus fases, ataques y posiciones de aparición.
 - **Comportamientos por era**:

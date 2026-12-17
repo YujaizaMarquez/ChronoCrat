@@ -48,8 +48,6 @@ BoneItem::BoneItem()
           ShopUpgradeIds::Bone,
           55,
           105.f,
-          MeleeEraAffinity::Past,
-          50,
           32,
           16)
 {

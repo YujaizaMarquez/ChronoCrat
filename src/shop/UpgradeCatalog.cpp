@@ -99,37 +99,37 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "ARMA PREHISTORICA DE GRAN ALCANCE",
                             "",
                             18, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
-                            true, 55, 105.f, MeleeEraAffinity::Past, 50
+                            true, 55, 105.f
                         }
                     },
                     {
                         ShopUpgradeIds::Knife,
                         {
                             "CUCHILLO",
-                            "ARMA RAPIDA, POTENCIADA EN LA ERA PRESENTE",
+                            "ARMA RAPIDA",
                             "",
                             25, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
-                            true, 42, 90.f, MeleeEraAffinity::Present, 50
+                            true, 42, 90.f
                         }
                     },
                     {
                         ShopUpgradeIds::Sword,
                         {
                             "ESPADA",
-                            "ARMA EQUILIBRADA, POTENCIADA EN LA ERA PRESENTE",
+                            "ARMA EQUILIBRADA",
                             "",
                             32, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
-                            true, 72, 110.f, MeleeEraAffinity::Present, 50
+                            true, 72, 110.f
                         }
                     },
                     {
                         ShopUpgradeIds::Axe,
                         {
                             "HACHA",
-                            "ARMA PESADA DE GRAN DANO, POTENCIADA EN EL FUTURO",
+                            "ARMA PESADA DE GRAN DANO",
                             "",
                             38, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
-                            true, 85, 92.f, MeleeEraAffinity::Future, 50
+                            true, 85, 92.f
                         }
                     }
                 }
@@ -144,7 +144,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "LIGERO Y EFECTIVO EN LA PREHISTORIA; MAS DEBIL EN EL PRESENTE",
                             "",
                             24, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
-                            false, 0, 0.f, MeleeEraAffinity::Past, 50,
+                            false, 0, 0.f,
                             ShopEquipmentKind::WoodShield, 120.f, 0.25f, 0.5f,
                             EquipmentEra::Past, 2
                         }
@@ -156,7 +156,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "PROTECCION RESISTENTE, CON AFINIDAD AL NIVEL MEDIEVAL",
                             "",
                             55, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
-                            false, 0, 0.f, MeleeEraAffinity::Past, 50,
+                            false, 0, 0.f,
                             ShopEquipmentKind::MetalShield, 220.f, 0.45f, 0.5f,
                             EquipmentEra::Past, 3
                         }
@@ -168,7 +168,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "BLOQUEA LOS TUBOS DE VIRUS DEL PRIMER NIVEL PRESENTE",
                             GameConfig::Level2::TapabocasImagePath,
                             20, 0, 1, false, 0.f, 0, 0.f, 1.f, 20, 20, 1.f,
-                            false, 0, 0.f, MeleeEraAffinity::Present, 50,
+                            false, 0, 0.f,
                             ShopEquipmentKind::Mask, 100.f, 0.f, 1.f,
                             EquipmentEra::Present, 1
                         }
@@ -180,7 +180,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "PROTECCION GENERAL, REFORZADA PARA LA GUERRA DEL PASADO 1",
                             "",
                             40, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
-                            false, 0, 0.f, MeleeEraAffinity::Past, 50,
+                            false, 0, 0.f,
                             ShopEquipmentKind::Armor, 180.f, 0.3f, 0.4f,
                             EquipmentEra::Past, 1
                         }
@@ -271,9 +271,6 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
             }
         };
 
-        catalogData.at(ShopUpgradeIds::MeleeWeapons)
-            .at(ShopUpgradeIds::Sword)
-            .meleeHasPastAffinity = true;
         return catalogData;
     }();
 

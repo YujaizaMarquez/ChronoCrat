@@ -49,7 +49,6 @@ public:
     void applyPendingMedkits(Player& player);
     void applyUpgrades(
         Player& player,
-        LevelEra activeEra,
         LevelEra lastPlayedEra,
         int lastPlayedLevelNumber) const;
 
