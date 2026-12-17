@@ -311,11 +311,13 @@ void Player::update(float deltaTime, bool inputEnabled)
         attackTimer -= deltaTime;
     }
 
+    const bool meleeWeaponSelected = isMeleeWeaponSelected();
     const bool attackKeyPressed =
         inputEnabled &&
         !isDead() &&
-        (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y) ||
-         (isMeleeWeaponSelected() &&
+        ((!meleeWeaponSelected &&
+          sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Y)) ||
+         (meleeWeaponSelected &&
           sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)));
     const bool attackPressedThisFrame =
         attackKeyPressed && !attackKeyWasPressed;
@@ -326,7 +328,7 @@ void Player::update(float deltaTime, bool inputEnabled)
         if (attackTimer <= 0.f) {
             attackingThisFrame = true;
             attackTimer = attackCooldown;
-            std::cout << "[Player] Ataque cuerpo a cuerpo lanzado (Tecla Y)\n";
+            std::cout << "[Player] Ataque cuerpo a cuerpo lanzado\n";
         }
     }
 

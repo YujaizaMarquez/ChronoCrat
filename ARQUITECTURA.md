@@ -194,7 +194,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
 - **`Entity`**: Gestiona identidad, estadísticas base, carga desde JSON (`loadFromJson`) y un diccionario de fuentes de textura por clip (`animationSources` / `animationTextures`) para intercambiar spritesheets automáticamente según la animación activa (`idle`, `walk`, `attack`, `fire`, `die`, etc.).
 - **`Player`** (hereda de `Entity`):
   - Carga `data/heroe.json` y configura clips de movimiento, tapabocas, ataque y muerte.
-  - Entrada: `WASD` (movimiento normalizado), `Y` o `Space` (ataque melee si hay arma cuerpo a cuerpo seleccionada), `1`–`4` (cambio de slot de inventario), `F` (usar botiquín).
+  - Entrada: `WASD` (movimiento normalizado), `Y` (ataque básico si no hay melee seleccionada), `Space` (ataque con melee seleccionada), `1`–`4` (cambio de slot de inventario), `F` (usar botiquín).
   - Es dueño de `PlayerStatusEffectSystem`, que actualiza el sangrado, aplica su daño periódico y lo elimina al usar un botiquín; `CombatHudRenderer` dibuja su indicador.
   - Mejoras de tienda: `applyShopUpgrades` modifica `maxHp` (+25/nivel), `attackCooldown` (`* 0.9^nivel`), multiplicador de velocidad (`1 + 0.1*nivel`), resistencia a daño (hasta 50%), resistencia a peligros (hasta 60%), duración de habilidades (`1 + 0.15*nivel`), escudo temporal (+20/nivel) y delega mejoras por arma a `Weapon::applyUpgrades`.
   - Protección: `setHp` aplica primero la reducción del equipo defensivo en slot 3 (`DefensiveEquipmentItem`), luego absorbe con `temporaryShieldPoints` y finalmente aplica `damageResistance`.
