@@ -159,11 +159,18 @@ void EnemyEncounterManager::updateLooseEnemies(
     const WorldCollisionSystem& collisionSystem,
     const BeforeUpdate& beforeUpdate,
     const OnEnemyRemoved& onEnemyRemoved,
-    const AfterUpdate& afterUpdate)
+    const AfterUpdate& afterUpdate,
+    const ShouldUpdate& shouldUpdate)
 {
     for (std::size_t index = 0; index < looseEnemies.size();)
     {
         Enemy& enemy = *looseEnemies[index];
+        if (shouldUpdate && !shouldUpdate(enemy))
+        {
+            ++index;
+            continue;
+        }
+
         const sf::Vector2f previousPosition = enemy.getPosition();
         if (beforeUpdate)
         {

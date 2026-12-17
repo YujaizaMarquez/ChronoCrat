@@ -25,7 +25,9 @@ public:
         int damage,
         bool homesIn,
         const sf::Color& color,
-        float worldScale);
+        float worldScale,
+        float lifetime = 2.5f,
+        bool glowing = false);
     void addExplosion(
         const sf::Vector2f& position,
         float duration,
@@ -45,6 +47,7 @@ public:
         const sf::FloatRect& worldBounds);
     void updateExplosions(float deltaTime);
     void clearEnemyProjectiles();
+    void drawEnemyProjectiles(sf::RenderWindow& window) const;
     void draw(sf::RenderWindow& window, float worldScale) const;
 
 private:
@@ -64,6 +67,7 @@ private:
         int damage = 8;
         bool homesIn = false;
         sf::Color color = sf::Color(255, 220, 90);
+        bool glowing = false;
     };
 
     struct Explosion

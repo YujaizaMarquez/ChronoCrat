@@ -26,6 +26,8 @@ inline constexpr float WalkableMaximumMapY = 680.f;
 inline constexpr float MoonWalkableMinimumMapY = 480.f;
 inline constexpr float MoonWalkableMaximumMapY = 680.f;
 inline constexpr float PlayerVisualScale = 2.5f;
+inline constexpr float CollisionBodyHalfWidthMap = 32.f;
+inline constexpr float CollisionBodyHeightMap = 64.f;
 inline constexpr char GuardWalkSpritePath[] =
     "assets/level3_present/agentes_nasa_caminando_320x64.png";
 inline constexpr char GuardAttackSpritePath[] =
@@ -94,6 +96,7 @@ inline constexpr float MoonBossShotInterval = 1.45f;
 inline constexpr float MoonBossShotSpeedMap = 430.f;
 inline constexpr float MoonBossShotRadiusMap = 13.f;
 inline constexpr int MoonBossShotDamage = 14;
+inline constexpr float MoonBossShotLifetime = 4.f;
 inline constexpr float MoonBossJumpCooldownPhaseTwo = 2.8f;
 inline constexpr float MoonBossJumpCooldownPhaseThree = 2.1f;
 inline constexpr float MoonBossJumpDuration = 1.15f;

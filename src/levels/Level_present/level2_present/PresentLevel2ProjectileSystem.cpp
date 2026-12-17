@@ -86,7 +86,9 @@ void PresentLevel2ProjectileSystem::spawnEnemyProjectile(
     int damage,
     bool homesIn,
     const sf::Color& color,
-    float worldScale)
+    float worldScale,
+    float lifetime,
+    bool glowing)
 {
     const sf::Vector2f offset = target - start;
     const float distance = std::hypot(offset.x, offset.y);
@@ -99,11 +101,12 @@ void PresentLevel2ProjectileSystem::spawnEnemyProjectile(
     enemyProjectiles.push_back({
         start,
         {offset.x / distance * speed, offset.y / distance * speed},
-        2.5f,
+        std::max(0.f, lifetime),
         radiusMap * worldScale,
         damage,
         homesIn,
-        color
+        color,
+        glowing
     });
 }
 
@@ -321,6 +324,31 @@ void PresentLevel2ProjectileSystem::clearEnemyProjectiles()
     enemyProjectiles.clear();
 }
 
+void PresentLevel2ProjectileSystem::drawEnemyProjectiles(
+    sf::RenderWindow& window) const
+{
+    for (const EnemyProjectile& projectile : enemyProjectiles)
+    {
+        if (projectile.glowing)
+        {
+            const float glowRadius = projectile.radius * 1.6f;
+            sf::CircleShape glow(glowRadius);
+            glow.setOrigin({glowRadius, glowRadius});
+            glow.setPosition(projectile.position);
+            sf::Color glowColor = projectile.color;
+            glowColor.a = 65;
+            glow.setFillColor(glowColor);
+            window.draw(glow);
+        }
+
+        sf::CircleShape shape(projectile.radius);
+        shape.setOrigin({projectile.radius, projectile.radius});
+        shape.setPosition(projectile.position);
+        shape.setFillColor(projectile.color);
+        window.draw(shape);
+    }
+}
+
 void PresentLevel2ProjectileSystem::draw(
     sf::RenderWindow& window,
     float worldScale) const
@@ -346,14 +374,7 @@ void PresentLevel2ProjectileSystem::draw(
         window.draw(flame);
     }
 
-    for (const EnemyProjectile& projectile : enemyProjectiles)
-    {
-        sf::CircleShape shape(projectile.radius);
-        shape.setOrigin({projectile.radius, projectile.radius});
-        shape.setPosition(projectile.position);
-        shape.setFillColor(projectile.color);
-        window.draw(shape);
-    }
+    drawEnemyProjectiles(window);
 
     for (const Explosion& explosion : explosions)
     {

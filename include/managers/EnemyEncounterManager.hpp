@@ -24,6 +24,7 @@ public:
     using BeforeUpdate = std::function<void(Enemy&, Player&)>;
     using OnEnemyRemoved = std::function<void(Enemy&)>;
     using AfterUpdate = std::function<void(Enemy&, Player&)>;
+    using ShouldUpdate = std::function<bool(const Enemy&)>;
 
     Designar::DynArray<std::unique_ptr<Enemy>> createEnemies(
         const std::string& type,
@@ -51,7 +52,8 @@ public:
         const WorldCollisionSystem& collisionSystem,
         const BeforeUpdate& beforeUpdate = {},
         const OnEnemyRemoved& onEnemyRemoved = {},
-        const AfterUpdate& afterUpdate = {});
+        const AfterUpdate& afterUpdate = {},
+        const ShouldUpdate& shouldUpdate = {});
     void clearLooseEnemies();
 
     std::optional<int> completeEncounterIfEmpty();
