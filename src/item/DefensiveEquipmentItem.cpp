@@ -95,9 +95,7 @@ DefensiveEquipmentItem::DefensiveEquipmentItem(
     ShopEquipmentKind kind,
     float maximumDurability,
     float damageReduction,
-    float wearMultiplier,
-    EquipmentEra eraAffinity,
-    int preferredLevel)
+    float wearMultiplier)
     : Item(
           getItemType(kind),
           maximumDurability,
@@ -108,9 +106,7 @@ DefensiveEquipmentItem::DefensiveEquipmentItem(
       maximumDurability(std::max(1.f, maximumDurability)),
       baseDamageReduction(std::clamp(damageReduction, 0.f, 0.75f)),
       currentDamageReduction(baseDamageReduction),
-      wearMultiplier(std::max(0.1f, wearMultiplier)),
-      eraAffinity(eraAffinity),
-      preferredLevel(preferredLevel)
+      wearMultiplier(std::max(0.1f, wearMultiplier))
 {
     const sf::Image image = createEquipmentImage(kind);
     if (!loadFromImage(image))
@@ -154,37 +150,13 @@ bool DefensiveEquipmentItem::isEffectiveInCurrentLevel() const
 
 void DefensiveEquipmentItem::updateForLevel(EquipmentEra era, int level)
 {
-    const bool matchingLevel =
-        eraAffinity == era && preferredLevel > 0 && level == preferredLevel;
     effectiveInCurrentLevel =
         getType() != ItemType::Mask ||
         (era == EquipmentEra::Present && level == 1);
     currentDamageReduction = baseDamageReduction;
 
-    if (equipmentId == ShopUpgradeIds::WoodShield)
-    {
-        if (era == EquipmentEra::Present)
-        {
-            currentDamageReduction *= 0.5f;
-        }
-        else if (era == EquipmentEra::Past && level == 2)
-        {
-            currentDamageReduction *= 1.2f;
-        }
-    }
-    else if (
-        (equipmentId == ShopUpgradeIds::MetalShield ||
-         equipmentId == ShopUpgradeIds::Armor) &&
-        matchingLevel)
-    {
-        currentDamageReduction = std::min(
-            0.75f,
-            currentDamageReduction + 0.1f);
-    }
-
     priorityScore = effectiveInCurrentLevel
-        ? (matchingLevel ? 1000000 : 0) +
-              static_cast<int>(std::lround(currentDamageReduction * 1000.f)) +
+        ? static_cast<int>(std::lround(currentDamageReduction * 1000.f)) +
               static_cast<int>(std::lround(durability * 10.f))
         : 0;
 }
@@ -237,17 +209,13 @@ std::unique_ptr<Item> createDefensiveEquipmentItem(
             definition.equipmentKind,
             definition.equipmentDurability,
             definition.equipmentDamageReduction,
-            definition.equipmentWearMultiplier,
-            definition.equipmentEraAffinity,
-            definition.equipmentPreferredLevel);
+            definition.equipmentWearMultiplier);
     case ShopEquipmentKind::Mask:
         return std::make_unique<MaskItem>(
             definition.imagePath.empty()
                 ? GameConfig::Level2::TapabocasImagePath
                 : definition.imagePath,
-            definition.equipmentDurability,
-            definition.equipmentEraAffinity,
-            definition.equipmentPreferredLevel);
+            definition.equipmentDurability);
     case ShopEquipmentKind::None:
         break;
     }

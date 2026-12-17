@@ -1149,21 +1149,12 @@ void UpgradeShopState::draw()
             {detailsCenterX, textStartY + 120.f * interfaceScale},
             1.35f * interfaceScale,
             sf::Color(150, 220, 160));
-        std::string affinity = "UTIL EN TODAS LAS ERAS";
-        if (selectedUpgrade.equipmentEraAffinity == EquipmentEra::Past)
-        {
-            affinity = selectedUpgrade.equipmentPreferredLevel == 3
-                ? "AFINIDAD: PASADO 3 / MEDIEVAL"
-                : "AFINIDAD: PASADO " +
-                      std::to_string(
-                          selectedUpgrade.equipmentPreferredLevel);
-        }
-        else if (selectedUpgrade.equipmentEraAffinity == EquipmentEra::Present)
-        {
-            affinity = "AFINIDAD: PRESENTE 1";
-        }
+        const std::string applicability =
+            selectedUpgrade.equipmentKind == ShopEquipmentKind::Mask
+                ? "SOLO UTIL EN PRESENTE 1"
+                : "PROTECCION UNIFORME";
         drawPixelText(
-            affinity,
+            applicability,
             {detailsCenterX, textStartY + 148.f * interfaceScale},
             1.2f * interfaceScale,
             sf::Color(210, 216, 225));

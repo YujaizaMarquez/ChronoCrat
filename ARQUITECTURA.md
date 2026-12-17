@@ -210,7 +210,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
     - **Slot 0**: Armas de fuego (`Weapon`), ordenadas por daño o munición según `WeaponInventoryOrder`.
     - **Slot 1**: Botiquines (`Medkit`), con curación aleatoria entre `20` y `100` HP (y gráfico procedural de respaldo).
     - **Slot 2**: Armas cuerpo a cuerpo (`BoneItem`, `KnifeItem`, `SwordItem`, `AxeItem`, iconos `32x16` generados proceduralmente), ordenadas por daño; `StaminaPotion` también puede ocupar este slot con menor prioridad.
-    - **Slot 3**: Equipo defensivo (`DefensiveEquipmentItem`: escudos de madera/metal, armadura con iconos `16x16` procedurales, y `MaskItem` para el virus de Presente 1).
+    - **Slot 3**: Equipo defensivo (`DefensiveEquipmentItem`: escudos de madera/metal y armadura con proteccion uniforme entre eras, iconos `16x16` procedurales; `MaskItem` para el virus de Presente 1).
   - `GrayPotion`, `OrangePotion` y `CoinItem` no se insertan en esos 4 heaps.
 - **`InventoryHud`**: Renderiza las 4 casillas centradas abajo con numeración de 7 segmentos y barra de durabilidad coloreada para el equipo defensivo y las armas melee.
 - Las armas melee duran `100` puntos y pierden `5` por golpe acertado; `Inventory` las prioriza por daño y retira cada arma al agotarse para que pase la siguiente.

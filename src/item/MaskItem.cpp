@@ -3,17 +3,13 @@
 
 MaskItem::MaskItem(
     const std::string& imagePath,
-    float maximumDurability,
-    EquipmentEra eraAffinity,
-    int preferredLevel)
+    float maximumDurability)
     : DefensiveEquipmentItem(
           ShopUpgradeIds::Mask,
           ShopEquipmentKind::Mask,
           maximumDurability,
           0.f,
-          1.f,
-          eraAffinity,
-          preferredLevel)
+          1.f)
 {
     if (!loadSpriteSheet(imagePath))
     {

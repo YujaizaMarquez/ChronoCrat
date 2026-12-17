@@ -13,8 +13,6 @@ private:
     float baseDamageReduction;
     float currentDamageReduction;
     float wearMultiplier;
-    EquipmentEra eraAffinity;
-    int preferredLevel;
     int priorityScore = 0;
     bool effectiveInCurrentLevel = true;
 
@@ -24,9 +22,7 @@ public:
         ShopEquipmentKind kind,
         float maximumDurability,
         float damageReduction,
-        float wearMultiplier,
-        EquipmentEra eraAffinity,
-        int preferredLevel);
+        float wearMultiplier);
 
     const std::string& getEquipmentId() const;
     float getMaximumDurability() const;

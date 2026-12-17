@@ -44,8 +44,6 @@ struct ShopUpgradeDefinition
     float equipmentDurability = 0.f;
     float equipmentDamageReduction = 0.f;
     float equipmentWearMultiplier = 0.5f;
-    EquipmentEra equipmentEraAffinity = EquipmentEra::None;
-    int equipmentPreferredLevel = 0;
 };
 
 using ShopUpgradeCategory =

@@ -141,24 +141,22 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                         ShopUpgradeIds::WoodShield,
                         {
                             "ESCUDO DE MADERA",
-                            "LIGERO Y EFECTIVO EN LA PREHISTORIA; MAS DEBIL EN EL PRESENTE",
+                            "ESCUDO LIGERO DE MADERA",
                             "",
                             24, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
                             false, 0, 0.f,
-                            ShopEquipmentKind::WoodShield, 120.f, 0.25f, 0.5f,
-                            EquipmentEra::Past, 2
+                            ShopEquipmentKind::WoodShield, 120.f, 0.25f, 0.5f
                         }
                     },
                     {
                         ShopUpgradeIds::MetalShield,
                         {
                             "ESCUDO DE METAL",
-                            "PROTECCION RESISTENTE, CON AFINIDAD AL NIVEL MEDIEVAL",
+                            "PROTECCION RESISTENTE",
                             "",
                             55, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
                             false, 0, 0.f,
-                            ShopEquipmentKind::MetalShield, 220.f, 0.45f, 0.5f,
-                            EquipmentEra::Past, 3
+                            ShopEquipmentKind::MetalShield, 220.f, 0.45f, 0.5f
                         }
                     },
                     {
@@ -169,20 +167,18 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             GameConfig::Level2::TapabocasImagePath,
                             20, 0, 1, false, 0.f, 0, 0.f, 1.f, 20, 20, 1.f,
                             false, 0, 0.f,
-                            ShopEquipmentKind::Mask, 100.f, 0.f, 1.f,
-                            EquipmentEra::Present, 1
+                            ShopEquipmentKind::Mask, 100.f, 0.f, 1.f
                         }
                     },
                     {
                         ShopUpgradeIds::Armor,
                         {
                             "ARMADURA",
-                            "PROTECCION GENERAL, REFORZADA PARA LA GUERRA DEL PASADO 1",
+                            "PROTECCION GENERAL",
                             "",
                             40, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
                             false, 0, 0.f,
-                            ShopEquipmentKind::Armor, 180.f, 0.3f, 0.4f,
-                            EquipmentEra::Past, 1
+                            ShopEquipmentKind::Armor, 180.f, 0.3f, 0.4f
                         }
                     }
                 }
