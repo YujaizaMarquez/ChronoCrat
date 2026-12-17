@@ -42,6 +42,7 @@ inline constexpr float WalkableMaximumMapY = MapImageHeight * 0.960f;
 inline constexpr float EnemyMinimumSpawnMapY = MapImageHeight * 0.810f;
 inline constexpr float EnemyMaximumSpawnMapY = MapImageHeight * 0.935f;
 inline constexpr float BodyHalfWidth = 28.f;
+inline constexpr float EnemyEntryArrivalDistance = 10.f;
 inline constexpr float PlayerBulletSpawnOffsetX = 38.f;
 inline constexpr float PlayerBulletSpawnOffsetY = -74.f;
 inline constexpr float PlayerBulletSpeed = 700.f;
