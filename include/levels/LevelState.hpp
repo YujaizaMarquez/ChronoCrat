@@ -11,6 +11,7 @@
 #include "include/levels/LevelState/LevelRewardSystem.hpp"
 #include "include/levels/LevelState/LevelEncounterSystem.hpp"
 #include "include/levels/LevelState/LevelSceneSystem.hpp"
+#include "include/levels/LevelState/PlayerDamageFlash.hpp"
 #include "include/levels/LevelTree.hpp"
 #include <array.hpp>
 #include <memory>
@@ -49,6 +50,7 @@ protected:
     void triggerVictory();
     void triggerMiniBossVictory();
     void triggerDefeat();
+    void setPlayerDamageFlashColor(const sf::Color& color);
     void setBackground(
         const std::string& backgroundPath,
         const LevelWorldBounds& newWorldBounds);
@@ -93,6 +95,8 @@ private:
     bool resultShown = false;
     LevelRewardSystem levelRewardSystem;
     LevelHudRenderer levelHudRenderer;
+    PlayerDamageFlash playerDamageFlash;
+    sf::Color playerDamageFlashColor{220, 30, 30};
     WorldItemManager worldItemManager;
     EraGemRenderer eraGemRenderer;
     EraGemCinematicRenderer eraGemCinematicRenderer;

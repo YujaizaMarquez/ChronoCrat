@@ -6,7 +6,6 @@
 class FinalBossEffects
 {
 public:
-    void initializePlayerHealth(int playerHealth);
     void addPortal(const sf::Vector2f& position, const sf::Color& color);
     void addShieldDrainPulse(
         const sf::Vector2f& start,
@@ -17,10 +16,7 @@ public:
         float maximumRadius);
     void triggerScreenFlash(const sf::Color& color, float duration);
     void clearPortals();
-    void update(
-        float deltaTime,
-        int playerHealth,
-        bool detectPlayerDamage);
+    void update(float deltaTime);
     void drawPortals(sf::RenderWindow& window) const;
     void drawWorldEffects(sf::RenderWindow& window) const;
     void drawScreenEffects(sf::RenderWindow& window) const;
@@ -53,9 +49,6 @@ private:
     Designar::DynArray<TemporalPortal> portals;
     Designar::DynArray<ShieldDrainPulse> shieldPulses;
     Designar::DynArray<ExplosionEffect> explosions;
-    int previousPlayerHp = 0;
-    float damageFlashTimer = 0.f;
-    sf::Color damageFlashColor{220, 30, 30};
     float screenFlashTimer = 0.f;
     sf::Color screenFlashColor{120, 235, 255};
 };

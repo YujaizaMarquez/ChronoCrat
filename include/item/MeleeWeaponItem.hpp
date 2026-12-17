@@ -19,6 +19,8 @@ public:
     void use() override;
     int getMeleeDamage() const;
     float getMeleeRange() const;
+    float getMaximumDurability() const;
+    float getDurabilityFraction() const;
     const std::string& getMeleeWeaponId() const;
     MeleeEraAffinity getEraAffinity() const;
     bool hasEraAffinity(MeleeEraAffinity affinity) const;
@@ -32,4 +34,5 @@ private:
     MeleeEraAffinity eraAffinity;
     int eraBonusPercent;
     bool hasPastAffinity;
+    float maximumDurability;
 };

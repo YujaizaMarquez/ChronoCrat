@@ -2,6 +2,7 @@
 #include "include/GameConfig.hpp"
 #include "include/item/DefensiveEquipmentItem.hpp"
 #include "include/item/Item.hpp"
+#include "include/item/MeleeWeaponItem.hpp"
 #include <algorithm>
 #include <array>
 
@@ -114,8 +115,19 @@ void drawInventoryHud(
                     {left + 18.f * scale, top + 22.f * scale},
                     {42.f * scale, 42.f * scale}));
 
+            float durability = -1.f;
             if (const auto* equipment =
                     dynamic_cast<const DefensiveEquipmentItem*>(item))
+            {
+                durability = equipment->getDurabilityFraction();
+            }
+            else if (const auto* meleeWeapon =
+                         dynamic_cast<const MeleeWeaponItem*>(item))
+            {
+                durability = meleeWeapon->getDurabilityFraction();
+            }
+
+            if (durability >= 0.f)
             {
                 const float barWidth = 42.f * scale;
                 const float barHeight = 4.f * scale;
@@ -127,7 +139,6 @@ void drawInventoryHud(
                 background.setFillColor(sf::Color(35, 35, 35, 230));
                 window.draw(background);
 
-                const float durability = equipment->getDurabilityFraction();
                 sf::RectangleShape bar({
                     barWidth * durability,
                     barHeight

@@ -136,10 +136,9 @@ void Enemy::updateAI(float dt, Player& player)
     sf::Vector2f toPlayer = player.getPosition() - getPosition();
     float distanceToPlayer = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y);
 
-    // Recibir daño del jugador si está atacando en rango
-    if (usesBaseMeleeDamage() && getHp() > 0 && player.isAttacking() &&
-        distanceToPlayer <= player.getAttackRange()) {
-        setHp(getHp() - player.getAttackDamage());
+    if (usesBaseMeleeDamage() && getHp() > 0)
+    {
+        player.attackTarget(*this);
     }
 
     // Actualizar enfriamiento de ataque

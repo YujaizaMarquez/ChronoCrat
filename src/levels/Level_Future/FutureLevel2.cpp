@@ -117,8 +117,6 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
             scale));
     }
 
-    previousPlayerHp = player.getHp();
-
     auto starterWeapon = std::make_unique<Weapon>();
     starterWeapon->setPosition({
         player.getPosition().x + GameConfig::FutureLevel2::WeaponSpawnOffsetX,
@@ -218,25 +216,14 @@ void FutureLevel2::updateLevel(
 
     const bool damagedByBleed = player.didBleedDamageThisUpdate();
 
-    if (player.getHp() < previousPlayerHp)
+    if (damagedByWorm)
     {
-        if (damagedByWorm)
-        {
-            damageFlashColor = sf::Color(150, 75, 35);
-        }
-        else if (damagedByBleed)
-        {
-            damageFlashColor = sf::Color(185, 35, 130);
-        }
-        else
-        {
-            damageFlashColor = sf::Color(220, 30, 30);
-        }
-        damageFlashTimer = 0.22f;
+        setPlayerDamageFlashColor(sf::Color(150, 75, 35));
     }
-
-    previousPlayerHp = player.getHp();
-    damageFlashTimer = std::max(0.f, damageFlashTimer - deltaTime);
+    else if (damagedByBleed)
+    {
+        setPlayerDamageFlashColor(sf::Color(185, 35, 130));
+    }
 
     if (player.isDead() && !playerDefeated)
     {
@@ -373,20 +360,6 @@ void FutureLevel2::drawHud()
             player.getBleedEffectRemainingFraction());
     }
 
-    if (damageFlashTimer > 0.f)
-    {
-        const auto alpha = static_cast<std::uint8_t>((damageFlashTimer / 0.22f) * 110.f);
-        sf::RectangleShape flash({
-            static_cast<float>(windowSize.x),
-            static_cast<float>(windowSize.y)
-        });
-        flash.setFillColor(sf::Color(
-            damageFlashColor.r,
-            damageFlashColor.g,
-            damageFlashColor.b,
-            alpha));
-        window->draw(flash);
-    }
 }
 
 void FutureLevel2::updatePlayerProjectiles(float deltaTime)

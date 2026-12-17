@@ -78,8 +78,6 @@ FutureMiniBoss::FutureMiniBoss(sf::RenderWindow* window, Game* game)
         GameConfig::FutureMiniBoss::PlayerAttackDamage,
         GameConfig::FutureMiniBoss::PlayerAttackRange,
         GameConfig::FutureMiniBoss::PlayerAttackCooldown);
-    effects.initializePlayerHealth(player.getHp());
-
     auto starterWeapon = std::make_unique<Weapon>();
     starterWeapon->setPosition({
         player.getPosition().x + GameConfig::FutureMiniBoss::WeaponSpawnOffsetX,
@@ -170,7 +168,7 @@ void FutureMiniBoss::updateLevel(
             effects.triggerScreenFlash(sf::Color(255, 250, 230), 0.35f);
         }
 
-        effects.update(deltaTime, player.getHp(), false);
+        effects.update(deltaTime);
 
         if (events.defeatFinished)
         {
@@ -264,7 +262,7 @@ void FutureMiniBoss::updateLevel(
 
     updatePlayerProjectiles(deltaTime);
     orbitalStrikeSystem.update(deltaTime, player, playerDefeated);
-    effects.update(deltaTime, player.getHp(), true);
+    effects.update(deltaTime);
 
     if (!chavezneitorReinforcement.hasStarted())
     {

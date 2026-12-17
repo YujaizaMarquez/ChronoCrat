@@ -68,6 +68,7 @@ private:
     Inventory inventory;
     PlayerStatusEffectSystem statusEffectSystem;
     std::size_t selectedInventorySlot = 0;
+    std::unordered_set<const Entity*> attackedTargetsThisFrame;
     std::unordered_set<std::string> grantedEquipmentIds;
     Designar::DynArray<std::string> savedInventoryIds;
     Designar::DynArray<std::string> defeatedBosses;

@@ -50,9 +50,6 @@ private:
     sf::FloatRect worldBounds;
     float steamAnimTime = 0.f;
     float steamDamageTimer = 0.f;
-    float damageFlashTimer = 0.f;
-    sf::Color damageFlashColor{220, 30, 30};
-    int previousPlayerHp = 0;
 
     bool levelCompleted = false;
     bool playerDefeated = false;

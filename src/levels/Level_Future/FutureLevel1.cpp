@@ -106,8 +106,6 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
     {
         radioactiveVents.append({vent.mapX * scale, vent.mapY * scale});
     }
-    previousPlayerHp = player.getHp();
-
     auto starterWeapon = std::make_unique<Weapon>();
     starterWeapon->setPosition({
         player.getPosition().x + GameConfig::FutureLevel1::WeaponSpawnOffsetX,
@@ -192,16 +190,10 @@ void FutureLevel1::updateLevel(
     updateRadioactiveVents(deltaTime);
     const bool damagedBySteam = player.getHp() < hpBeforeSteam;
 
-    if (player.getHp() < previousPlayerHp)
+    if (damagedBySteam)
     {
-        damageFlashColor = damagedBySteam
-            ? sf::Color(90, 230, 70)
-            : sf::Color(220, 30, 30);
-        damageFlashTimer = 0.22f;
+        setPlayerDamageFlashColor(sf::Color(90, 230, 70));
     }
-
-    previousPlayerHp = player.getHp();
-    damageFlashTimer = std::max(0.f, damageFlashTimer - deltaTime);
 
     if (const std::optional<int> completedEncounter =
             enemyEncounterManager.completeEncounterIfEmpty())
@@ -294,20 +286,6 @@ void FutureLevel1::drawHud()
         CombatHudRenderer::drawAmmoCounter(*window, weapon->getAmmo());
     }
 
-    if (damageFlashTimer > 0.f)
-    {
-        const auto alpha = static_cast<std::uint8_t>((damageFlashTimer / 0.22f) * 110.f);
-        sf::RectangleShape flash({
-            static_cast<float>(windowSize.x),
-            static_cast<float>(windowSize.y)
-        });
-        flash.setFillColor(sf::Color(
-            damageFlashColor.r,
-            damageFlashColor.g,
-            damageFlashColor.b,
-            alpha));
-        window->draw(flash);
-    }
 }
 
 void FutureLevel1::updatePlayerProjectiles(float deltaTime)

@@ -3,11 +3,6 @@
 #include <algorithm>
 #include <cstdint>
 
-void FutureMiniBossEffects::initializePlayerHealth(int playerHealth)
-{
-    previousPlayerHp = playerHealth;
-}
-
 void FutureMiniBossEffects::addExplosion(
     const sf::Vector2f& position,
     float duration,
@@ -24,10 +19,7 @@ void FutureMiniBossEffects::triggerScreenFlash(
     screenFlashTimer = duration;
 }
 
-void FutureMiniBossEffects::update(
-    float deltaTime,
-    int playerHealth,
-    bool detectPlayerDamage)
+void FutureMiniBossEffects::update(float deltaTime)
 {
     for (std::size_t index = 0; index < explosions.size();)
     {
@@ -42,17 +34,6 @@ void FutureMiniBossEffects::update(
         }
     }
 
-    if (detectPlayerDamage)
-    {
-        if (playerHealth < previousPlayerHp)
-        {
-            damageFlashColor = sf::Color(220, 30, 30);
-            damageFlashTimer = 0.22f;
-        }
-        previousPlayerHp = playerHealth;
-    }
-
-    damageFlashTimer = std::max(0.f, damageFlashTimer - deltaTime);
     screenFlashTimer = std::max(0.f, screenFlashTimer - deltaTime);
 }
 
@@ -85,22 +66,6 @@ void FutureMiniBossEffects::drawWorldEffects(sf::RenderWindow& window) const
 void FutureMiniBossEffects::drawScreenEffects(sf::RenderWindow& window) const
 {
     const sf::Vector2u windowSize = window.getSize();
-    if (damageFlashTimer > 0.f)
-    {
-        const auto alpha =
-            static_cast<std::uint8_t>((damageFlashTimer / 0.22f) * 110.f);
-        sf::RectangleShape flash({
-            static_cast<float>(windowSize.x),
-            static_cast<float>(windowSize.y)
-        });
-        flash.setFillColor(sf::Color(
-            damageFlashColor.r,
-            damageFlashColor.g,
-            damageFlashColor.b,
-            alpha));
-        window.draw(flash);
-    }
-
     if (screenFlashTimer > 0.f)
     {
         const auto alpha = static_cast<std::uint8_t>(

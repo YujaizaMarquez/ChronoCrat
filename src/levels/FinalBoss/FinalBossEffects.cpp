@@ -6,11 +6,6 @@
 #include <cmath>
 #include <cstdint>
 
-void FinalBossEffects::initializePlayerHealth(int playerHealth)
-{
-    previousPlayerHp = playerHealth;
-}
-
 void FinalBossEffects::addPortal(
     const sf::Vector2f& position,
     const sf::Color& color)
@@ -56,10 +51,7 @@ void FinalBossEffects::clearPortals()
     portals.clear();
 }
 
-void FinalBossEffects::update(
-    float deltaTime,
-    int playerHealth,
-    bool detectPlayerDamage)
+void FinalBossEffects::update(float deltaTime)
 {
     for (std::size_t index = 0; index < portals.size();)
     {
@@ -100,16 +92,6 @@ void FinalBossEffects::update(
         }
     }
 
-    if (detectPlayerDamage)
-    {
-        if (playerHealth < previousPlayerHp)
-        {
-            damageFlashTimer = 0.22f;
-        }
-        previousPlayerHp = playerHealth;
-    }
-
-    damageFlashTimer = std::max(0.f, damageFlashTimer - deltaTime);
     screenFlashTimer = std::max(0.f, screenFlashTimer - deltaTime);
 }
 
@@ -198,22 +180,6 @@ void FinalBossEffects::drawWorldEffects(sf::RenderWindow& window) const
 void FinalBossEffects::drawScreenEffects(sf::RenderWindow& window) const
 {
     const sf::Vector2u windowSize = window.getSize();
-    if (damageFlashTimer > 0.f)
-    {
-        const auto alpha =
-            static_cast<std::uint8_t>((damageFlashTimer / 0.22f) * 110.f);
-        sf::RectangleShape flash({
-            static_cast<float>(windowSize.x),
-            static_cast<float>(windowSize.y)
-        });
-        flash.setFillColor(sf::Color(
-            damageFlashColor.r,
-            damageFlashColor.g,
-            damageFlashColor.b,
-            alpha));
-        window.draw(flash);
-    }
-
     if (screenFlashTimer > 0.f)
     {
         const auto alpha = static_cast<std::uint8_t>(

@@ -171,6 +171,12 @@ inline constexpr int MagazineCapacity = 30;
 inline constexpr float FireInterval = 0.18f;
 }
 
+namespace MeleeWeapon
+{
+inline constexpr float MaximumDurability = 100.f;
+inline constexpr float DurabilityPerUse = 5.f;
+}
+
 namespace Medkit
 {
 inline constexpr char ImagePath[] = "";

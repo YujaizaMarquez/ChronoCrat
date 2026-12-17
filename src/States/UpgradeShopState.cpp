@@ -4,6 +4,7 @@
 #include "include/levels/LevelState.hpp"
 #include "include/item/DefensiveEquipmentItem.hpp"
 #include "include/item/ItemFactory.hpp"
+#include "include/item/MeleeWeaponItem.hpp"
 #include "include/item/Weapon.hpp"
 #include <algorithm>
 #include <array>
@@ -489,24 +490,27 @@ void UpgradeShopState::draw()
             1.5f * interfaceScale,
             sf::Color(210, 216, 225));
 
-        static constexpr std::array<const char*, 5> slotNames{
-            "ARMAS", "SALUD", "POCIONES", "MELEE", "EQUIPO"
+        static constexpr std::array<const char*, 4> slotNames{
+            "ARMAS", "SALUD", "MELEE", "EQUIPO"
         };
         Inventory* inventory = activeLevel == nullptr
             ? nullptr
             : &activeLevel->getPlayerInventory();
         const float gap = 10.f * interfaceScale;
         const float cardWidth =
-            (detailsBounds.size.x - gap * 4.f) / 5.f;
+            (detailsBounds.size.x - gap * 3.f) / 4.f;
         const float cardHeight = 210.f * interfaceScale;
         const float cardTop =
             detailsBounds.position.y + 72.f * interfaceScale;
 
-        for (std::size_t slot = 0; slot < slotNames.size(); ++slot)
+        for (std::size_t displaySlot = 0;
+             displaySlot < slotNames.size();
+             ++displaySlot)
         {
+            const std::size_t slot = displaySlot;
             const float cardLeft =
                 detailsBounds.position.x +
-                static_cast<float>(slot) * (cardWidth + gap);
+                static_cast<float>(displaySlot) * (cardWidth + gap);
             sf::RectangleShape card({
                 cardWidth,
                 cardHeight
@@ -518,7 +522,8 @@ void UpgradeShopState::draw()
             window->draw(card);
 
             drawPixelText(
-                std::to_string(slot + 1) + " " + slotNames[slot],
+                std::to_string(displaySlot + 1) + " " +
+                    slotNames[displaySlot],
                 {cardLeft + cardWidth * 0.5f,
                  cardTop + 26.f * interfaceScale},
                 1.4f * interfaceScale,
@@ -571,9 +576,10 @@ void UpgradeShopState::draw()
                             "BOTIQUIN +" + std::to_string(healAmount));
                     }
                 }
-                else if (slot == 3 || slot == 4)
+                else if (displaySlot == 2 || displaySlot == 3)
                 {
-                    const std::size_t categoryIndex = slot == 3 ? 1 : 2;
+                    const std::size_t categoryIndex =
+                        displaySlot == 2 ? 1 : 2;
                     const std::string& categoryId =
                         categories[categoryIndex];
                     const auto category = catalog.find(categoryId);
@@ -598,11 +604,37 @@ void UpgradeShopState::draw()
                 }
             }
 
-            const std::size_t itemCount = inventory == nullptr
-                ? persistentItemNames.size()
-                : inventory->countAt(slot);
-            const Item* topItem =
-                inventory == nullptr ? nullptr : inventory->get(slot);
+            std::size_t itemCount = persistentItemNames.size();
+            const Item* topItem = nullptr;
+            if (inventory != nullptr && displaySlot == 2)
+            {
+                itemCount = 0;
+                for (const std::unique_ptr<Item>& item :
+                     inventory->getItems())
+                {
+                    const auto* meleeWeapon =
+                        dynamic_cast<const MeleeWeaponItem*>(item.get());
+                    if (meleeWeapon == nullptr)
+                    {
+                        continue;
+                    }
+
+                    ++itemCount;
+                    const auto* currentTop =
+                        dynamic_cast<const MeleeWeaponItem*>(topItem);
+                    if (currentTop == nullptr ||
+                        meleeWeapon->getMeleeDamage() >
+                            currentTop->getMeleeDamage())
+                    {
+                        topItem = meleeWeapon;
+                    }
+                }
+            }
+            else if (inventory != nullptr)
+            {
+                itemCount = inventory->countAt(slot);
+                topItem = inventory->get(slot);
+            }
             std::string itemName = "VACIO";
 
             if (topItem != nullptr)
@@ -634,7 +666,24 @@ void UpgradeShopState::draw()
                     itemName = "POTION";
                     break;
                 case ItemType::MeleeWeapon:
-                    itemName = "ARMA MELEE";
+                    if (const auto* meleeWeapon =
+                            dynamic_cast<const MeleeWeaponItem*>(topItem))
+                    {
+                        const auto category = shopSystem.getCatalog().find(
+                            ShopUpgradeIds::MeleeWeapons);
+                        if (category != shopSystem.getCatalog().end())
+                        {
+                            const auto definition = category->second.find(
+                                meleeWeapon->getMeleeWeaponId());
+                            itemName = definition == category->second.end()
+                                ? meleeWeapon->getMeleeWeaponId()
+                                : definition->second.name;
+                        }
+                        else
+                        {
+                            itemName = meleeWeapon->getMeleeWeaponId();
+                        }
+                    }
                     break;
                 case ItemType::Mask:
                     itemName = "MASCARA";
@@ -727,6 +776,28 @@ void UpgradeShopState::draw()
                         {cardLeft + cardWidth * 0.5f,
                          cardTop + 178.f * interfaceScale},
                         1.15f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                }
+                else if (const auto* meleeWeapon =
+                             dynamic_cast<const MeleeWeaponItem*>(topItem))
+                {
+                    drawPixelText(
+                        "DANO " +
+                            std::to_string(meleeWeapon->getMeleeDamage()),
+                        {cardLeft + cardWidth * 0.5f,
+                         cardTop + 150.f * interfaceScale},
+                        1.15f * interfaceScale,
+                        sf::Color(220, 225, 233));
+                    drawPixelText(
+                        "DURABILIDAD " +
+                            std::to_string(static_cast<int>(
+                                meleeWeapon->getDurability())) +
+                            "/" +
+                            std::to_string(static_cast<int>(
+                                meleeWeapon->getMaximumDurability())),
+                        {cardLeft + cardWidth * 0.5f,
+                         cardTop + 178.f * interfaceScale},
+                        1.05f * interfaceScale,
                         sf::Color(220, 225, 233));
                 }
                 else if (const auto* equipment =

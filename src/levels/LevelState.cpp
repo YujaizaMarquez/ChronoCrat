@@ -80,10 +80,17 @@ void LevelState::update(float deltaTime)
 
     eraGemCinematicSystem.updatePortalAnimation(deltaTime);
 
+    const int previousPlayerHealth = getPlayer().getHp();
+    playerDamageFlashColor = sf::Color(220, 30, 30);
     updateLevel(
         deltaTime,
         isPlayerMovementBlocked(),
         getActiveArenaBounds());
+    playerDamageFlash.update(
+        deltaTime,
+        previousPlayerHealth,
+        getPlayer().getHp(),
+        playerDamageFlashColor);
     if (game != nullptr &&
         !resultShown &&
         eraGemCinematicSystem.updateFragment(
@@ -215,6 +222,7 @@ void LevelState::draw()
     drawHealingNotice();
     window->setView(window->getDefaultView());
     drawHud();
+    playerDamageFlash.draw(*window);
     const Player& player = getPlayer();
     drawInventoryHud(
         *window,
@@ -372,6 +380,11 @@ void LevelState::triggerDefeat()
         game,
         *this,
         LevelResultState::Result::Defeat));
+}
+
+void LevelState::setPlayerDamageFlashColor(const sf::Color& color)
+{
+    playerDamageFlashColor = color;
 }
 
 void LevelState::setBackground(

@@ -11,19 +11,27 @@ MeleeWeaponItem::MeleeWeaponItem(
     int frameWidth,
     int frameHeight,
     bool hasPastAffinity)
-    : Item(ItemType::MeleeWeapon, 0.f, static_cast<float>(damage),
-           frameWidth, frameHeight),
+    : Item(
+          ItemType::MeleeWeapon,
+          GameConfig::MeleeWeapon::MaximumDurability,
+          static_cast<float>(damage),
+          frameWidth,
+          frameHeight),
       weaponId(weaponId),
       baseDamage(std::max(0, damage)),
       meleeRange(std::max(0.f, range)),
       eraAffinity(eraAffinity),
       eraBonusPercent(std::max(0, eraBonusPercent)),
-      hasPastAffinity(hasPastAffinity)
+      hasPastAffinity(hasPastAffinity),
+      maximumDurability(GameConfig::MeleeWeapon::MaximumDurability)
 {
 }
 
 void MeleeWeaponItem::use()
 {
+    durability = std::max(
+        0.f,
+        durability - GameConfig::MeleeWeapon::DurabilityPerUse);
 }
 
 int MeleeWeaponItem::getMeleeDamage() const
@@ -34,6 +42,16 @@ int MeleeWeaponItem::getMeleeDamage() const
 float MeleeWeaponItem::getMeleeRange() const
 {
     return meleeRange;
+}
+
+float MeleeWeaponItem::getMaximumDurability() const
+{
+    return maximumDurability;
+}
+
+float MeleeWeaponItem::getDurabilityFraction() const
+{
+    return std::clamp(durability / maximumDurability, 0.f, 1.f);
 }
 
 const std::string& MeleeWeaponItem::getMeleeWeaponId() const

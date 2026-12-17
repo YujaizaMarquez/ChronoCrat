@@ -294,6 +294,7 @@ void Player::update(float deltaTime, bool inputEnabled)
 {
     statusEffectSystem.update(*this, deltaTime);
     attackingThisFrame = false;
+    attackedTargetsThisFrame.clear();
     healNoticeRemaining = std::max(
         0.f,
         healNoticeRemaining - std::max(0.f, deltaTime));
@@ -637,14 +638,20 @@ bool Player::blockVirusHazard()
 
 bool Player::attackTarget(Entity& target)
 {
-    if (!attackingThisFrame || target.getHp() <= 0) return false;
+    if (!attackingThisFrame || target.getHp() <= 0 ||
+        attackedTargetsThisFrame.find(&target) !=
+            attackedTargetsThisFrame.end())
+    {
+        return false;
+    }
 
     sf::Vector2f diff = target.getPosition() - getPosition();
     float dist = std::sqrt(diff.x * diff.x + diff.y * diff.y);
     int damage = attackDamage;
     float range = attackRange;
-    if (const auto* meleeWeapon = dynamic_cast<const MeleeWeaponItem*>(
-            inventory.get(selectedInventorySlot)))
+    auto* meleeWeapon = dynamic_cast<MeleeWeaponItem*>(
+        inventory.get(selectedInventorySlot));
+    if (meleeWeapon != nullptr)
     {
         damage = meleeWeapon->getMeleeDamage();
         range = meleeWeapon->getMeleeRange();
@@ -652,6 +659,15 @@ bool Player::attackTarget(Entity& target)
 
     if (dist <= range) {
         target.setHp(target.getHp() - damage);
+        attackedTargetsThisFrame.insert(&target);
+        if (meleeWeapon != nullptr)
+        {
+            meleeWeapon->use();
+            if (meleeWeapon->getDurability() <= 0.f)
+            {
+                inventory.removeItem(meleeWeapon);
+            }
+        }
         return true;
     }
     return false;

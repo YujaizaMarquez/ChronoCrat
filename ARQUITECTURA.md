@@ -100,6 +100,7 @@
   - [`include/levels/LevelState/EraGemRenderState.hpp`](include/levels/LevelState/EraGemRenderState.hpp)
   - [`include/levels/LevelState/EraGemRenderer.hpp`](include/levels/LevelState/EraGemRenderer.hpp) / [`src/levels/LevelState/EraGemRenderer.cpp`](src/levels/LevelState/EraGemRenderer.cpp)
   - [`include/levels/LevelState/EraGemCinematicRenderer.hpp`](include/levels/LevelState/EraGemCinematicRenderer.hpp) / [`src/levels/LevelState/EraGemCinematicRenderer.cpp`](src/levels/LevelState/EraGemCinematicRenderer.cpp)
+  - [`include/levels/LevelState/PlayerDamageFlash.hpp`](include/levels/LevelState/PlayerDamageFlash.hpp) / [`src/levels/LevelState/PlayerDamageFlash.cpp`](src/levels/LevelState/PlayerDamageFlash.cpp)
   - [`include/levels/LevelState/LevelRewardSystem.hpp`](include/levels/LevelState/LevelRewardSystem.hpp) / [`src/levels/LevelState/LevelRewardSystem.cpp`](src/levels/LevelState/LevelRewardSystem.cpp)
   - [`include/levels/LevelState/LevelHudRenderer.hpp`](include/levels/LevelState/LevelHudRenderer.hpp) / [`src/levels/LevelState/LevelHudRenderer.cpp`](src/levels/LevelState/LevelHudRenderer.cpp)
   - [`include/levels/LevelState/LevelEncounterSystem.hpp`](include/levels/LevelState/LevelEncounterSystem.hpp) / [`src/levels/LevelState/LevelEncounterSystem.cpp`](src/levels/LevelState/LevelEncounterSystem.cpp)
@@ -208,10 +209,11 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
   - La propiedad (`std::unique_ptr<Item>`) reside en un `std::vector`, mientras que los **4 slots** visibles usan max-heaps (`Designar::DynHeap<Item*, ItemPriorityComparator>`):
     - **Slot 0**: Armas de fuego (`Weapon`), ordenadas por daño o munición según `WeaponInventoryOrder`.
     - **Slot 1**: Botiquines (`Medkit`), con curación aleatoria entre `20` y `100` HP (y gráfico procedural de respaldo).
-    - **Slot 2**: Armas cuerpo a cuerpo (`BoneItem`, `KnifeItem`, `SwordItem`, `AxeItem`, iconos `32x16` generados proceduralmente y +50% de daño en su era afín).
+    - **Slot 2**: Armas cuerpo a cuerpo (`BoneItem`, `KnifeItem`, `SwordItem`, `AxeItem`, iconos `32x16` generados proceduralmente y +50% de daño en su era afín), ordenadas por daño; `StaminaPotion` también puede ocupar este slot con menor prioridad.
     - **Slot 3**: Equipo defensivo (`DefensiveEquipmentItem`: escudos de madera/metal, armadura con iconos `16x16` procedurales, y `MaskItem` para el virus de Presente 1).
   - `GrayPotion`, `OrangePotion` y `CoinItem` no se insertan en esos 4 heaps.
-- **`InventoryHud`**: Renderiza las 4 casillas centradas abajo con numeración de 7 segmentos y barra de durabilidad coloreada para el equipo defensivo.
+- **`InventoryHud`**: Renderiza las 4 casillas centradas abajo con numeración de 7 segmentos y barra de durabilidad coloreada para el equipo defensivo y las armas melee.
+- Las armas melee duran `100` puntos y pierden `5` por golpe acertado; `Inventory` las prioriza por daño y retira cada arma al agotarse para que pase la siguiente.
 - **`ItemFactory`**: Crea instancias de `Weapon` y de las 4 subclases de `MeleeWeaponItem`.
 
 ### 3.5 Enemigos, IA y Rol de los JSON (`include/enemies/`, `data/`)
@@ -227,7 +229,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
 
 ### 3.6 Niveles (`include/levels/`, `src/levels/`)
 **`LevelState`** implementa el bucle común de nivel bajo el patrón *Template Method* (`update`, `handleEvent` y `draw` son `final`):
-- Coordina la progresión y los sistemas comunes del jugador. `LevelSceneSystem` gestiona fondo, límites, cámara y seguimiento del jugador. `LevelEncounterSystem` administra estados, triggers y bloqueo genérico de arenas, invocando el callback de spawn de cada nivel; los directores por nivel conservan la definición y preparación de encuentros. `LevelRewardSystem` gestiona monedas del mundo, recogidas, avisos temporales y reglas de drops; `LevelHudRenderer` dibuja el contador y avisos numéricos compartidos. `EraGemCinematicSystem` gestiona el fragmento y las fases de la cinemática; `EraGemRenderer` dibuja el fragmento y los visuales de gema reutilizables; `EraGemCinematicRenderer` dibuja la cinemática, el portal y sus overlays a partir de `EraGemRenderState`. `LevelState` conecta los componentes y procesa la progresión del juego y la transición al jefe final.
+- Coordina la progresión y los sistemas comunes del jugador. `LevelSceneSystem` gestiona fondo, límites, cámara y seguimiento del jugador. `LevelEncounterSystem` administra estados, triggers y bloqueo genérico de arenas, invocando el callback de spawn de cada nivel; los directores por nivel conservan la definición y preparación de encuentros. `LevelRewardSystem` gestiona monedas del mundo, recogidas, avisos temporales y reglas de drops; `LevelHudRenderer` dibuja el contador y avisos numéricos compartidos. `PlayerDamageFlash` detecta la pérdida de vida durante la actualización de cualquier nivel y dibuja el destello de pantalla compartido. `EraGemCinematicSystem` gestiona el fragmento y las fases de la cinemática; `EraGemRenderer` dibuja el fragmento y los visuales de gema reutilizables; `EraGemCinematicRenderer` dibuja la cinemática, el portal y sus overlays a partir de `EraGemRenderState`. `LevelState` conecta los componentes y procesa la progresión del juego y la transición al jefe final.
 
 | Era | Nivel | Clase | Mecánicas principales |
 | :--- | :--- | :--- | :--- |

@@ -39,9 +39,6 @@ private:
     Designar::DynArray<GiantWorm> giantWorms;
 
     sf::FloatRect worldBounds;
-    float damageFlashTimer = 0.f;
-    sf::Color damageFlashColor{220, 30, 30};
-    int previousPlayerHp = 0;
 
     bool levelCompleted = false;
     bool playerDefeated = false;

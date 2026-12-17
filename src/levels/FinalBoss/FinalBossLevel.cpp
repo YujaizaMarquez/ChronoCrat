@@ -74,8 +74,6 @@ FinalBossLevel::FinalBossLevel(sf::RenderWindow* window, Game* game)
         GameConfig::FinalBoss::PlayerAttackDamage,
         GameConfig::FinalBoss::PlayerAttackRange,
         GameConfig::FinalBoss::PlayerAttackCooldown);
-    effects.initializePlayerHealth(player.getHp());
-
     auto starterWeapon = std::make_unique<Weapon>();
     starterWeapon->setPosition({
         player.getPosition().x + GameConfig::FinalBoss::WeaponSpawnOffsetX,
@@ -153,7 +151,7 @@ void FinalBossLevel::updateLevel(
         const bool defeatCinematicFinished =
             encounterFlow.isDefeatCinematicActive() &&
             encounterFlow.updateDefeatCinematic(deltaTime, effects);
-        effects.update(deltaTime, player.getHp(), false);
+        effects.update(deltaTime);
 
         if (defeatCinematicFinished && !levelCompleted)
         {
@@ -273,7 +271,7 @@ void FinalBossLevel::updateLevel(
         targets,
         collisionSystem.getProjectileAreas(),
         worldBounds);
-    effects.update(deltaTime, player.getHp(), true);
+    effects.update(deltaTime);
 }
 
 void FinalBossLevel::spawnTemporalPortals(
