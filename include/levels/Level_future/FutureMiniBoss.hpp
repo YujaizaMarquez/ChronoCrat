@@ -1,14 +1,14 @@
 #pragma once
 
-#include "include/enemies/shared/Bullet.hpp"
-#include "include/enemies/era3/Chavezneitor.hpp"
-#include "include/enemies/shared/Enemy.hpp"
-#include "include/enemies/shared/EnemyFactory.hpp"
 #include "include/Player.hpp"
-#include "include/item/Weapon.hpp"
+#include "include/levels/Level_future/ChavezneitorReinforcement.hpp"
+#include "include/levels/Level_future/FutureMiniBossEncounterDirector.hpp"
+#include "include/levels/Level_future/FutureMiniBossEffects.hpp"
+#include "include/levels/Level_future/FutureMiniBossOrbitalStrikeSystem.hpp"
 #include "include/levels/LevelState.hpp"
-#include <array.hpp>
-#include <memory>
+#include "include/managers/EnemyEncounterManager.hpp"
+#include "include/managers/PlayerWeaponSystem.hpp"
+#include "include/managers/WorldCollisionSystem.hpp"
 
 class FutureMiniBoss final : public LevelState
 {
@@ -28,80 +28,20 @@ protected:
     void spawnEncounter(int encounterIndex, const LevelEncounter& encounter) override;
 
 private:
-    struct EnemyEntrance
-    {
-        Enemy* enemy;
-        sf::Vector2f target;
-    };
-
-    struct OrbitalStrike
-    {
-        sf::Vector2f position;
-        float timer = 0.f;
-        float warningDuration = 1.f;
-        float blastDuration = 0.38f;
-        float radius = 75.f;
-        int damage = 22;
-        bool detonated = false;
-    };
-
-    struct ExplosionEffect
-    {
-        sf::Vector2f position;
-        float timer = 0.f;
-        float duration = 0.42f;
-        float maxRadius = 90.f;
-    };
-
     Player player;
-    EnemyFactory enemyFactory;
-    Designar::DynArray<std::unique_ptr<Enemy>> enemies;
-    Designar::DynArray<EnemyEntrance> enteringEnemies;
-    Designar::DynArray<std::unique_ptr<Weapon>> worldWeapons;
-    Designar::DynArray<Bullet> playerBullets;
-    Designar::DynArray<OrbitalStrike> orbitalStrikes;
-    Designar::DynArray<ExplosionEffect> explosions;
+    EnemyEncounterManager enemyEncounterManager;
+    FutureMiniBossEncounterDirector encounterDirector;
+    ChavezneitorReinforcement chavezneitorReinforcement;
+    FutureMiniBossOrbitalStrikeSystem orbitalStrikeSystem;
+    FutureMiniBossEffects effects;
+    PlayerWeaponSystem playerWeaponSystem;
 
     sf::FloatRect worldBounds;
-    int activeEncounterIndex = -1;
+    WorldCollisionSystem collisionSystem;
     bool levelCompleted = false;
     bool playerDefeated = false;
 
-    Chavezneitor* bossEnemy = nullptr;
-    bool bossFightStarted = false;
-    float bossIntroTimer = 0.f;
-    bool bossDefeatCinematic = false;
-    float bossDefeatTimer = 0.f;
-    float bossDefeatExplosionTick = 0.f;
-    sf::Vector2f bossLastPosition{0.f, 0.f};
-
-    int previousPlayerHp = 0;
-    float damageFlashTimer = 0.f;
-    sf::Color damageFlashColor{220, 30, 30};
-    float screenFlashTimer = 0.f;
-    sf::Color screenFlashColor{255, 240, 200};
-
     void configureNormalDrops();
     void configureBossWaveDrops();
-    void updateWorldWeapons(float deltaTime);
-    void updatePlayerWeapon(float deltaTime);
-    void updatePlayerBullets(float deltaTime);
-    void updateOrbitalStrikes(float deltaTime);
-    void updateExplosions(float deltaTime);
-    void spawnBossReinforcements(
-        const std::optional<LevelArenaBounds>& activeArenaBounds);
-    void spawnOrbitalStrikes(
-        const std::optional<LevelArenaBounds>& activeArenaBounds);
-    void clampToWalkableArea(
-        Entity& entity,
-        const std::optional<LevelArenaBounds>& activeArenaBounds);
-
-    void drawOrbitalStrikes();
-    void drawExplosions();
-    void drawBossHud(const sf::Vector2u& windowSize);
-    void drawPixelText(
-        const std::string& text,
-        const sf::Vector2f& center,
-        float pixelSize,
-        const sf::Color& color);
+    void updatePlayerProjectiles(float deltaTime);
 };

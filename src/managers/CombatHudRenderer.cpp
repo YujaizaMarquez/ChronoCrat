@@ -134,6 +134,30 @@ void CombatHudRenderer::drawHealthBar(
     const sf::Color& outlineColor,
     float outlineThickness)
 {
+    const float fraction = maximumHealth > 0
+        ? static_cast<float>(health) / static_cast<float>(maximumHealth)
+        : 0.f;
+    drawHealthBar(
+        window,
+        position,
+        size,
+        fraction,
+        backgroundColor,
+        healthColor,
+        outlineColor,
+        outlineThickness);
+}
+
+void CombatHudRenderer::drawHealthBar(
+    sf::RenderWindow& window,
+    const sf::Vector2f& position,
+    const sf::Vector2f& size,
+    float healthFraction,
+    const sf::Color& backgroundColor,
+    const sf::Color& healthColor,
+    const sf::Color& outlineColor,
+    float outlineThickness)
+{
     sf::RectangleShape background(size);
     background.setPosition(position);
     background.setFillColor(backgroundColor);
@@ -141,13 +165,7 @@ void CombatHudRenderer::drawHealthBar(
     background.setOutlineThickness(outlineThickness);
     window.draw(background);
 
-    const float fraction = maximumHealth > 0
-        ? std::clamp(
-              static_cast<float>(health) /
-                  static_cast<float>(maximumHealth),
-              0.f,
-              1.f)
-        : 0.f;
+    const float fraction = std::clamp(healthFraction, 0.f, 1.f);
     sf::RectangleShape fill({size.x * fraction, size.y});
     fill.setPosition(position);
     fill.setFillColor(healthColor);

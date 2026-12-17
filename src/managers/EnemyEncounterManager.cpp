@@ -209,6 +209,13 @@ void EnemyEncounterManager::clearLooseEnemies()
     looseEnemies.clear();
 }
 
+void EnemyEncounterManager::clearEncounterEnemies()
+{
+    encounterEnemies.clear();
+    enteringEnemies.clear();
+    bossEnemy = nullptr;
+}
+
 std::optional<int> EnemyEncounterManager::completeEncounterIfEmpty()
 {
     if (activeEncounterIndex < 0 || !encounterEnemies.is_empty())

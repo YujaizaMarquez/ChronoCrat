@@ -54,6 +54,7 @@ public:
         const OnEnemyRemoved& onEnemyRemoved = {},
         const AfterUpdate& afterUpdate = {},
         const ShouldUpdate& shouldUpdate = {});
+    void clearEncounterEnemies();
     void clearLooseEnemies();
 
     std::optional<int> completeEncounterIfEmpty();
