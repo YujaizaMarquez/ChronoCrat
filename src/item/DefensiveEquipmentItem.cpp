@@ -3,6 +3,7 @@
 #include "include/item/MaskItem.hpp"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -155,10 +156,20 @@ void DefensiveEquipmentItem::updateForLevel(EquipmentEra era, int level)
         (era == EquipmentEra::Present && level == 1);
     currentDamageReduction = baseDamageReduction;
 
-    priorityScore = effectiveInCurrentLevel
-        ? static_cast<int>(std::lround(currentDamageReduction * 1000.f)) +
-              static_cast<int>(std::lround(durability * 10.f))
-        : 0;
+    if (!effectiveInCurrentLevel)
+    {
+        priorityScore = 0;
+    }
+    else if (getType() == ItemType::Mask && durability > 0.f)
+    {
+        priorityScore = std::numeric_limits<int>::max();
+    }
+    else
+    {
+        priorityScore =
+            static_cast<int>(std::lround(currentDamageReduction * 1000.f)) +
+            static_cast<int>(std::lround(durability * 10.f));
+    }
 }
 
 int DefensiveEquipmentItem::applyProtection(int incomingDamage)
