@@ -1,11 +1,12 @@
 #pragma once
 
-#include "include/enemies/shared/Bullet.hpp"
-#include "include/enemies/shared/EnemyFactory.hpp"
 #include "include/Player.hpp"
 #include "include/levels/LevelState.hpp"
+#include "include/levels/Level_future/FutureLevel1EncounterDirector.hpp"
+#include "include/managers/EnemyEncounterManager.hpp"
+#include "include/managers/PlayerWeaponSystem.hpp"
+#include "include/managers/WorldCollisionSystem.hpp"
 #include <array.hpp>
-#include <memory>
 #include <optional>
 
 class FutureLevel1 final : public LevelState
@@ -26,12 +27,6 @@ protected:
     void spawnEncounter(int encounterIndex, const LevelEncounter& encounter) override;
 
 private:
-    struct EnemyEntrance
-    {
-        Enemy* enemy;
-        sf::Vector2f target;
-    };
-
     struct SteamParticle
     {
         sf::Vector2f origin;
@@ -45,14 +40,12 @@ private:
     };
 
     Player player;
-    EnemyFactory enemyFactory;
-    Designar::DynArray<std::unique_ptr<Enemy>> enemies;
-    Designar::DynArray<EnemyEntrance> enteringEnemies;
-    Designar::DynArray<Bullet> playerBullets;
-    Designar::DynArray<std::unique_ptr<Item>> worldWeapons;
+    FutureLevel1EncounterDirector encounterDirector;
+    EnemyEncounterManager enemyEncounterManager;
+    PlayerWeaponSystem playerWeaponSystem;
+    WorldCollisionSystem collisionSystem;
     Designar::DynArray<sf::Vector2f> radioactiveVents;
     Designar::DynArray<SteamParticle> steamParticles;
-    Designar::DynArray<sf::FloatRect> vehicleCollisionAreas;
 
     sf::FloatRect worldBounds;
     float steamAnimTime = 0.f;
@@ -61,16 +54,10 @@ private:
     sf::Color damageFlashColor{220, 30, 30};
     int previousPlayerHp = 0;
 
-    int activeEncounterIndex = -1;
     bool levelCompleted = false;
     bool playerDefeated = false;
 
-    void clampToWalkableArea(
-        Entity& entity,
-        const std::optional<LevelArenaBounds>& activeArenaBounds);
-    void updateWorldWeapons(float deltaTime);
-    void updatePlayerWeapon(float deltaTime);
-    void updatePlayerBullets(float deltaTime);
+    void updatePlayerProjectiles(float deltaTime);
     void updateRadioactiveVents(float deltaTime);
     void drawRadioactiveVents();
 };

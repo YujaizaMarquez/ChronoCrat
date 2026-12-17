@@ -1,23 +1,30 @@
 #include "include/levels/Level_future/FutureLevel1.hpp"
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
-#include "include/enemies/era3/Robot.hpp"
 #include "include/managers/CombatHudRenderer.hpp"
 #include "include/item/Weapon.hpp"
 #include "include/item/Medkit.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <random>
-#include <stdexcept>
 #include <utility>
 
 namespace
 {
-const Designar::DynArray<sf::FloatRect>& getNoCollisionAreas()
+PlayerWeaponSystem::Config makePlayerWeaponSystemConfig()
 {
-    static const Designar::DynArray<sf::FloatRect> emptyAreas;
-    return emptyAreas;
+    return {
+        GameConfig::FutureLevel1::PlayerBulletSpawnOffsetX,
+        GameConfig::FutureLevel1::PlayerBulletSpawnOffsetY,
+        GameConfig::FutureLevel1::PlayerBulletSpeed,
+        GameConfig::FutureLevel1::PlayerBulletColor,
+        GameConfig::Bullet::Radius,
+        GameConfig::FutureLevel1::EquippedWeaponFacingOffset,
+        GameConfig::FutureLevel1::EquippedWeaponHeightOffset
+    };
 }
 
 float getWorldScale(const sf::RenderWindow* window)
@@ -38,68 +45,6 @@ LevelWorldBounds getWorldBounds(const sf::RenderWindow* window)
     };
 }
 
-LevelEncounter createRobotArena(
-    const GameConfig::FutureLevel1::ArenaLayout& layout,
-    float scale)
-{
-    LevelEncounter encounter{
-        LevelEncounter::Type::Wave,
-        LevelEncounter::Trigger::AtPosition,
-        layout.minimumMapX * scale,
-        Designar::DynArray<LevelEnemySpawn>()
-    };
-    encounter.arenaBounds = LevelArenaBounds{
-        layout.minimumMapX * scale,
-        layout.maximumMapX * scale
-    };
-
-    const std::size_t columns = std::max<std::size_t>(
-        1,
-        static_cast<std::size_t>(
-            std::ceil(std::sqrt(static_cast<float>(layout.robotCount)))));
-    const std::size_t rows =
-        (layout.robotCount + columns - 1) / columns;
-    const float minimumSpawnX = layout.spawnMinimumMapX;
-    const float maximumSpawnX = layout.spawnMaximumMapX;
-    const float minimumSpawnY = GameConfig::FutureLevel1::EnemyMinimumSpawnMapY;
-    const float maximumSpawnY = GameConfig::FutureLevel1::EnemyMaximumSpawnMapY;
-
-    for (std::size_t index = 0; index < layout.robotCount; ++index)
-    {
-        const std::size_t column = index % columns;
-        const std::size_t row = index / columns;
-        const float mapX = columns == 1
-            ? (minimumSpawnX + maximumSpawnX) / 2.f
-            : minimumSpawnX +
-                  (maximumSpawnX - minimumSpawnX) *
-                      static_cast<float>(column) /
-                  static_cast<float>(columns - 1);
-        const float mapY = rows == 1
-            ? (minimumSpawnY + maximumSpawnY) / 2.f
-            : minimumSpawnY +
-                  (maximumSpawnY - minimumSpawnY) *
-                      static_cast<float>(row) /
-                  static_cast<float>(rows - 1);
-
-        encounter.enemies.append({
-            "robot",
-            {mapX * scale, mapY * scale}
-        });
-    }
-
-    return encounter;
-}
-
-Designar::DynArray<LevelEncounter> createFutureLevel1Encounters(
-    const sf::RenderWindow* window)
-{
-    const float scale = getWorldScale(window);
-    Designar::DynArray<LevelEncounter> encounters;
-    encounters.append(createRobotArena(GameConfig::FutureLevel1::FirstArena, scale));
-    encounters.append(createRobotArena(GameConfig::FutureLevel1::SecondArena, scale));
-    encounters.append(createRobotArena(GameConfig::FutureLevel1::ThirdArena, scale));
-    return encounters;
-}
 }
 
 FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
@@ -107,7 +52,7 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
           window,
           game,
           GameConfig::FutureLevel1::BackgroundPath,
-          createFutureLevel1Encounters(window),
+          FutureLevel1EncounterDirector::createEncounters(window),
           getWorldBounds(window))
 {
     const LevelWorldBounds bounds = getWorldBounds(window);
@@ -116,13 +61,30 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
         bounds.maximum - bounds.minimum);
 
     const float scale = getWorldScale(window);
-    for (const GameConfig::Rect& area :
-         GameConfig::FutureLevel1::VehicleCollisionAreas)
+    std::array<
+        GameConfig::CollisionObstacle,
+        GameConfig::FutureLevel1::VehicleCollisionAreas.size()> collisionObstacles{};
+    for (std::size_t index = 0;
+         index < GameConfig::FutureLevel1::VehicleCollisionAreas.size();
+         ++index)
     {
-        vehicleCollisionAreas.append(sf::FloatRect(
-            {area.x * scale, area.y * scale},
-            {area.width * scale, area.height * scale}));
+        GameConfig::Rect obstacle =
+            GameConfig::FutureLevel1::VehicleCollisionAreas[index];
+        // WorldCollisionSystem anchors its body at the entity's feet.
+        obstacle.y -= GameConfig::FutureLevel1::FootHalfHeightMap;
+        collisionObstacles[index] = {obstacle, true, false};
     }
+
+    collisionSystem.configure(
+        worldBounds,
+        GameConfig::FutureLevel1::BodyHalfWidth * scale,
+        GameConfig::FutureLevel1::FootHalfHeightMap * 2.f * scale,
+        GameConfig::FutureLevel1::WalkableMinimumMapY * scale,
+        GameConfig::FutureLevel1::WalkableMaximumMapY * scale);
+    collisionSystem.initializeFromObstacles(
+        collisionObstacles.data(),
+        collisionObstacles.size(),
+        scale);
 
     for (const GameConfig::MapPoint& coin :
          GameConfig::FutureLevel1::CoinPositions)
@@ -151,7 +113,7 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
         player.getPosition().x + GameConfig::FutureLevel1::WeaponSpawnOffsetX,
         player.getPosition().y + GameConfig::FutureLevel1::WeaponSpawnOffsetY
     });
-    worldWeapons.append(std::move(starterWeapon));
+    addWorldItem(std::move(starterWeapon));
     setItemPickupRadius(GameConfig::FutureLevel1::WeaponPickupRadius);
     addEnemyDropRule(
         GameConfig::FutureLevel1::MedkitDropChancePercent,
@@ -171,52 +133,8 @@ sf::Vector2f FutureLevel1::getPlayerPosition() const
     return player.getPosition();
 }
 
-void FutureLevel1::handleLevelEvent(sf::Event& event)
+void FutureLevel1::handleLevelEvent(sf::Event&)
 {
-    const auto* keyPressed = event.getIf<sf::Event::KeyPressed>();
-    if (keyPressed == nullptr || playerDefeated)
-    {
-        return;
-    }
-
-    if (keyPressed->code != sf::Keyboard::Key::E ||
-        !player.getInventory().hasSpace())
-    {
-        return;
-    }
-
-    for (std::size_t i = 0; i < worldWeapons.size(); ++i)
-    {
-        if (worldWeapons[i]->tryPickup(
-                player.getPosition(),
-                GameConfig::FutureLevel1::WeaponPickupRadius))
-        {
-            break;
-        }
-    }
-}
-
-void FutureLevel1::updateWorldWeapons(float deltaTime)
-{
-    for (std::size_t i = 0; i < worldWeapons.size();)
-    {
-        worldWeapons[i]->update(deltaTime, player.getPosition());
-        if (worldWeapons[i]->isCollected() && player.getInventory().hasSpace())
-        {
-            if (player.addItem(std::move(worldWeapons[i])))
-            {
-                worldWeapons.remove_pos_closing_breach(i);
-            }
-            else
-            {
-                ++i;
-            }
-        }
-        else
-        {
-            ++i;
-        }
-    }
 }
 
 void FutureLevel1::updateLevel(
@@ -224,8 +142,12 @@ void FutureLevel1::updateLevel(
     bool,
     std::optional<LevelArenaBounds> activeArenaBounds)
 {
+    const sf::Vector2f previousPlayerPosition = player.getPosition();
     player.update(deltaTime, !playerDefeated);
-    clampToWalkableArea(player, activeArenaBounds);
+    collisionSystem.resolveMovement(
+        player,
+        previousPlayerPosition,
+        activeArenaBounds);
 
     if (player.isDead() && !playerDefeated)
     {
@@ -233,75 +155,38 @@ void FutureLevel1::updateLevel(
         triggerDefeat();
     }
 
-    updateWorldWeapons(deltaTime);
-    updatePlayerWeapon(deltaTime);
+    playerWeaponSystem.updateWeapon(
+        player,
+        deltaTime,
+        makePlayerWeaponSystemConfig(),
+        !playerDefeated);
 
-    for (std::size_t index = 0; index < enemies.size();)
-    {
-        Enemy& enemy = *enemies[index];
-        bool entering = false;
-
-        for (std::size_t entranceIndex = 0;
-             entranceIndex < enteringEnemies.size();
-             ++entranceIndex)
-        {
-            EnemyEntrance& entrance = enteringEnemies[entranceIndex];
-            if (entrance.enemy != &enemy)
-            {
-                continue;
-            }
-
-            if (enemy.getHp() <= 0)
-            {
-                enteringEnemies.remove_pos_closing_breach(entranceIndex);
-                break;
-            }
-
-            const sf::Vector2f difference = entrance.target - enemy.getPosition();
-            const float distance =
-                std::sqrt(difference.x * difference.x + difference.y * difference.y);
-            if (distance <= GameConfig::FutureLevel1::EnemyEntryArrivalDistance)
-            {
-                enemy.setPosition(entrance.target);
-                enemy.move({0.f, 0.f}, deltaTime);
-                enteringEnemies.remove_pos_closing_breach(entranceIndex);
-            }
-            else
-            {
-                enemy.move(difference / distance, deltaTime);
-                clampToWalkableArea(enemy, activeArenaBounds);
-                enemy.update(deltaTime);
-            }
-
-            entering = true;
-            break;
-        }
-
-        if (!entering)
-        {
-            enemy.updateAI(deltaTime, player);
-            clampToWalkableArea(enemy, activeArenaBounds);
-        }
-
-        if (!playerDefeated)
-        {
-            player.attackTarget(enemy);
-        }
-
-        if (enemy.isDead())
+    enemyEncounterManager.updateEncounterEnemies(
+        deltaTime,
+        player,
+        collisionSystem,
+        activeArenaBounds,
+        EnemyEncounterManager::EntryBehavior{
+            GameConfig::FutureLevel1::EnemyEntryArrivalDistance,
+            false,
+            false,
+            true
+        },
+        {},
+        [this](Enemy& enemy)
         {
             player.addExp(GameConfig::Robot::ExperienceReward);
             spawnEnemyDrop(enemy.getPosition());
-            enemies.remove_pos_closing_breach(index);
-        }
-
-        else
+        },
+        [this](Enemy& enemy, Player& controlledPlayer)
         {
-            ++index;
-        }
-    }
+            if (!playerDefeated)
+            {
+                controlledPlayer.attackTarget(enemy);
+            }
+        });
 
-    updatePlayerBullets(deltaTime);
+    updatePlayerProjectiles(deltaTime);
 
     const int hpBeforeSteam = player.getHp();
     updateRadioactiveVents(deltaTime);
@@ -318,11 +203,10 @@ void FutureLevel1::updateLevel(
     previousPlayerHp = player.getHp();
     damageFlashTimer = std::max(0.f, damageFlashTimer - deltaTime);
 
-    if (activeEncounterIndex >= 0 && enemies.is_empty())
+    if (const std::optional<int> completedEncounter =
+            enemyEncounterManager.completeEncounterIfEmpty())
     {
-        enteringEnemies.clear();
-        completeEncounter(activeEncounterIndex);
-        activeEncounterIndex = -1;
+        completeEncounter(*completedEncounter);
         if (areAllEncountersCompleted() && !levelCompleted)
         {
             levelCompleted = true;
@@ -335,13 +219,9 @@ void FutureLevel1::drawWorld()
 {
     drawRadioactiveVents();
 
-    for (std::size_t i = 0; i < worldWeapons.size(); ++i)
-    {
-        worldWeapons[i]->draw(*window);
-    }
-
     // Ordenar jugador y enemigos de menor Y (fondo) a mayor Y (frente)
     Designar::DynArray<Entity*> renderOrder;
+    const auto& enemies = enemyEncounterManager.getEncounterEnemies();
     renderOrder.reserve(enemies.size() + 1);
     renderOrder.append(&player);
     for (std::size_t i = 0; i < enemies.size(); ++i)
@@ -366,67 +246,47 @@ void FutureLevel1::drawWorld()
         renderOrder[i]->draw(*window);
         if (renderOrder[i] == &player)
         {
-            if (Weapon* weapon = player.getEquippedWeapon())
-            {
-                const sf::Vector2f playerPosition = player.getPosition();
-                const float facingOffset = player.isFacingRight()
-                    ? GameConfig::FutureLevel1::EquippedWeaponFacingOffset
-                    : -GameConfig::FutureLevel1::EquippedWeaponFacingOffset;
-                weapon->setPosition({
-                    playerPosition.x + facingOffset,
-                    playerPosition.y + GameConfig::FutureLevel1::EquippedWeaponHeightOffset
-                });
-                weapon->getAnimation().setFacingRight(player.isFacingRight());
-                weapon->drawHeld(*window);
-            }
+            playerWeaponSystem.drawEquippedWeapon(
+                player,
+                *window,
+                makePlayerWeaponSystemConfig());
         }
     }
 
-    for (const Bullet& bullet : playerBullets)
-    {
-        bullet.draw(*window);
-    }
+    playerWeaponSystem.drawProjectiles(*window);
 }
 
 void FutureLevel1::drawHud()
 {
     const sf::Vector2u windowSize = window->getSize();
-    const auto drawHealthBar = [this](const sf::Vector2f& position, int hp, int maxHp,
-                                      const sf::Color& color)
-    {
-        const sf::Vector2f size(
-            GameConfig::Level1::HealthBarWidth,
-            GameConfig::Level1::HealthBarHeight);
-        sf::RectangleShape background(size);
-        background.setPosition(position);
-        background.setFillColor(GameConfig::Level1::HealthBarBackground);
-        window->draw(background);
-
-        const float fraction = maxHp > 0
-            ? std::clamp(static_cast<float>(hp) / static_cast<float>(maxHp), 0.f, 1.f)
-            : 0.f;
-        sf::RectangleShape fill({size.x * fraction, size.y});
-        fill.setPosition(position);
-        fill.setFillColor(color);
-        window->draw(fill);
-    };
-
     CombatHudRenderer::drawPlayerHealthBar(
         *window,
         player.getHp(),
         player.getMaxHp(),
-        GameConfig::Level1::HealthBarBackground,
-        GameConfig::Level1::PlayerHealthBarColor);
+        sf::Color(30, 30, 30, 220),
+        sf::Color(55, 190, 85));
 
+    const auto& enemies = enemyEncounterManager.getEncounterEnemies();
     if (!enemies.is_empty())
     {
-        drawHealthBar(
-            {static_cast<float>(windowSize.x) -
-                 GameConfig::Level1::EnemyHealthBarRightOffset,
-             GameConfig::Level1::HealthBarMargin},
+        const sf::Vector2f healthBarSize{
+            GameConfig::CombatHud::PlayerHealthBarWidth,
+            GameConfig::CombatHud::PlayerHealthBarHeight
+        };
+        const sf::Vector2f healthBarPosition{
+            static_cast<float>(windowSize.x) -
+                GameConfig::CombatHud::PlayerHealthBarX -
+                healthBarSize.x,
+            GameConfig::CombatHud::PlayerHealthBarY
+        };
+        CombatHudRenderer::drawHealthBar(
+            *window,
+            healthBarPosition,
+            healthBarSize,
             enemies[0]->getHp(),
             enemies[0]->getMaxHp(),
-            GameConfig::Level1::EnemyHealthBarColor);
+            sf::Color(30, 30, 30, 220),
+            sf::Color(200, 55, 45));
     }
 
     if (const Weapon* weapon = player.getEquippedWeapon())
@@ -450,181 +310,33 @@ void FutureLevel1::drawHud()
     }
 }
 
-void FutureLevel1::updatePlayerWeapon(float deltaTime)
-{
-    Weapon* weapon = player.getEquippedWeapon();
-    if (weapon == nullptr)
-    {
-        return;
-    }
-
-    weapon->updateFireCooldown(deltaTime);
-    if (playerDefeated ||
-        !sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space) ||
-        !weapon->tryFire())
-    {
-        return;
-    }
-
-    const sf::Vector2f playerPosition = player.getPosition();
-    const float direction = player.isFacingRight() ? 1.f : -1.f;
-    playerBullets.append(Bullet(
-        sf::Vector2f(
-            playerPosition.x +
-                direction * GameConfig::FutureLevel1::PlayerBulletSpawnOffsetX,
-            playerPosition.y + GameConfig::FutureLevel1::PlayerBulletSpawnOffsetY),
-        direction,
-        GameConfig::FutureLevel1::PlayerBulletSpeed,
-        static_cast<int>(weapon->getDamage()),
-        GameConfig::FutureLevel1::PlayerBulletColor,
-        GameConfig::Bullet::Radius,
-        weapon->getRangeMultiplier()));
-
-    Inventory& inventory = player.getInventory();
-    const bool weaponDepleted = weapon->getAmmo() == 0;
-    if (weaponDepleted)
-    {
-        inventory.removeItem(weapon);
-        inventory.refreshPriorities();
-        player.selectInventorySlot(0);
-    }
-}
-
-void FutureLevel1::updatePlayerBullets(float deltaTime)
+void FutureLevel1::updatePlayerProjectiles(float deltaTime)
 {
     Designar::DynArray<Entity*> targets;
+    const auto& enemies = enemyEncounterManager.getEncounterEnemies();
     targets.reserve(enemies.size());
     for (std::size_t index = 0; index < enemies.size(); ++index)
     {
         targets.append(enemies[index].get());
     }
 
-    for (std::size_t index = 0; index < playerBullets.size();)
-    {
-        if (!playerBullets[index].update(
-                deltaTime,
-                targets,
-                getNoCollisionAreas(),
-                worldBounds))
-        {
-            playerBullets.remove_pos(index);
-        }
-        else
-        {
-            ++index;
-        }
-    }
+    playerWeaponSystem.updateProjectiles(
+        deltaTime,
+        targets,
+        collisionSystem.getProjectileAreas(),
+        worldBounds);
 }
 
 void FutureLevel1::spawnEncounter(
     int encounterIndex,
     const LevelEncounter& encounter)
 {
-    if (activeEncounterIndex >= 0 || !enemies.is_empty())
-    {
-        throw std::logic_error("No se puede iniciar otra oleada mientras haya enemigos activos");
-    }
-
-    activeEncounterIndex = encounterIndex;
-    std::size_t spawnIndex = 0;
-    while (spawnIndex < encounter.enemies.size())
-    {
-        const std::string& enemyType = encounter.enemies[spawnIndex].enemyType;
-        std::size_t groupEnd = spawnIndex + 1;
-        while (groupEnd < encounter.enemies.size() &&
-               encounter.enemies[groupEnd].enemyType == enemyType)
-        {
-            ++groupEnd;
-        }
-
-        Designar::DynArray<std::unique_ptr<Enemy>> createdEnemies =
-            enemyFactory.createEnemies(enemyType, groupEnd - spawnIndex);
-        for (std::size_t index = 0; index < createdEnemies.size(); ++index)
-        {
-            std::unique_ptr<Enemy>& enemy = createdEnemies[index];
-            const sf::Vector2f targetPosition =
-                encounter.enemies[spawnIndex + index].position;
-            const float scale = getWorldScale(window);
-            float entryX = targetPosition.x +
-                GameConfig::FutureLevel1::EnemyEntryOffsetMapX * scale;
-            if (encounter.arenaBounds.has_value())
-            {
-                entryX = std::min(
-                    entryX,
-                    encounter.arenaBounds->maximumX -
-                        GameConfig::FutureLevel1::BodyHalfWidth);
-            }
-            enemy->setPosition({entryX, targetPosition.y});
-            enemy->setVisualScale(GameConfig::FutureLevel1::EnemyVisualScale);
-
-            if (Robot* robot = dynamic_cast<Robot*>(enemy.get()))
-            {
-                robot->setCollisionGeometry(getNoCollisionAreas(), worldBounds);
-            }
-
-            enteringEnemies.append({enemy.get(), targetPosition});
-            enemies.append(std::move(enemy));
-        }
-
-        spawnIndex = groupEnd;
-    }
-}
-
-void FutureLevel1::clampToWalkableArea(
-    Entity& entity,
-    const std::optional<LevelArenaBounds>& activeArenaBounds)
-{
-    const float scale = getWorldScale(window);
-    const float bodyHalfWidth =
-        GameConfig::FutureLevel1::BodyHalfWidth * scale;
-    const float footHalfHeight =
-        GameConfig::FutureLevel1::FootHalfHeightMap * scale;
-    sf::Vector2f target = entity.getPosition();
-
-    for (std::size_t i = 0; i < vehicleCollisionAreas.size(); ++i)
-    {
-        const sf::FloatRect& obstacle = vehicleCollisionAreas[i];
-        const sf::FloatRect entityFoot(
-            {target.x - bodyHalfWidth, target.y - footHalfHeight},
-            {bodyHalfWidth * 2.f, footHalfHeight * 2.f});
-
-        if (const auto overlap = entityFoot.findIntersection(obstacle))
-        {
-            if (overlap->size.x < overlap->size.y)
-            {
-                const float obstacleCenterX =
-                    obstacle.position.x + obstacle.size.x * 0.5f;
-                target.x += target.x < obstacleCenterX
-                    ? -overlap->size.x
-                    : overlap->size.x;
-            }
-            else
-            {
-                const float obstacleCenterY =
-                    obstacle.position.y + obstacle.size.y * 0.5f;
-                target.y += target.y < obstacleCenterY
-                    ? -overlap->size.y
-                    : overlap->size.y;
-            }
-        }
-    }
-
-    float minimumX = worldBounds.position.x + bodyHalfWidth;
-    float maximumX =
-        worldBounds.position.x + worldBounds.size.x - bodyHalfWidth;
-    if (activeArenaBounds.has_value())
-    {
-        minimumX = std::max(minimumX, activeArenaBounds->minimumX);
-        maximumX = std::min(maximumX, activeArenaBounds->maximumX);
-    }
-
-    const float minimumY = GameConfig::FutureLevel1::WalkableMinimumMapY * scale;
-    const float maximumY = GameConfig::FutureLevel1::WalkableMaximumMapY * scale;
-
-    entity.setPosition({
-        std::clamp(target.x, minimumX, maximumX),
-        std::clamp(target.y, minimumY, maximumY)
-    });
+    encounterDirector.spawnEncounter(
+        encounterIndex,
+        encounter,
+        enemyEncounterManager,
+        collisionSystem,
+        window);
 }
 
 void FutureLevel1::updateRadioactiveVents(float deltaTime)
