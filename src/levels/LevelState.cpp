@@ -30,12 +30,17 @@ void LevelState::update(float deltaTime)
 {
     if (!playerCoinCountInitialized && game != nullptr)
     {
-        getPlayer().setAccumulatedCoins(game->getAccumulatedCoins());
+        getPlayer().setAccumulatedCoins(
+            game->getShopSystem().getAccumulatedCoins());
         playerCoinCountInitialized = true;
     }
     if (!playerShopUpgradesApplied && game != nullptr)
     {
-        game->applyShopUpgrades(getPlayer());
+        game->getShopSystem().applyUpgrades(
+            getPlayer(),
+            game->getActiveEra(),
+            game->getLastPlayedEra(),
+            game->getLastPlayedLevelNumber());
         playerShopUpgradesApplied = true;
     }
     if (!playerAdminBenefitsApplied)
@@ -49,7 +54,7 @@ void LevelState::update(float deltaTime)
 
     if (game != nullptr)
     {
-        game->applyPendingMedkits(getPlayer());
+        game->getShopSystem().applyPendingMedkits(getPlayer());
     }
 
     if (eraGemCinematicSystem.isCinematicActive())
@@ -113,7 +118,7 @@ void LevelState::update(float deltaTime)
             }
 
             getPlayer().addCoins(value);
-            game->addAccumulatedCoins(value);
+            game->getShopSystem().addAccumulatedCoins(value);
         });
     levelRewardSystem.updateCoinPickupNotices(deltaTime);
     worldItemManager.update(deltaTime, getPlayer(), getPlayerPosition());
@@ -228,8 +233,13 @@ void LevelState::applyShopUpgrades()
         return;
     }
 
-    game->applyShopUpgrades(getPlayer());
-    getPlayer().setAccumulatedCoins(game->getAccumulatedCoins());
+    game->getShopSystem().applyUpgrades(
+        getPlayer(),
+        game->getActiveEra(),
+        game->getLastPlayedEra(),
+        game->getLastPlayedLevelNumber());
+    getPlayer().setAccumulatedCoins(
+        game->getShopSystem().getAccumulatedCoins());
     playerShopUpgradesApplied = true;
 }
 

@@ -1,81 +1,20 @@
 #include "include/Game.hpp"
 #include "include/GameConfig.hpp"
 #include "include/Player.hpp"
-#include "include/shop/UpgradeCatalog.hpp"
-#include "include/item/DefensiveEquipmentItem.hpp"
-#include "include/item/ItemFactory.hpp"
-#include "include/item/Medkit.hpp"
-#include "include/item/MeleeWeaponItem.hpp"
-#include "include/item/Weapon.hpp"
-#include "include/States/LevelSelectionMenu.hpp"
-#include "include/levels/level_past/Level1.hpp"
-#include "include/levels/level_past/PastLevel2.hpp"
-#include "include/levels/level_past/PastLevel3.hpp"
-#include "include/levels/Level_present/level2.hpp"
-#include "include/levels/Level_present/level2_present.hpp"
-#include "include/levels/Level_present/level3_present.hpp"
-#include "include/levels/Level_future/FutureLevel1.hpp"
-#include "include/levels/Level_future/FutureLevel2.hpp"
-#include "include/levels/Level_future/FutureMiniBoss.hpp"
-#include "include/levels/FinalBossLevel.hpp"
+#include "include/managers/GameSaveAdapter.hpp"
+#include "include/levels/LevelStateRegistry.hpp"
 #include "include/State.hpp"
 #include "include/States/Menu.hpp"
 #include "include/States/LobbyState.hpp"
 #include "include/States/CreditsState.hpp"
 #include "include/States/VideoIntroState.hpp"
-#include "include/States/UpgradeShopState.hpp"
 #include <utility>
 #include <algorithm>
-#include <cmath>
 #include <cctype>
-
-namespace
-{
-bool isWeaponUpgrade(const std::string& upgradeId)
-{
-    return upgradeId == ShopUpgradeIds::WeaponDamage ||
-           upgradeId == ShopUpgradeIds::FireRate ||
-           upgradeId == ShopUpgradeIds::MagazineCapacity ||
-           upgradeId == ShopUpgradeIds::WeaponRange;
-}
-
-std::string eraToKey(LevelEra era)
-{
-    switch (era)
-    {
-        case LevelEra::Past: return "past";
-        case LevelEra::Present: return "present";
-        case LevelEra::Future: return "future";
-        default: return "none";
-    }
-}
-
-EquipmentEra levelEraToEquipmentEra(LevelEra era)
-{
-    switch (era)
-    {
-    case LevelEra::Past: return EquipmentEra::Past;
-    case LevelEra::Present: return EquipmentEra::Present;
-    case LevelEra::Future: return EquipmentEra::Future;
-    default: return EquipmentEra::None;
-    }
-}
-
-std::string eraToDisplayName(LevelEra era)
-{
-    switch (era)
-    {
-        case LevelEra::Past: return "PASADO";
-        case LevelEra::Present: return "PRESENTE";
-        case LevelEra::Future: return "FUTURO";
-        default: return "LOBBY";
-    }
-}
-}
 
 Game::Game() 
 {
-    initializeLevelTreeStates();
+    registerLevelStateFactories(levelTree);
     window = std::make_unique<sf::RenderWindow>(
         sf::VideoMode::getDesktopMode(),
         GameConfig::Window::Title,
@@ -86,100 +25,6 @@ Game::Game()
 }
 
 Game::~Game() {}
-
-void Game::initializeLevelTreeStates()
-{
-    levelTree.bind_state(
-        LevelInfo::Type::MiniBoss,
-        LevelEra::Past,
-        0,
-        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-        {
-            return std::make_shared<PastLevel3>(win, g);
-        });
-
-    levelTree.bind_state(
-        LevelInfo::Type::Level,
-        LevelEra::Past,
-        1,
-        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-        {
-            return std::make_shared<Level1>(win, g);
-        });
-
-    levelTree.bind_state(
-        LevelInfo::Type::Level,
-        LevelEra::Past,
-        2,
-        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-        {
-            return std::make_shared<PastLevel2>(win, g);
-        });
-
-    levelTree.bind_state(
-        LevelInfo::Type::Level,
-        LevelEra::Present,
-        1,
-        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-        {
-            return std::make_shared<Level2>(win, g);
-        });
-
-    levelTree.bind_state(
-        LevelInfo::Type::Level,
-        LevelEra::Present,
-        2,
-        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-        {
-            return std::make_shared<Level2Present>(win, g);
-        });
-
-    levelTree.bind_state(
-    LevelInfo::Type::MiniBoss,
-    LevelEra::Present,
-    0,
-    [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-    {
-        return std::make_shared<Level3Present>(win, g);
-    });
-
-    levelTree.bind_state(
-        LevelInfo::Type::Level,
-        LevelEra::Future,
-        1,
-        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-        {
-            return std::make_shared<FutureLevel1>(win, g);
-        });
-
-    levelTree.bind_state(
-        LevelInfo::Type::Level,
-        LevelEra::Future,
-        2,
-        [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-        {
-            return std::make_shared<FutureLevel2>(win, g);
-        });
-
-    levelTree.bind_state(
-    LevelInfo::Type::MiniBoss,
-    LevelEra::Future,
-    0,
-    [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-    {
-        return std::make_shared<FutureMiniBoss>(win, g);
-    });
-
-    levelTree.bind_state(
-    LevelInfo::Type::FinalBoss,
-    LevelEra::None,
-    0,
-    [](sf::RenderWindow* win, Game* g) -> std::shared_ptr<State>
-    {
-        return std::make_shared<FinalBossLevel>(win, g);
-    });
-
-}
 
 void Game::pushState(std::shared_ptr<State> state)
 {
@@ -321,14 +166,11 @@ bool Game::startNewGame()
 
     levelTree.reset_progress();
     gemFragments = {false, false, false};
-    accumulatedCoins = unlockAllLevels
-        ? GameConfig::Admin::CheatCoins
-        : 0;
-    ownedWeaponIds.clear();
-    weaponInventoryOrder = WeaponInventoryOrder::Damage;
-    shopUpgradeLevels.clear();
-    weaponUpgradeLevels.clear();
-    pendingMedkitHealAmounts.clear();
+    shopSystem.reset();
+    if (unlockAllLevels)
+    {
+        shopSystem.setAccumulatedCoins(GameConfig::Admin::CheatCoins);
+    }
     pushState(std::make_shared<LobbyState>(window.get(), this));
 
     return true;
@@ -355,7 +197,7 @@ void Game::applyAdminBenefits(Player& player) const
         player.getMaxHp(),
         GameConfig::Admin::CheatPlayerMaxHealth));
     player.setHp(player.getMaxHp());
-    player.setAccumulatedCoins(accumulatedCoins);
+    player.setAccumulatedCoins(shopSystem.getAccumulatedCoins());
 }
 
 bool Game::processCheatEvent(const sf::Event& event)
@@ -389,7 +231,7 @@ bool Game::processCheatEvent(const sf::Event& event)
         enableUnlockAllLevels();
         if (!wasUnlocked)
         {
-            addAccumulatedCoins(GameConfig::Admin::CheatCoins);
+            shopSystem.addAccumulatedCoins(GameConfig::Admin::CheatCoins);
         }
         return !wasUnlocked;
     }
@@ -399,17 +241,7 @@ bool Game::processCheatEvent(const sf::Event& event)
 
 bool Game::startLevel(LevelEra era, int number)
 {
-    if (!unlockAllLevels)
-    {
-        const auto* nextLevel = levelTree.get_next_level(era);
-        if (nextLevel == nullptr ||
-            nextLevel->get_key().number != number)
-        {
-            return false;
-        }
-    }
-
-    if (!selectEra(era))
+    if (!canStartLevel(era, number) || !selectEra(era))
     {
         return false;
     }
@@ -436,8 +268,7 @@ bool Game::startLevel(LevelEra era, int number)
 
 bool Game::startMiniBoss(LevelEra era)
 {
-    if ((!unlockAllLevels && !levelTree.can_fight_mini_boss(era)) ||
-        !selectEra(era))
+    if (!canStartMiniBoss(era) || !selectEra(era))
     {
         return false;
     }
@@ -464,7 +295,7 @@ bool Game::startMiniBoss(LevelEra era)
 
 bool Game::startFinalBoss()
 {
-    if (!canFightFinalBoss())
+    if (!canStartFinalBoss())
     {
         return false;
     }
@@ -490,11 +321,7 @@ bool Game::startFinalBoss()
 
 bool Game::selectEra(LevelEra era)
 {
-    const auto* finalBoss =
-        levelTree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
-    if (hasActiveEra || levelTree.get_mini_boss(era) == nullptr ||
-        levelTree.is_era_completed(era) ||
-        (finalBoss != nullptr && finalBoss->get_key().completed))
+    if (!canSelectEra(era))
     {
         return false;
     }
@@ -502,6 +329,61 @@ bool Game::selectEra(LevelEra era)
     activeEra = era;
     hasActiveEra = true;
     return true;
+}
+
+bool Game::canSelectEra(LevelEra era) const
+{
+    const auto* finalBoss =
+        levelTree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
+    return !hasActiveEra &&
+           levelTree.get_mini_boss(era) != nullptr &&
+           !levelTree.is_era_completed(era) &&
+           (finalBoss == nullptr || !finalBoss->get_key().completed);
+}
+
+bool Game::canEnterEra(LevelEra era) const
+{
+    return canSelectEra(era) &&
+           (levelTree.get_next_level(era) != nullptr ||
+            canFightMiniBoss(era));
+}
+
+bool Game::canStartLevel(LevelEra era, int number) const
+{
+    if (!canSelectEra(era))
+    {
+        return false;
+    }
+
+    const auto* level =
+        levelTree.get_node(LevelInfo::Type::Level, era, number);
+    if (level == nullptr || !level->get_key().has_state())
+    {
+        return false;
+    }
+
+    if (unlockAllLevels)
+    {
+        return true;
+    }
+
+    const auto* nextLevel = levelTree.get_next_level(era);
+    return nextLevel != nullptr &&
+           nextLevel->get_key().number == number;
+}
+
+bool Game::canStartMiniBoss(LevelEra era) const
+{
+    const auto* miniBoss = levelTree.get_mini_boss(era);
+    return canFightMiniBoss(era) &&
+           miniBoss != nullptr &&
+           miniBoss->get_key().has_state();
+}
+
+bool Game::canFightMiniBoss(LevelEra era) const
+{
+    return canSelectEra(era) &&
+           (unlockAllLevels || levelTree.can_fight_mini_boss(era));
 }
 
 const Designar::MTreeNode<LevelInfo>* Game::getCurrentLevel() const
@@ -560,6 +442,15 @@ bool Game::canFightFinalBoss() const
     return !hasActiveEra && finalBoss != nullptr &&
            !finalBoss->get_key().completed &&
            (unlockAllLevels || levelTree.can_fight_final_boss());
+}
+
+bool Game::canStartFinalBoss() const
+{
+    const auto* finalBoss =
+        levelTree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
+    return canFightFinalBoss() &&
+           finalBoss != nullptr &&
+           finalBoss->get_key().has_state();
 }
 
 bool Game::completeFinalBoss()
@@ -637,416 +528,34 @@ void Game::launchFinalBossFromVictory()
 
 }
 
-void Game::addAccumulatedCoins(std::uint64_t amount)
-{
-    accumulatedCoins += amount;
-}
-
-std::uint64_t Game::getAccumulatedCoins() const
-{
-    return accumulatedCoins;
-}
-
-const ShopUpgradeCatalog& Game::getShopUpgradeCatalog() const
-{
-    return shop::getUpgradeCatalog();
-}
-
-int Game::getShopUpgradeLevel(
-    const std::string& category,
-    const std::string& upgradeId) const
-{
-    const auto categoryEntry = shopUpgradeLevels.find(category);
-    if (categoryEntry == shopUpgradeLevels.end())
-    {
-        return 0;
-    }
-
-    const auto upgradeEntry = categoryEntry->second.find(upgradeId);
-    return upgradeEntry == categoryEntry->second.end()
-        ? 0
-        : upgradeEntry->second;
-}
-
-int Game::getWeaponUpgradeLevel(
-    const std::string& weaponId,
-    const std::string& upgradeId) const
-{
-    const auto weaponEntry = weaponUpgradeLevels.find(weaponId);
-    if (weaponEntry == weaponUpgradeLevels.end())
-    {
-        return 0;
-    }
-
-    const auto upgradeEntry = weaponEntry->second.find(upgradeId);
-    return upgradeEntry == weaponEntry->second.end()
-        ? 0
-        : upgradeEntry->second;
-}
-
-std::uint64_t Game::getShopUpgradePrice(
-    const std::string& category,
-    const std::string& upgradeId,
-    const std::string& weaponId) const
-{
-    if (category == ShopUpgradeIds::Health &&
-        upgradeId == ShopUpgradeIds::Medkit)
-    {
-        return weaponId.empty() ? GameConfig::Medkit::ShopPrice : 0;
-    }
-
-    const ShopUpgradeCatalog& catalog = shop::getUpgradeCatalog();
-    const auto categoryEntry = catalog.find(category);
-    if (categoryEntry == catalog.end())
-    {
-        return 0;
-    }
-    const auto upgradeEntry = categoryEntry->second.find(upgradeId);
-    if (upgradeEntry == categoryEntry->second.end())
-    {
-        return 0;
-    }
-
-    int level = 0;
-    if (isWeaponUpgrade(upgradeId))
-    {
-        if (category != ShopUpgradeIds::Weapons ||
-            weaponId.empty() ||
-            getShopUpgradeLevel(category, weaponId) == 0)
-        {
-            return 0;
-        }
-        level = getWeaponUpgradeLevel(weaponId, upgradeId);
-    }
-    else
-    {
-        if (!weaponId.empty())
-        {
-            return 0;
-        }
-        level = getShopUpgradeLevel(category, upgradeId);
-    }
-
-    if (level >= upgradeEntry->second.maximumLevel)
-    {
-        return 0;
-    }
-    return upgradeEntry->second.basePrice +
-           upgradeEntry->second.priceIncrease *
-               static_cast<std::uint64_t>(level);
-}
-
-bool Game::purchaseShopUpgrade(
-    const std::string& category,
-    const std::string& upgradeId,
-    const std::string& weaponId)
-{
-    if (category == ShopUpgradeIds::Health &&
-        upgradeId == ShopUpgradeIds::Medkit)
-    {
-        const std::uint64_t price =
-            getShopUpgradePrice(category, upgradeId, weaponId);
-        if (price == 0 || accumulatedCoins < price)
-        {
-            return false;
-        }
-
-        pendingMedkitHealAmounts.push_back(Medkit::rollHealAmount());
-        accumulatedCoins -= price;
-        return true;
-    }
-
-    const ShopUpgradeCatalog& catalog = shop::getUpgradeCatalog();
-    const auto categoryEntry = catalog.find(category);
-    if (categoryEntry == catalog.end())
-    {
-        return false;
-    }
-    const auto upgradeEntry = categoryEntry->second.find(upgradeId);
-    if (upgradeEntry == categoryEntry->second.end())
-    {
-        return false;
-    }
-
-    const bool weaponUpgrade = isWeaponUpgrade(upgradeId);
-    if (weaponUpgrade &&
-        (category != ShopUpgradeIds::Weapons ||
-         weaponId.empty() ||
-         getShopUpgradeLevel(category, weaponId) == 0))
-    {
-        return false;
-    }
-    if (!weaponUpgrade && !weaponId.empty())
-    {
-        return false;
-    }
-
-    const int currentLevel = weaponUpgrade
-        ? getWeaponUpgradeLevel(weaponId, upgradeId)
-        : getShopUpgradeLevel(category, upgradeId);
-    if (currentLevel >= upgradeEntry->second.maximumLevel)
-    {
-        return false;
-    }
-
-    const std::uint64_t price =
-        getShopUpgradePrice(category, upgradeId, weaponId);
-    if (accumulatedCoins < price)
-    {
-        return false;
-    }
-
-    accumulatedCoins -= price;
-    if (weaponUpgrade)
-    {
-        weaponUpgradeLevels[weaponId][upgradeId] = currentLevel + 1;
-    }
-    else
-    {
-        shopUpgradeLevels[category][upgradeId] = currentLevel + 1;
-        if (category == ShopUpgradeIds::Weapons &&
-            upgradeEntry->second.unlocksWeapon)
-        {
-            addOwnedWeapon(upgradeId);
-        }
-    }
-    return true;
-}
-
-const std::vector<int>& Game::getPendingMedkitHealAmounts() const
-{
-    return pendingMedkitHealAmounts;
-}
-
-void Game::applyPendingMedkits(Player& player)
-{
-    for (std::size_t index = 0; index < pendingMedkitHealAmounts.size();)
-    {
-        auto medkit = std::make_unique<Medkit>(
-            GameConfig::Medkit::ImagePath,
-            pendingMedkitHealAmounts[index]);
-        if (!player.addItem(std::move(medkit)))
-        {
-            break;
-        }
-        pendingMedkitHealAmounts.erase(
-            pendingMedkitHealAmounts.begin() +
-            static_cast<std::ptrdiff_t>(index));
-    }
-}
-
-void Game::applyShopUpgrades(Player& player) const
-{
-    player.getInventory().setWeaponOrder(weaponInventoryOrder);
-    player.applyShopUpgrades(shopUpgradeLevels, weaponUpgradeLevels);
-    player.applyEquipmentLevel(
-        levelEraToEquipmentEra(lastPlayedEra),
-        lastPlayedLevelNumber);
-
-    const ShopUpgradeCatalog& catalog = shop::getUpgradeCatalog();
-    const auto category = catalog.find(ShopUpgradeIds::Weapons);
-    if (category == catalog.end())
-    {
-        return;
-    }
-
-    for (const std::string& weaponId : ownedWeaponIds)
-    {
-        const auto entry = category->second.find(weaponId);
-        if (entry == category->second.end() ||
-            getShopUpgradeLevel(ShopUpgradeIds::Weapons, weaponId) == 0 ||
-            player.hasWeapon(weaponId))
-        {
-            continue;
-        }
-
-        auto weapon = ItemFactory::createWeapon(
-            weaponId,
-            entry->second);
-        if (!player.addItem(std::move(weapon)))
-        {
-            break;
-        }
-    }
-
-    const auto meleeCategory =
-        catalog.find(ShopUpgradeIds::MeleeWeapons);
-    if (meleeCategory != catalog.end())
-    {
-        for (const auto& entry : meleeCategory->second)
-        {
-            if (!entry.second.unlocksMeleeWeapon ||
-                getShopUpgradeLevel(ShopUpgradeIds::MeleeWeapons, entry.first) == 0 ||
-                player.hasMeleeWeapon(entry.first))
-            {
-                continue;
-            }
-
-            std::unique_ptr<Item> meleeWeapon =
-                ItemFactory::createMeleeWeapon(entry.first);
-            if (meleeWeapon != nullptr)
-            {
-                player.addItem(std::move(meleeWeapon));
-            }
-        }
-    }
-
-    const auto equipmentCategory =
-        catalog.find(ShopUpgradeIds::Equipment);
-    if (equipmentCategory != catalog.end())
-    {
-        for (const auto& entry : equipmentCategory->second)
-        {
-            if (entry.second.equipmentKind == ShopEquipmentKind::None ||
-                getShopUpgradeLevel(
-                    ShopUpgradeIds::Equipment,
-                    entry.first) == 0 ||
-                player.hasGrantedEquipment(entry.first))
-            {
-                continue;
-            }
-
-            bool alreadyOwned = false;
-            for (const std::unique_ptr<Item>& item :
-                 player.getInventory().getItems())
-            {
-                const auto* equipment =
-                    dynamic_cast<const DefensiveEquipmentItem*>(item.get());
-                if (equipment != nullptr &&
-                    equipment->getEquipmentId() == entry.first)
-                {
-                    alreadyOwned = true;
-                    break;
-                }
-            }
-            if (!alreadyOwned)
-            {
-                if (player.addItem(createDefensiveEquipmentItem(
-                        entry.first,
-                        entry.second)))
-                {
-                    player.markEquipmentGranted(entry.first);
-                }
-            }
-            else
-            {
-                player.markEquipmentGranted(entry.first);
-            }
-        }
-    }
-
-    for (const std::unique_ptr<Item>& item : player.getInventory().getItems())
-    {
-        auto* meleeWeapon = dynamic_cast<MeleeWeaponItem*>(item.get());
-        if (meleeWeapon == nullptr)
-        {
-            continue;
-        }
-
-        const bool matchingEra =
-            (activeEra == LevelEra::Past &&
-             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Past)) ||
-            (activeEra == LevelEra::Present &&
-             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Present)) ||
-            (activeEra == LevelEra::Future &&
-             meleeWeapon->hasEraAffinity(MeleeEraAffinity::Future));
-        meleeWeapon->setEraBonusActive(matchingEra);
-    }
-    player.getInventory().refreshPriorities();
-    player.applyEquipmentLevel(
-        levelEraToEquipmentEra(lastPlayedEra),
-        lastPlayedLevelNumber);
-}
-
-const std::vector<std::string>& Game::getOwnedWeaponIds() const
-{
-    return ownedWeaponIds;
-}
-
-bool Game::ownsWeapon(const std::string& weaponId) const
-{
-    return std::find(
-               ownedWeaponIds.begin(),
-               ownedWeaponIds.end(),
-               weaponId) != ownedWeaponIds.end();
-}
-
-bool Game::addOwnedWeapon(const std::string& weaponId)
-{
-    if (getShopUpgradeLevel(ShopUpgradeIds::Weapons, weaponId) == 0 ||
-        ownsWeapon(weaponId))
-    {
-        return false;
-    }
-
-    ownedWeaponIds.push_back(weaponId);
-    return true;
-}
-
-std::string Game::getTopOwnedWeaponIdExcept(
-    const std::string& excludedWeaponId) const
-{
-    const ShopUpgradeCatalog& catalog = shop::getUpgradeCatalog();
-    const auto category = catalog.find(ShopUpgradeIds::Weapons);
-    if (category == catalog.end())
-    {
-        return {};
-    }
-
-    std::string bestWeaponId;
-    int bestPriority = 0;
-    for (const std::string& weaponId : ownedWeaponIds)
-    {
-        if (weaponId == excludedWeaponId)
-        {
-            continue;
-        }
-
-        const auto definition = category->second.find(weaponId);
-        if (definition == category->second.end())
-        {
-            continue;
-        }
-
-        int priority = 0;
-        if (weaponInventoryOrder == WeaponInventoryOrder::Ammunition)
-        {
-            priority = definition->second.magazineCapacity +
-                getWeaponUpgradeLevel(
-                    weaponId,
-                    ShopUpgradeIds::MagazineCapacity) * 5;
-        }
-        else
-        {
-            priority = static_cast<int>(definition->second.weaponDamage) +
-                getWeaponUpgradeLevel(
-                    weaponId,
-                    ShopUpgradeIds::WeaponDamage) * 5;
-        }
-
-        if (bestWeaponId.empty() || priority > bestPriority)
-        {
-            bestWeaponId = weaponId;
-            bestPriority = priority;
-        }
-    }
-
-    return bestWeaponId;
-}
-
-WeaponInventoryOrder Game::getWeaponInventoryOrder() const
-{
-    return weaponInventoryOrder;
-}
-
-void Game::setWeaponInventoryOrder(WeaponInventoryOrder order)
-{
-    weaponInventoryOrder = order;
-}
-
 const LevelTree& Game::getLevelTree() const
 {
     return levelTree;
+}
+
+shop::ShopSystem& Game::getShopSystem()
+{
+    return shopSystem;
+}
+
+const shop::ShopSystem& Game::getShopSystem() const
+{
+    return shopSystem;
+}
+
+LevelEra Game::getActiveEra() const
+{
+    return activeEra;
+}
+
+LevelEra Game::getLastPlayedEra() const
+{
+    return lastPlayedEra;
+}
+
+int Game::getLastPlayedLevelNumber() const
+{
+    return lastPlayedLevelNumber;
 }
 
 void Game::startIrisTransition(
@@ -1055,126 +564,18 @@ void Game::startIrisTransition(
     float closeDuration,
     float openDuration)
 {
-    if (irisTransition.phase != IrisTransition::Phase::Inactive)
-    {
-        return;
-    }
-
-    irisTransition.phase = IrisTransition::Phase::Closing;
-    irisTransition.progress = 0.f;
-    irisTransition.closeDuration = std::max(0.05f, closeDuration);
-    irisTransition.openDuration = std::max(0.05f, openDuration);
-    irisTransition.center = screenCenter;
-    irisTransition.onMidpoint = std::move(onMidpoint);
+    irisTransition.start(
+        screenCenter,
+        std::move(onMidpoint),
+        closeDuration,
+        openDuration);
 }
 
 bool Game::isTransitioning() const
 {
-    return irisTransition.phase != IrisTransition::Phase::Inactive;
+    return irisTransition.isActive();
 }
 
-void Game::updateIrisTransition(float deltaTime)
-{
-    if (irisTransition.phase == IrisTransition::Phase::Inactive)
-    {
-        return;
-    }
-
-    // Limita el salto de deltaTime tras cargar texturas pesadas de un nivel
-    const float dt = std::min(deltaTime, 0.05f);
-
-    if (irisTransition.phase == IrisTransition::Phase::Closing)
-    {
-        irisTransition.progress += dt / irisTransition.closeDuration;
-        if (irisTransition.progress >= 1.f)
-        {
-            irisTransition.progress = 0.f;
-            irisTransition.phase = IrisTransition::Phase::Opening;
-
-            const sf::Vector2u winSize = window->getSize();
-            irisTransition.center = {
-                static_cast<float>(winSize.x) * 0.5f,
-                static_cast<float>(winSize.y) * 0.5f
-            };
-
-            auto action = std::move(irisTransition.onMidpoint);
-            irisTransition.onMidpoint = nullptr;
-            if (action)
-            {
-                action();
-            }
-        }
-    }
-    else if (irisTransition.phase == IrisTransition::Phase::Opening)
-    {
-        irisTransition.progress += dt / irisTransition.openDuration;
-        if (irisTransition.progress >= 1.f)
-        {
-            irisTransition.phase = IrisTransition::Phase::Inactive;
-            irisTransition.progress = 0.f;
-        }
-    }
-}
-
-void Game::drawIrisTransition()
-{
-    if (irisTransition.phase == IrisTransition::Phase::Inactive)
-    {
-        return;
-    }
-
-    window->setView(window->getDefaultView());
-    const sf::Vector2u winSize = window->getSize();
-    const float winW = static_cast<float>(winSize.x);
-    const float winH = static_cast<float>(winSize.y);
-
-    const float dx = std::max(irisTransition.center.x, winW - irisTransition.center.x);
-    const float dy = std::max(irisTransition.center.y, winH - irisTransition.center.y);
-    const float maxRadius = std::hypot(dx, dy) + 24.f;
-
-    const float t = std::clamp(irisTransition.progress, 0.f, 1.f);
-    const float eased = t * t * (3.f - 2.f * t);
-
-    const float holeRadius =
-        irisTransition.phase == IrisTransition::Phase::Closing
-            ? maxRadius * (1.f - eased)
-            : maxRadius * eased;
-
-    if (holeRadius <= 1.f)
-    {
-        sf::RectangleShape blackout({winW, winH});
-        blackout.setFillColor(sf::Color::Black);
-        window->draw(blackout);
-        return;
-    }
-
-    constexpr std::size_t segments = 64;
-    constexpr float twoPi = 6.28318530718f;
-    const float outerRadius = maxRadius + 64.f;
-
-    sf::VertexArray mask(sf::PrimitiveType::TriangleStrip, (segments + 1) * 2);
-    for (std::size_t i = 0; i <= segments; ++i)
-    {
-        const float angle = twoPi * static_cast<float>(i) / static_cast<float>(segments);
-        const float cosA = std::cos(angle);
-        const float sinA = std::sin(angle);
-
-        const std::size_t idx = i * 2;
-        mask[idx].position = {
-            irisTransition.center.x + cosA * holeRadius,
-            irisTransition.center.y + sinA * holeRadius
-        };
-        mask[idx].color = sf::Color::Black;
-
-        mask[idx + 1].position = {
-            irisTransition.center.x + cosA * outerRadius,
-            irisTransition.center.y + sinA * outerRadius
-        };
-        mask[idx + 1].color = sf::Color::Black;
-    }
-
-    window->draw(mask);
-}
 void Game::run()
 {
     sf::Clock clock;
@@ -1191,20 +592,18 @@ void Game::run()
                 continue;
             }
 
-            if (!states.is_empty() &&
-                irisTransition.phase != IrisTransition::Phase::Closing)
+            if (!states.is_empty() && !irisTransition.isClosing())
             {
                 states.top()->handleEvent(*event);
             }
         }
 
-        if (!states.is_empty() &&
-            irisTransition.phase != IrisTransition::Phase::Closing)
+        if (!states.is_empty() && !irisTransition.isClosing())
         {
             states.top()->update(deltaTime);
         }
 
-        updateIrisTransition(deltaTime);
+        irisTransition.update(deltaTime, window->getSize());
 
         window->clear(sf::Color::Black);
 
@@ -1214,7 +613,7 @@ void Game::run()
             states.top()->draw();
         }
 
-        drawIrisTransition();
+        irisTransition.draw(*window);
 
         window->display();
         if (pendingTransition)
@@ -1241,49 +640,12 @@ void Game::requestPopState()
 
 SaveData Game::buildSaveData() const
 {
-    SaveData data;
-    data.currentEra = eraToDisplayName(lastPlayedEra);
-    data.levelId = lastPlayedLevelNumber;
-    data.accumulatedCoins = accumulatedCoins;
-    data.weaponInventoryOrder =
-        static_cast<int>(weaponInventoryOrder);
-    data.hasOwnedWeaponData = true;
-    for (const std::string& weaponId : ownedWeaponIds)
-    {
-        data.ownedWeaponIds.append(weaponId);
-    }
-    data.shopUpgradeLevels = shopUpgradeLevels;
-    data.weaponUpgradeLevels = weaponUpgradeLevels;
-    for (const int healAmount : pendingMedkitHealAmounts)
-    {
-        data.pendingMedkitHealAmounts.append(healAmount);
-    }
-
-    const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
-    const int levelsPerEra = levelTree.get_levels_per_era();
-    for (LevelEra era : eras)
-    {
-        const std::string prefix = eraToKey(era);
-        for (int number = 1; number <= levelsPerEra; ++number)
-        {
-            if (levelTree.is_node_completed(LevelInfo::Type::Level, era, number))
-            {
-                data.completedNodes.append(
-                    prefix + "_level_" + std::to_string(number));
-            }
-        }
-        if (levelTree.is_node_completed(LevelInfo::Type::MiniBoss, era, 0))
-        {
-            data.completedNodes.append(prefix + "_miniboss");
-        }
-    }
-
-    if (levelTree.is_node_completed(LevelInfo::Type::FinalBoss, LevelEra::None, 0))
-    {
-        data.completedNodes.append("final_boss");
-    }
-
-    return data;
+    return GameSaveAdapter::build(
+        levelTree,
+        shopSystem,
+        gemFragments,
+        lastPlayedEra,
+        lastPlayedLevelNumber);
 }
 
 bool Game::saveGameToSlot(int slot) const
@@ -1299,98 +661,7 @@ bool Game::loadGameFromSlot(int slot)
         return false;
     }
 
-    levelTree.reset_progress();
-    const LevelEra eras[] = {LevelEra::Past, LevelEra::Present, LevelEra::Future};
-    const int levelsPerEra = levelTree.get_levels_per_era();
-
-    for (std::size_t i = 0; i < data.completedNodes.size(); ++i)
-    {
-        const std::string& token = data.completedNodes[i];
-        if (token == "final_boss")
-        {
-            levelTree.set_node_completed(
-                LevelInfo::Type::FinalBoss, LevelEra::None, 0, true);
-            continue;
-        }
-
-        for (LevelEra era : eras)
-        {
-            const std::string prefix = eraToKey(era);
-            if (token == prefix + "_miniboss")
-            {
-                levelTree.set_node_completed(
-                    LevelInfo::Type::MiniBoss, era, 0, true);
-                break;
-            }
-
-            for (int number = 1; number <= levelsPerEra; ++number)
-            {
-                if (token == prefix + "_level_" + std::to_string(number))
-                {
-                    levelTree.set_node_completed(
-                        LevelInfo::Type::Level, era, number, true);
-                    break;
-                }
-            }
-        }
-    }
-
-    gemFragments[0] = levelTree.is_node_completed(
-    LevelInfo::Type::MiniBoss, LevelEra::Past, 0);
-    gemFragments[1] = levelTree.is_node_completed(
-        LevelInfo::Type::MiniBoss, LevelEra::Present, 0);
-    gemFragments[2] = levelTree.is_node_completed(
-        LevelInfo::Type::MiniBoss, LevelEra::Future, 0);
-
-    accumulatedCoins = data.accumulatedCoins;
-    pendingMedkitHealAmounts.clear();
-    for (std::size_t index = 0;
-         index < data.pendingMedkitHealAmounts.size();
-         ++index)
-    {
-        pendingMedkitHealAmounts.push_back(
-            data.pendingMedkitHealAmounts[index]);
-    }
-    shopUpgradeLevels = data.shopUpgradeLevels;
-    weaponUpgradeLevels = data.weaponUpgradeLevels;
-    ownedWeaponIds.clear();
-    weaponInventoryOrder =
-        data.weaponInventoryOrder ==
-                static_cast<int>(WeaponInventoryOrder::Ammunition)
-            ? WeaponInventoryOrder::Ammunition
-            : WeaponInventoryOrder::Damage;
-
-    if (data.hasOwnedWeaponData)
-    {
-        for (std::size_t index = 0; index < data.ownedWeaponIds.size(); ++index)
-        {
-            const std::string& weaponId = data.ownedWeaponIds[index];
-            if (getShopUpgradeLevel(ShopUpgradeIds::Weapons, weaponId) > 0 &&
-                std::find(
-                    ownedWeaponIds.begin(),
-                    ownedWeaponIds.end(),
-                    weaponId) == ownedWeaponIds.end())
-            {
-                ownedWeaponIds.push_back(weaponId);
-            }
-        }
-    }
-    else
-    {
-        const char* legacyWeaponIds[] = {
-            ShopUpgradeIds::Pistol,
-            ShopUpgradeIds::Rifle,
-            ShopUpgradeIds::Shotgun,
-            ShopUpgradeIds::MachineGun
-        };
-        for (const char* weaponId : legacyWeaponIds)
-        {
-            if (getShopUpgradeLevel(ShopUpgradeIds::Weapons, weaponId) > 0)
-            {
-                ownedWeaponIds.emplace_back(weaponId);
-            }
-        }
-    }
+    gemFragments = GameSaveAdapter::restore(data, levelTree, shopSystem);
 
     pendingTransition = [this]()
     {

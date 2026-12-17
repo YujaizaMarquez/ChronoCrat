@@ -230,7 +230,7 @@ void PastLevel3::handleDragonDefeat()
             player.addCoins(rewardCoins);
             if (game != nullptr)
             {
-                game->addAccumulatedCoins(rewardCoins);
+                game->getShopSystem().addAccumulatedCoins(rewardCoins);
             }
             if (activeEncounterIndex >= 0)
             {

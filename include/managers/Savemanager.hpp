@@ -2,8 +2,8 @@
 
 #include "include/ShopUpgrade.hpp"
 #include "include/json.hpp"
-#include <SFML/System/Vector2.hpp>
 #include <array.hpp>
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -12,21 +12,15 @@ struct SaveData
     std::string savedAt;
     std::string currentEra = "PASADO";
     int levelId = 1;
-    std::string characterId = "heroe";
-    int currentHp = 250;
-    int maxHp = 250;
-    int playerLevel = 1;
-    int exp = 0;
-    sf::Vector2f position = {200.f, 500.f};
     std::uint64_t accumulatedCoins = 0;
     Designar::DynArray<std::string> ownedWeaponIds;
     int weaponInventoryOrder = 0;
     bool hasOwnedWeaponData = false;
 
-    Designar::DynArray<std::string> defeatedBosses;
-    Designar::DynArray<std::string> inventory;
     Designar::DynArray<int> pendingMedkitHealAmounts;
     Designar::DynArray<std::string> completedNodes;
+    std::array<bool, 3> gemFragments{false, false, false};
+    bool hasGemFragmentData = false;
     ShopUpgradeLevels shopUpgradeLevels;
     WeaponUpgradeLevels weaponUpgradeLevels;
 };

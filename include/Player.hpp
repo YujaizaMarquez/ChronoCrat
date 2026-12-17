@@ -153,9 +153,6 @@ public:
     bool hasDefeatedBoss(const std::string& bossId) const;
     const Designar::DynArray<std::string>& getDefeatedBosses() const;
 
-    SaveData exportSaveData(const std::string& currentEra, int levelId) const;
-    void importSaveData(const SaveData& data);
-
 private:
     void setFireAnimationFrame(int frame);
     void updateFirePotionAnimation(float deltaTime);

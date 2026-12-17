@@ -3,6 +3,7 @@
 #include "include/ShopUpgrade.hpp"
 #include "include/State.hpp"
 #include "include/item/Item.hpp"
+#include "include/shop/ShopSystem.hpp"
 #include <SFML/Graphics.hpp>
 #include <array>
 #include <memory>
@@ -18,11 +19,13 @@ public:
     UpgradeShopState(
         sf::RenderWindow* window,
         Game* game,
-        LevelState& backgroundLevel);
+        LevelState& backgroundLevel,
+        shop::ShopSystem& shopSystem);
     UpgradeShopState(
         sf::RenderWindow* window,
         Game* game,
         State& backgroundState,
+        shop::ShopSystem& shopSystem,
         LevelState* activeLevel = nullptr);
 
     void update(float deltaTime) override;
@@ -31,6 +34,7 @@ public:
 
 private:
     State& backgroundState;
+    shop::ShopSystem& shopSystem;
     LevelState* activeLevel = nullptr;
     std::array<std::string, 5> categories{
         ShopUpgradeIds::Weapons,

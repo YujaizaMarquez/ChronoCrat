@@ -4,7 +4,6 @@
 #include "include/managers/Animation.hpp"
 #include "include/GameConfig.hpp"
 #include "include/json.hpp"
-#include "include/managers/Savemanager.hpp"
 #include <memory>
 #include <unordered_map>
 
@@ -79,6 +78,4 @@ public:
     int getMaxHp() const;
     void setMaxHp(int newMaxHp);
     const std::string& getId() const;
-    SaveData exportSaveData(const std::string& currentEra, int levelId) const;
-    void importSaveData(const SaveData& data);
 };

@@ -331,25 +331,16 @@ bool LobbyState::isDoorAvailable(const DoorZone& door) const
         return false;
     }
     
-    const LevelTree& tree = game->getLevelTree();
-    if (door.kind == PortalKind::MapTerminal)
+    if (door.kind == PortalKind::MapTerminal ||
+        door.kind == PortalKind::Shop)
     {
         return true;
     }
     if (door.kind == PortalKind::FinalBoss)
     {
-        return game->canFightFinalBoss();
+        return game->canStartFinalBoss();
     }
-    if (tree.is_era_completed(door.era))
-    {
-        return false;
-    }
-    if (door.kind == PortalKind::MapTerminal || door.kind == PortalKind::Shop)
-    {
-        return true;
-    }
-    return tree.get_next_level(door.era) != nullptr ||
-           tree.can_fight_mini_boss(door.era);
+    return game->canEnterEra(door.era);
 }
 
 std::string LobbyState::getDoorSubtitle(const DoorZone& door) const
@@ -376,7 +367,11 @@ std::string LobbyState::getDoorSubtitle(const DoorZone& door) const
         {
             return "DERROTADO";
         }
-        return game->canFightFinalBoss() ? "DISPONIBLE" : "BLOQUEADA";
+        if (game->canStartFinalBoss())
+        {
+            return "DISPONIBLE";
+        }
+        return game->canFightFinalBoss() ? "EN DESARROLLO" : "BLOQUEADA";
     }
 
     if (tree.is_era_completed(door.era))
@@ -387,9 +382,13 @@ std::string LobbyState::getDoorSubtitle(const DoorZone& door) const
     {
         const std::string label =
             "NIVEL " + std::to_string(nextLevel->get_key().number);
-        return nextLevel->get_key().has_state() ? label : label + " PROX";
+        return game->canStartLevel(
+                   door.era,
+                   nextLevel->get_key().number)
+            ? label
+            : label + " PROX";
     }
-    if (tree.can_fight_mini_boss(door.era))
+    if (game->canFightMiniBoss(door.era))
     {
         const auto* boss = tree.get_mini_boss(door.era);
         return (boss != nullptr && boss->get_key().has_state())
@@ -442,8 +441,6 @@ void LobbyState::interactWithDoor(const DoorZone& door)
         return;
     }
 
-    const LevelTree& tree = game->getLevelTree();
-
     if (door.kind == PortalKind::FinalBoss)
     {
         if (isDoorCompleted(door))
@@ -456,9 +453,7 @@ void LobbyState::interactWithDoor(const DoorZone& door)
             setFeedback("COMPLETA LAS 3 ERAS PRIMERO", sf::Color(240, 110, 95));
             return;
         }
-        const auto* finalBoss =
-            tree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
-        if (finalBoss == nullptr || !finalBoss->get_key().has_state())
+        if (!game->canStartFinalBoss())
         {
             setFeedback("JEFE FINAL EN DESARROLLO", sf::Color(245, 200, 85));
             return;
@@ -469,14 +464,13 @@ void LobbyState::interactWithDoor(const DoorZone& door)
         return;
     }
 
-    if (tree.is_era_completed(door.era))
+    if (isDoorCompleted(door))
     {
         setFeedback("ESTA ERA YA ESTA COMPLETADA!", sf::Color(90, 235, 130));
         return;
     }
 
-    if (tree.get_next_level(door.era) != nullptr ||
-        tree.can_fight_mini_boss(door.era))
+    if (game->canEnterEra(door.era))
     {
         Game* g = game;
         sf::RenderWindow* win = window;
@@ -895,7 +889,8 @@ void LobbyState::drawHud()
     if (game != nullptr)
     {
         const std::string coinsText =
-            "MONEDAS: " + std::to_string(game->getAccumulatedCoins());
+            "MONEDAS: " + std::to_string(
+                game->getShopSystem().getAccumulatedCoins());
         drawPixelTextLeft(
             coinsText,
             {w * 0.04f, h * 0.05f},

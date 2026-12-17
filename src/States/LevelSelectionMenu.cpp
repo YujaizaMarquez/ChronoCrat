@@ -218,9 +218,7 @@ void LevelSelectionMenu::updateNodeColors()
         tree.get_node(LevelInfo::Type::FinalBoss, LevelEra::None);
     const bool finalBossCompleted =
         finalBoss != nullptr && finalBoss->get_key().completed;
-    const bool finalBossAvailable =
-        (allUnlocked || tree.can_fight_final_boss()) &&
-        finalBoss != nullptr && finalBoss->get_key().has_state();
+    const bool finalBossAvailable = game->canStartFinalBoss();
     root.setFillColor(
         finalBossCompleted
             ? CompletedNodeColor
@@ -236,18 +234,14 @@ void LevelSelectionMenu::updateNodeColors()
     for (std::size_t eraIndex = 0; eraIndex < levels.size(); ++eraIndex)
     {
         const LevelEra era = eraValues[eraIndex];
-        const auto* nextLevel = tree.get_next_level(era);
         const bool eraCompleted = tree.is_era_completed(era);
         const auto* miniBoss = tree.get_mini_boss(era);
-        const bool miniBossAvailable =
-            miniBoss != nullptr && miniBoss->get_key().has_state() &&
-            (allUnlocked || tree.can_fight_mini_boss(era));
+        const bool miniBossAvailable = game->canStartMiniBoss(era);
 
         eraLabels[eraIndex].setFillColor(
             eraCompleted
                 ? CompletedNodeColor
-                : ((nextLevel != nullptr && nextLevel->get_key().has_state()) ||
-                           miniBossAvailable
+                : (game->canEnterEra(era)
                        ? AvailableNodeColor
                        : UnavailableNodeColor));
         eraLabels[eraIndex].setOutlineColor(sf::Color(235, 235, 245));
@@ -262,10 +256,7 @@ void LevelSelectionMenu::updateNodeColors()
             const bool completed =
                 node != nullptr && node->get_key().completed;
             const bool available = levelIndex < 2
-                ? (allUnlocked && node != nullptr && node->get_key().has_state()) ||
-                      (nextLevel != nullptr &&
-                       nextLevel->get_key().number == number &&
-                       nextLevel->get_key().has_state())
+                ? game->canStartLevel(era, number)
                 : miniBossAvailable;
 
             levels[eraIndex][levelIndex].setFillColor(
@@ -435,11 +426,7 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
    
     if (selected == 0 && !focusedEra.has_value())
     {
-        const auto* finalBoss = game->getLevelTree().get_node(
-            LevelInfo::Type::FinalBoss,
-            LevelEra::None);
-        if ((game->areAllLevelsUnlocked() || game->canFightFinalBoss()) &&
-            finalBoss != nullptr && finalBoss->get_key().has_state())
+        if (game->canStartFinalBoss())
         {
             game->popState();
             game->startFinalBoss();
@@ -466,21 +453,7 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
     if (stageIndex < 2)
     {
         const int levelNumber = stageIndex + 1;
-        const LevelTree& tree = game->getLevelTree();
-        const auto* selectedLevel = tree.get_node(
-            LevelInfo::Type::Level,
-            era,
-            levelNumber);
-        const auto* nextLevel = tree.get_next_level(era);
-        const bool unlockedByCheat =
-            game->areAllLevelsUnlocked() &&
-            selectedLevel != nullptr &&
-            selectedLevel->get_key().has_state();
-        const bool normallyAvailable =
-            nextLevel != nullptr &&
-            nextLevel->get_key().number == levelNumber &&
-            nextLevel->get_key().has_state();
-        if (!unlockedByCheat && !normallyAvailable)
+        if (!game->canStartLevel(era, levelNumber))
         {
             return;
         }
@@ -490,10 +463,7 @@ void LevelSelectionMenu::handleEvent(sf::Event& event)
         return;
     }
 
-    const auto* miniBoss = game->getLevelTree().get_mini_boss(era);
-    if (miniBoss != nullptr && miniBoss->get_key().has_state() &&
-        (game->areAllLevelsUnlocked() ||
-         game->getLevelTree().can_fight_mini_boss(era)))
+    if (game->canStartMiniBoss(era))
     {
         game->popState();
         game->startMiniBoss(era);

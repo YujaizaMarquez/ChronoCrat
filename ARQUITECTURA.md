@@ -19,16 +19,20 @@
 
 ### 2.1 Núcleo, Entidades y Tienda
 - [`include/Game.hpp`](include/Game.hpp) / [`src/ADMINISTRADORES/Game.cpp`](src/ADMINISTRADORES/Game.cpp)
+- [`include/levels/LevelStateRegistry.hpp`](include/levels/LevelStateRegistry.hpp) / [`src/levels/LevelStateRegistry.cpp`](src/levels/LevelStateRegistry.cpp): Registra las fábricas concretas de niveles en `LevelTree`; `Game` invoca el registro al inicializarse.
+- [`include/transitions/IrisTransition.hpp`](include/transitions/IrisTransition.hpp) / [`src/transitions/IrisTransition.cpp`](src/transitions/IrisTransition.cpp): Actualiza y dibuja el cierre/apertura circular; `Game` coordina eventos y callback.
 - [`include/State.hpp`](include/State.hpp)
 - [`include/Entity.hpp`](include/Entity.hpp) / [`src/ADMINISTRADORES/Entity.cpp`](src/ADMINISTRADORES/Entity.cpp)
 - [`include/Player.hpp`](include/Player.hpp) / [`src/ADMINISTRADORES/Player.cpp`](src/ADMINISTRADORES/Player.cpp)
 - [`include/ShopUpgrade.hpp`](include/ShopUpgrade.hpp)
-- [`include/shop/UpgradeCatalog.hpp`](include/shop/UpgradeCatalog.hpp) / [`src/shop/UpgradeCatalog.cpp`](src/shop/UpgradeCatalog.cpp): Define el catálogo inmutable de la tienda, compartido por `Game` para las reglas de compra y por `UpgradeShopState` para presentar los artículos.
+- [`include/shop/UpgradeCatalog.hpp`](include/shop/UpgradeCatalog.hpp) / [`src/shop/UpgradeCatalog.cpp`](src/shop/UpgradeCatalog.cpp): Define los datos inmutables del catálogo.
+- [`include/shop/ShopSystem.hpp`](include/shop/ShopSystem.hpp) / [`src/shop/ShopSystem.cpp`](src/shop/ShopSystem.cpp): Administra saldo, compras, mejoras, armas desbloqueadas y botiquines; `Game` coordina su ciclo de vida y los estados de tienda lo consultan.
 - [`include/json.hpp`](include/json.hpp)
 
 ### 2.2 Managers (`managers/`)
 - [`include/managers/Animation.hpp`](include/managers/Animation.hpp) / [`src/managers/Animation.cpp`](src/managers/Animation.cpp)
 - [`include/managers/AudioManager.hpp`](include/managers/AudioManager.hpp) / [`src/managers/AudioManager.cpp`](src/managers/AudioManager.cpp)
+- [`include/managers/GameSaveAdapter.hpp`](include/managers/GameSaveAdapter.hpp) / [`src/managers/GameSaveAdapter.cpp`](src/managers/GameSaveAdapter.cpp): Convierte el progreso de niveles y tienda a/desde `SaveData`; no realiza operaciones de archivo.
 - [`include/managers/PlayerStatusEffectSystem.hpp`](include/managers/PlayerStatusEffectSystem.hpp) / [`src/managers/PlayerStatusEffectSystem.cpp`](src/managers/PlayerStatusEffectSystem.cpp)
 - [`include/managers/Savemanager.hpp`](include/managers/Savemanager.hpp) / [`src/managers/Savemanager.cpp`](src/managers/Savemanager.cpp)
 
@@ -152,12 +156,13 @@
 
 ### 3.1 Bucle Principal, Pila de Estados y Progresión
 - **`Game`** administra una ventana fullscreen (`sf::State::Fullscreen`, 60 FPS) y una pila `Designar::DynStack<std::shared_ptr<State>>`. En cada iteración de `run()`, solo `states.top()` recibe eventos, `update(dt)` y `draw()`.
-- Para evitar destruir estados en uso durante callbacks, usa `pendingTransition` (ejecutado al final de la iteración) y `IrisTransition` (un cierre/apertura radial renderizado con `sf::PrimitiveType::TriangleStrip` que ejecuta `onMidpoint` al cerrarse).
+- Para evitar destruir estados en uso durante callbacks, usa `pendingTransition` (ejecutado al final de la iteración) y delega el efecto iris a `IrisTransition`, que ejecuta el callback al cerrarse.
 - **`LevelTree`** modela la campaña mediante `Designar::MTreeNode<LevelInfo>`:
   - Un nodo raíz `Lobby`.
   - Tres ramas hijas `Era` (`Past`, `Present`, `Future`). Cada una encadena linealmente `Level 1 -> Level 2 -> MiniBoss`.
-  - Un nodo separado `FinalBoss`, accesible solo cuando los 3 mini-jefes (y los 3 fragmentos en `gemFragments`) han sido completados.
-  - Cada nodo almacena un `LevelStateFactory` registrado en `Game::initializeLevelTreeStates()`.
+  - Un nodo separado `FinalBoss`, accesible solo cuando los 3 mini-jefes han sido completados. Los fragmentos son un estado propio de `Game`, porque un miniboss puede completarse sin recogerlos.
+  - Cada nodo almacena un `LevelStateFactory` registrado por `registerLevelStateFactories()`.
+- `LevelTree` conserva el progreso; `Game` decide si una era, nivel o jefe puede iniciarse (incluido el desbloqueo global). `LobbyState` y `LevelSelectionMenu` consultan esas mismas reglas para mostrar y permitir las opciones.
 - **Trucos**:
   - `PAJAYU` (capturado por `Game::processCheatEvent`): desbloquea todos los niveles (`unlockAllLevels = true`) y otorga `50000` monedas y `50000` de vida máxima al jugador.
   - `YUJAIZA` (capturado por `LevelState::processLevelCheatEvent`): fija la vida del jugador a `0`.
@@ -195,7 +200,7 @@ LobbyState ◄──► ShopRoomState ◄──► UpgradeShopState
 - **`Animation`**: Maneja clips (`AnimationClip`) en `Designar::DynArray` sobre un `sf::Sprite*`, fijando el origen abajo-centro `{w/2, h}` y volteando `scale.x` para la orientación.
 - **`AudioManager`**: Almacena música (`sf::Music`) y efectos (`sf::SoundBuffer`) en `Designar::HashMap` (`SeparateChainingHashTable`) y limpia efectos terminados en `update()`.
 - **`SaveManager`**: Gestiona `saves/slot1.json`..`slot3.json`.
-  - *Nota de implementación*: Aunque `SaveData` define campos de estado instantáneo del jugador (`characterId`, `currentHp`, `maxHp`, `playerLevel`, `exp`, `position`, `defeatedBosses`, `inventory`), `SaveManager::saveGame` y `loadGame` actualmente serializan y restauran únicamente `savedAt`, `currentEra`, `levelId`, `accumulatedCoins`, `ownedWeaponIds`, `weaponInventoryOrder`, `pendingMedkitHealAmounts`, `completedNodes`, `shopUpgradeLevels` y `weaponUpgradeLevels`. Además, en `SettingsState` los deslizadores de volumen son solo visuales al `100%` y aún no modifican `AudioManager`.
+  - `GameSaveAdapter` traduce el progreso de `LevelTree`, los fragmentos y los datos de tienda a `SaveData`; `SaveManager` persiste los campos activos, no el estado instantáneo del jugador (vida, posición o inventario). Los guardados antiguos sin `gemFragments` reconstruyen esa información desde sus nodos miniboss. En `SettingsState`, los deslizadores de volumen siguen siendo visuales al `100%` y aún no modifican `AudioManager`.
 
 ### 3.4 Inventario e Ítems (`include/item/`)
 - **`Item`**: Base abstracta con flotación senoidal en suelo, atracción radial al jugador, dibujo en mundo, en mano (`drawHeld`) y en HUD (`drawInventoryIcon`).

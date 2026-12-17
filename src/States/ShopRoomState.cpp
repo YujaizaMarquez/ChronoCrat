@@ -266,8 +266,12 @@ void ShopRoomState::openUpgradeShop()
         return;
     }
 
-    game->pushState(
-        std::make_shared<UpgradeShopState>(window, game, *this, nullptr));
+    game->pushState(std::make_shared<UpgradeShopState>(
+        window,
+        game,
+        *this,
+        game->getShopSystem(),
+        nullptr));
 }
 
 void ShopRoomState::exitToLobby()
@@ -622,7 +626,8 @@ void ShopRoomState::drawHud()
     if (game != nullptr)
     {
         drawPixelTextLeft(
-            "MONEDAS: " + std::to_string(game->getAccumulatedCoins()),
+            "MONEDAS: " + std::to_string(
+                game->getShopSystem().getAccumulatedCoins()),
             {w * 0.04f, h * 0.05f},
             2.3f,
             sf::Color(255, 215, 85));

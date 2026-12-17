@@ -118,6 +118,13 @@ bool SaveManager::saveGame(const SaveData& data, const std::string& filepath)
         }
         j["completedNodes"] = completedJson;
 
+        nlohmann::json gemFragmentsJson = nlohmann::json::array();
+        for (bool collected : data.gemFragments)
+        {
+            gemFragmentsJson.push_back(collected);
+        }
+        j["gemFragments"] = gemFragmentsJson;
+
         nlohmann::json shopJson = nlohmann::json::object();
         for (const auto& categoryPair : data.shopUpgradeLevels)
         {
@@ -224,6 +231,27 @@ bool SaveManager::loadGame(SaveData& outData, const std::string& filepath)
                     outData.completedNodes.append(item.get<std::string>());
                 }
             }
+        }
+
+        outData.hasGemFragmentData = false;
+        if (j.contains("gemFragments") &&
+            j["gemFragments"].is_array() &&
+            j["gemFragments"].size() == outData.gemFragments.size())
+        {
+            bool validGemFragmentData = true;
+            for (std::size_t index = 0;
+                 index < outData.gemFragments.size();
+                 ++index)
+            {
+                const auto& fragment = j["gemFragments"][index];
+                if (!fragment.is_boolean())
+                {
+                    validGemFragmentData = false;
+                    break;
+                }
+                outData.gemFragments[index] = fragment.get<bool>();
+            }
+            outData.hasGemFragmentData = validGemFragmentData;
         }
 
         outData.shopUpgradeLevels.clear();

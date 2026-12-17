@@ -84,11 +84,13 @@ std::string formatSeconds(float seconds)
 UpgradeShopState::UpgradeShopState(
     sf::RenderWindow* window,
     Game* game,
-    LevelState& backgroundLevel)
+    LevelState& backgroundLevel,
+    shop::ShopSystem& shopSystem)
     : UpgradeShopState(
           window,
           game,
           static_cast<State&>(backgroundLevel),
+          shopSystem,
           &backgroundLevel)
 {
 }
@@ -97,13 +99,15 @@ UpgradeShopState::UpgradeShopState(
     sf::RenderWindow* window,
     Game* game,
     State& backgroundState,
+    shop::ShopSystem& shopSystem,
     LevelState* activeLevel)
     : State(window, game),
       backgroundState(backgroundState),
+      shopSystem(shopSystem),
       activeLevel(activeLevel),
       panel({100.f, 100.f})
 {
-    for (const auto& category : game->getShopUpgradeCatalog())
+    for (const auto& category : shopSystem.getCatalog())
     {
         for (const auto& upgrade : category.second)
         {
@@ -136,7 +140,7 @@ UpgradeShopState::UpgradeShopState(
         ShopUpgradeIds::Axe,
         ItemFactory::createMeleeWeapon(ShopUpgradeIds::Axe));
     for (const auto& entry :
-         game->getShopUpgradeCatalog().at(ShopUpgradeIds::Equipment))
+         shopSystem.getCatalog().at(ShopUpgradeIds::Equipment))
     {
         itemIcons.emplace(
             entry.first,
@@ -377,7 +381,7 @@ void UpgradeShopState::handleEvent(sf::Event& event)
             selectedItem = item;
             if (selectedCategory == 0 &&
                 !viewingWeaponUpgrades &&
-                game->ownsWeapon(
+                shopSystem.ownsWeapon(
                     categoryUpgradeIds[0][selectedItem]))
             {
                 openSelectedWeaponUpgrades();
@@ -422,7 +426,7 @@ void UpgradeShopState::draw()
         : (activeLevel == nullptr ? "TIENDA" : "INVENTARIO");
     const std::string inventoryTitle = viewingWeaponUpgrades
         ? shopRootTitle + " > " +
-          game->getShopUpgradeCatalog()
+          shopSystem.getCatalog()
               .at(ShopUpgradeIds::Weapons)
               .at(selectedWeaponId)
               .name
@@ -436,7 +440,7 @@ void UpgradeShopState::draw()
         (viewingWeaponUpgrades ? 3.8f : 5.f) * interfaceScale,
         sf::Color(245, 220, 155));
     drawPixelText(
-        "MONEDAS: " + std::to_string(game->getAccumulatedCoins()),
+        "MONEDAS: " + std::to_string(shopSystem.getAccumulatedCoins()),
         {
             panelPosition.x + panelSize.x - 190.f * interfaceScale,
             panelPosition.y + 45.f * interfaceScale
@@ -524,13 +528,13 @@ void UpgradeShopState::draw()
             if (inventory == nullptr)
             {
                 const ShopUpgradeCatalog& catalog =
-                    game->getShopUpgradeCatalog();
+                    shopSystem.getCatalog();
                 if (slot == 0)
                 {
                     const auto weapons =
                         catalog.find(ShopUpgradeIds::Weapons);
                     const std::string topWeaponId =
-                        game->getTopOwnedWeaponIdExcept();
+                        shopSystem.getTopOwnedWeaponIdExcept();
                     const auto appendWeaponName =
                         [&](const std::string& weaponId)
                     {
@@ -550,7 +554,7 @@ void UpgradeShopState::draw()
                         appendWeaponName(topWeaponId);
                     }
                     for (const std::string& weaponId :
-                         game->getOwnedWeaponIds())
+                         shopSystem.getOwnedWeaponIds())
                     {
                         if (weaponId != topWeaponId)
                         {
@@ -561,7 +565,7 @@ void UpgradeShopState::draw()
                 else if (slot == 1)
                 {
                     for (const int healAmount :
-                         game->getPendingMedkitHealAmounts())
+                         shopSystem.getPendingMedkitHealAmounts())
                     {
                         persistentItemNames.push_back(
                             "BOTIQUIN +" + std::to_string(healAmount));
@@ -578,7 +582,7 @@ void UpgradeShopState::draw()
                         for (const std::string& itemId :
                              categoryUpgradeIds[categoryIndex])
                         {
-                            if (game->getShopUpgradeLevel(
+                            if (shopSystem.getUpgradeLevel(
                                     categoryId,
                                     itemId) == 0)
                             {
@@ -610,7 +614,7 @@ void UpgradeShopState::draw()
                             dynamic_cast<const Weapon*>(topItem))
                     {
                         const auto& weapons =
-                            game->getShopUpgradeCatalog().at(
+                            shopSystem.getCatalog().at(
                                 ShopUpgradeIds::Weapons);
                         const auto definition =
                             weapons.find(weapon->getWeaponId());
@@ -755,7 +759,7 @@ void UpgradeShopState::draw()
         }
 
         const bool ammunitionOrder =
-            game->getWeaponInventoryOrder() ==
+            shopSystem.getWeaponInventoryOrder() ==
             WeaponInventoryOrder::Ammunition;
         buyButton.setFillColor(sf::Color(57, 83, 62));
         buyButton.setOutlineColor(sf::Color(115, 205, 130));
@@ -793,17 +797,17 @@ void UpgradeShopState::draw()
     }
 
     const ShopUpgradeCategory& upgrades =
-        game->getShopUpgradeCatalog().at(categories[selectedCategory]);
+        shopSystem.getCatalog().at(categories[selectedCategory]);
     const std::vector<std::string>& upgradeIds = getVisibleUpgradeIds();
     for (std::size_t index = 0; index < itemRows.size(); ++index)
     {
         const std::string& id = upgradeIds[index];
         const ShopUpgradeDefinition& upgrade = upgrades.at(id);
         const int level = viewingWeaponUpgrades
-            ? game->getWeaponUpgradeLevel(selectedWeaponId, id)
-            : game->getShopUpgradeLevel(categories[selectedCategory], id);
+            ? shopSystem.getWeaponUpgradeLevel(selectedWeaponId, id)
+            : shopSystem.getUpgradeLevel(categories[selectedCategory], id);
         const std::uint64_t itemPrice =
-            game->getShopUpgradePrice(
+            shopSystem.getPrice(
                 categories[selectedCategory],
                 id,
                 viewingWeaponUpgrades ? selectedWeaponId : "");
@@ -856,7 +860,7 @@ void UpgradeShopState::draw()
             }
         }
         const bool weaponOwned =
-            upgrade.unlocksWeapon && game->ownsWeapon(id);
+            upgrade.unlocksWeapon && shopSystem.ownsWeapon(id);
         std::string rowStatus;
         if (upgrade.unlocksWeapon)
         {
@@ -929,9 +933,9 @@ void UpgradeShopState::draw()
         ? &upgrades.at(selectedWeaponId)
         : nullptr;
     const int currentLevel = viewingWeaponUpgrades
-        ? game->getWeaponUpgradeLevel(selectedWeaponId, selectedId)
-        : game->getShopUpgradeLevel(categories[selectedCategory], selectedId);
-    const std::uint64_t price = game->getShopUpgradePrice(
+        ? shopSystem.getWeaponUpgradeLevel(selectedWeaponId, selectedId)
+        : shopSystem.getUpgradeLevel(categories[selectedCategory], selectedId);
+    const std::uint64_t price = shopSystem.getPrice(
         categories[selectedCategory],
         selectedId,
         viewingWeaponUpgrades ? selectedWeaponId : "");
@@ -1008,7 +1012,7 @@ void UpgradeShopState::draw()
     if (selectedUpgrade.unlocksWeapon)
     {
         const int damageLevel =
-            game->getWeaponUpgradeLevel(selectedId, ShopUpgradeIds::WeaponDamage);
+            shopSystem.getWeaponUpgradeLevel(selectedId, ShopUpgradeIds::WeaponDamage);
         const int currentDamage =
             static_cast<int>(selectedUpgrade.weaponDamage) + damageLevel * 5;
         const int nextDamage = damageLevel >=
@@ -1111,16 +1115,16 @@ void UpgradeShopState::draw()
     }
     if (viewingWeaponUpgrades && selectedWeapon != nullptr)
     {
-        const int weaponDamageLevel = game->getWeaponUpgradeLevel(
+        const int weaponDamageLevel = shopSystem.getWeaponUpgradeLevel(
             selectedWeaponId,
             ShopUpgradeIds::WeaponDamage);
-        const int fireRateLevel = game->getWeaponUpgradeLevel(
+        const int fireRateLevel = shopSystem.getWeaponUpgradeLevel(
             selectedWeaponId,
             ShopUpgradeIds::FireRate);
-        const int magazineLevel = game->getWeaponUpgradeLevel(
+        const int magazineLevel = shopSystem.getWeaponUpgradeLevel(
             selectedWeaponId,
             ShopUpgradeIds::MagazineCapacity);
-        const int rangeLevel = game->getWeaponUpgradeLevel(
+        const int rangeLevel = shopSystem.getWeaponUpgradeLevel(
             selectedWeaponId,
             ShopUpgradeIds::WeaponRange);
         const float fireInterval =
@@ -1198,13 +1202,13 @@ void UpgradeShopState::draw()
     const bool weaponList = selectedCategory == 0 && !viewingWeaponUpgrades;
     const bool weaponAlreadyUnlocked =
         weaponList &&
-        game->getShopUpgradeLevel(ShopUpgradeIds::Weapons, selectedId) > 0;
+        shopSystem.getUpgradeLevel(ShopUpgradeIds::Weapons, selectedId) > 0;
     const bool weaponOwned =
-        weaponList && game->ownsWeapon(selectedId);
+        weaponList && shopSystem.ownsWeapon(selectedId);
     const bool maxed =
         selectedId != ShopUpgradeIds::Medkit &&
         currentLevel >= selectedUpgrade.maximumLevel;
-    const bool affordable = game->getAccumulatedCoins() >= price;
+    const bool affordable = shopSystem.getAccumulatedCoins() >= price;
     const bool canBuy = weaponList
         ? (weaponAlreadyUnlocked || affordable)
         : (!maxed && affordable);
@@ -1412,7 +1416,7 @@ void UpgradeShopState::openSelectedWeaponUpgrades()
     }
 
     selectedWeaponId = categoryUpgradeIds[0][selectedItem];
-    if (!game->ownsWeapon(selectedWeaponId))
+    if (!shopSystem.ownsWeapon(selectedWeaponId))
     {
         statusMessage = "ARMA NO DISPONIBLE EN EL INVENTARIO";
         statusIsError = true;
@@ -1453,14 +1457,15 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     const std::string& category = categories[selectedCategory];
     const std::string& upgradeId = getVisibleUpgradeIds()[selectedItem];
     const ShopUpgradeDefinition& selectedUpgrade =
-        game->getShopUpgradeCatalog().at(category).at(upgradeId);
+        shopSystem.getCatalog().at(category).at(upgradeId);
 
     if (upgradeId == ShopUpgradeIds::Medkit)
     {
-        if (!game->purchaseShopUpgrade(category, upgradeId))
+        const shop::PurchaseResult result =
+            shopSystem.purchase(category, upgradeId);
+        if (result != shop::PurchaseResult::Purchased)
         {
-            statusMessage = game->getAccumulatedCoins() <
-                    GameConfig::Medkit::ShopPrice
+            statusMessage = result == shop::PurchaseResult::InsufficientFunds
                 ? "MONEDAS INSUFICIENTES"
                 : "NO SE PUDO COMPRAR EL BOTIQUIN";
             statusIsError = true;
@@ -1478,12 +1483,12 @@ void UpgradeShopState::purchaseSelectedUpgrade()
 
     if (selectedCategory == 0 && !viewingWeaponUpgrades)
     {
-        const int weaponLevel = game->getShopUpgradeLevel(category, upgradeId);
+        const int weaponLevel = shopSystem.getUpgradeLevel(category, upgradeId);
         if (weaponLevel > 0)
         {
-            if (!game->ownsWeapon(upgradeId))
+            if (!shopSystem.ownsWeapon(upgradeId))
             {
-                if (!game->addOwnedWeapon(upgradeId))
+                if (!shopSystem.addOwnedWeapon(upgradeId))
                 {
                     statusMessage = "NO SE PUDO RECUPERAR EL ARMA";
                     statusIsError = true;
@@ -1500,9 +1505,13 @@ void UpgradeShopState::purchaseSelectedUpgrade()
             openSelectedWeaponUpgrades();
             return;
         }
-        if (!game->purchaseShopUpgrade(category, upgradeId))
+        const shop::PurchaseResult result =
+            shopSystem.purchase(category, upgradeId);
+        if (result != shop::PurchaseResult::Purchased)
         {
-            statusMessage = "MONEDAS INSUFICIENTES";
+            statusMessage = result == shop::PurchaseResult::InsufficientFunds
+                ? "MONEDAS INSUFICIENTES"
+                : "NO SE PUDO DESBLOQUEAR EL ARMA";
             statusIsError = true;
             return;
         }
@@ -1518,12 +1527,25 @@ void UpgradeShopState::purchaseSelectedUpgrade()
 
     const std::string weaponId =
         viewingWeaponUpgrades ? selectedWeaponId : "";
-    if (!game->purchaseShopUpgrade(category, upgradeId, weaponId))
+    const shop::PurchaseResult result =
+        shopSystem.purchase(category, upgradeId, weaponId);
+    if (result != shop::PurchaseResult::Purchased)
     {
-        statusMessage =
-            game->getShopUpgradePrice(category, upgradeId, weaponId) == 0
-            ? "NIVEL MAXIMO"
-            : "MONEDAS INSUFICIENTES";
+        switch (result)
+        {
+            case shop::PurchaseResult::InsufficientFunds:
+                statusMessage = "MONEDAS INSUFICIENTES";
+                break;
+            case shop::PurchaseResult::MaximumLevel:
+                statusMessage = "NIVEL MAXIMO";
+                break;
+            case shop::PurchaseResult::WeaponNotUnlocked:
+                statusMessage = "ARMA NO DESBLOQUEADA";
+                break;
+            default:
+                statusMessage = "NO SE PUDO REALIZAR LA COMPRA";
+                break;
+        }
         statusIsError = true;
         return;
     }
@@ -1548,10 +1570,10 @@ void UpgradeShopState::toggleWeaponOrder()
     }
 
     const WeaponInventoryOrder nextOrder =
-        game->getWeaponInventoryOrder() == WeaponInventoryOrder::Damage
+        shopSystem.getWeaponInventoryOrder() == WeaponInventoryOrder::Damage
         ? WeaponInventoryOrder::Ammunition
         : WeaponInventoryOrder::Damage;
-    game->setWeaponInventoryOrder(nextOrder);
+    shopSystem.setWeaponInventoryOrder(nextOrder);
     if (activeLevel != nullptr)
     {
         activeLevel->applyShopUpgrades();
