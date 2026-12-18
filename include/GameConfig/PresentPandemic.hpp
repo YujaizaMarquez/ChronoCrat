@@ -106,7 +106,7 @@ namespace Level2
     inline constexpr float SerpentAttackRange = 110.f;
     inline constexpr int SerpentAttackDamage = 20;
     inline constexpr float SerpentAttackCooldown = 1.f;
-    inline constexpr int PlayerAttackDamage = 20;
+    inline constexpr int PlayerAttackDamage = 19;
     inline constexpr float PlayerAttackRange = 80.f;
     inline constexpr float PlayerAttackCooldown = 0.35f;
 
@@ -145,9 +145,6 @@ namespace Level2
     inline constexpr float EnemyVisualScale = 1.f;
     inline constexpr float BodyHalfWidth = 24.f;
     inline constexpr float BodyHeight = 64.f;
-
-    inline constexpr float EquippedWeaponFacingOffset = 28.f;
-    inline constexpr float EquippedWeaponHeightOffset = -24.f;
 
     inline constexpr float HealthBarMargin = 20.f;
     inline constexpr float HealthBarWidth = 220.f;

@@ -86,9 +86,7 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
         GameConfig::Level2::PlayerBulletSpawnOffsetY,
         GameConfig::Level2::PlayerBulletSpeed,
         GameConfig::Level2::PlayerBulletColor,
-        GameConfig::Bullet::Radius,
-        GameConfig::Level2::EquippedWeaponFacingOffset,
-        GameConfig::Level2::EquippedWeaponHeightOffset
+        GameConfig::Bullet::Radius
     };
 
     const float minY = getMinWalkableY(window);

@@ -99,9 +99,6 @@ inline constexpr float PlayerProjectileSpawnOffsetX = 36.f;
 inline constexpr float PlayerProjectileSpawnOffsetY = -44.f;
 inline constexpr float PlayerProjectileSpeed = 950.f;
 inline const sf::Color PlayerProjectileColor{255, 225, 100};
-inline constexpr float EquippedWeaponFacingOffset = 22.f;
-inline constexpr float EquippedWeaponHeightOffset = -38.f;
-
 inline constexpr float InitialAmbushCenterOffsetMapX = 240.f;
 inline constexpr std::size_t InitialAmbushGuardCount = 5;
 inline constexpr float MaximumDeltaTime = 0.05f;

@@ -59,9 +59,7 @@ private:
         GameConfig::Level1::PlayerBulletSpawnOffsetY,
         GameConfig::Level1::PlayerBulletSpeed,
         GameConfig::Level1::PlayerBulletColor,
-        GameConfig::Bullet::Radius,
-        GameConfig::Level1::EquippedWeaponFacingOffset,
-        GameConfig::Level1::EquippedWeaponHeightOffset
+        GameConfig::Bullet::Radius
     };
     Designar::DynArray<BackgroundExplosion> backgroundExplosions;
     Designar::DynArray<IncomingShell> incomingShells;

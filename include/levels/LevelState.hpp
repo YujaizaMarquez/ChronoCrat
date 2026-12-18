@@ -90,6 +90,7 @@ private:
     LevelEncounterSystem levelEncounterSystem;
     LevelSceneSystem levelSceneSystem;
     bool playerCoinCountInitialized = false;
+    bool playerHitSoundConfigured = false;
     bool playerShopUpgradesApplied = false;
     bool playerAdminBenefitsApplied = false;
     bool levelCompleted = false;

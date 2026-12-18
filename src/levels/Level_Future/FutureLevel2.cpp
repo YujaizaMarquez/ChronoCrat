@@ -21,9 +21,7 @@ PlayerWeaponSystem::Config makePlayerWeaponSystemConfig()
         GameConfig::FutureLevel2::PlayerBulletSpawnOffsetY,
         GameConfig::FutureLevel2::PlayerBulletSpeed,
         GameConfig::FutureLevel2::PlayerBulletColor,
-        GameConfig::Bullet::Radius,
-        GameConfig::FutureLevel2::EquippedWeaponFacingOffset,
-        GameConfig::FutureLevel2::EquippedWeaponHeightOffset
+        GameConfig::Bullet::Radius
     };
 }
 

@@ -64,9 +64,7 @@ PlayerWeaponSystem::Config makePlayerWeaponSystemConfig(float scale)
         -44.f * scale,
         950.f * scale,
         sf::Color(255, 225, 100),
-        GameConfig::Bullet::Radius * scale,
-        22.f,
-        -38.f
+        GameConfig::Bullet::Radius * scale
     };
 }
 

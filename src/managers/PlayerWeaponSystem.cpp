@@ -107,11 +107,11 @@ void PlayerWeaponSystem::drawEquippedWeapon(
 
     const sf::Vector2f playerPosition = player.getPosition();
     const float facingOffset = player.isFacingRight()
-        ? config.equippedWeaponFacingOffset
-        : -config.equippedWeaponFacingOffset;
+        ? GameConfig::Item::HeldWeaponOffsetX
+        : -GameConfig::Item::HeldWeaponOffsetX;
     weapon->setPosition({
         playerPosition.x + facingOffset,
-        playerPosition.y + config.equippedWeaponHeightOffset
+        playerPosition.y + GameConfig::Item::HeldWeaponOffsetY
     });
     weapon->getAnimation().setFacingRight(player.isFacingRight());
     weapon->drawHeld(window);

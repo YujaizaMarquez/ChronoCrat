@@ -28,6 +28,16 @@ LevelState::LevelState(
 
 void LevelState::update(float deltaTime)
 {
+    if (!playerHitSoundConfigured)
+    {
+        getPlayer().setEntityHitCallback(
+            [this]()
+            {
+                playSoundEffect("damage");
+            });
+        playerHitSoundConfigured = true;
+    }
+
     if (!playerCoinCountInitialized && game != nullptr)
     {
         getPlayer().setAccumulatedCoins(

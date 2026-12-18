@@ -18,9 +18,7 @@ PlayerWeaponSystem::Config makePlayerWeaponSystemConfig()
         GameConfig::FutureMiniBoss::PlayerBulletSpawnOffsetY,
         GameConfig::FutureMiniBoss::PlayerBulletSpeed,
         GameConfig::FutureMiniBoss::PlayerBulletColor,
-        GameConfig::Bullet::Radius,
-        GameConfig::FutureMiniBoss::EquippedWeaponFacingOffset,
-        GameConfig::FutureMiniBoss::EquippedWeaponHeightOffset
+        GameConfig::Bullet::Radius
     };
 }
 

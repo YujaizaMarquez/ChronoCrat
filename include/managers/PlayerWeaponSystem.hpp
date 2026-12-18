@@ -26,8 +26,6 @@ public:
         float projectileSpeed = 0.f;
         sf::Color projectileColor = GameConfig::Bullet::DefaultColor;
         float projectileRadius = GameConfig::Bullet::Radius;
-        float equippedWeaponFacingOffset = 0.f;
-        float equippedWeaponHeightOffset = 0.f;
     };
 
     void updateWeapon(

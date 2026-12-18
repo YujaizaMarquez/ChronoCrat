@@ -6,6 +6,7 @@
 #include "include/managers/PlayerStatusEffectSystem.hpp"
 #include <array.hpp>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -57,6 +58,7 @@ private:
     int healNoticeAmount = 0;
     float healNoticeRemaining = 0.f;
     sf::Vector2f healNoticePosition{0.f, 0.f};
+    std::function<void()> entityHitCallback;
     std::uint64_t accumulatedCoins = 0;
     std::string walkSpriteSheet;
     std::string maskedWalkSpriteSheet;
@@ -122,6 +124,7 @@ public:
     void applyEquipmentLevel(EquipmentEra era, int level);
     bool blockVirusHazard();
     void setHp(int newHp) override;
+    void setEntityHitCallback(std::function<void()> callback);
     bool attackTarget(Entity& target);
 
     void addExp(int amount);

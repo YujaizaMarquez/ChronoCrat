@@ -21,7 +21,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "PISTOLA",
                             "ARMA LIGERA DE CORTO ALCANCE",
                             "assets/armas/arma_pistola.png",
-                            20, 0, 1, true, 15.f, 12, 0.35f, 0.9f, 256, 160, 0.3f
+                            15, 0, 1, true, 11.f, 12, 0.35f, 0.9f, 256, 160, 0.3f
                         }
                     },
                     {
@@ -30,7 +30,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "RIFLE",
                             "ARMA PRECISA DE LARGO ALCANCE",
                             "assets/armas/arma_rifle.png",
-                            35, 0, 1, true, 32.f, 30, 0.3f, 1.4f, 480, 144, 0.18f
+                            26, 0, 1, true, 30.f, 30, 0.3f, 1.4f, 480, 144, 0.18f
                         }
                     },
                     {
@@ -39,7 +39,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "ESCOPETA",
                             "ALTO DANO A CORTA DISTANCIA",
                             "assets/armas/arma_escopeta.png",
-                            40, 0, 1, true, 50.f, 8, 0.75f, 0.7f, 496, 128, 0.2f
+                            29, 0, 1, true, 47.f, 8, 0.75f, 0.7f, 496, 128, 0.2f
                         }
                     },
                     {
@@ -48,16 +48,16 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "AMETRALLADORA",
                             "ALTA CADENCIA Y GRAN CARGADOR",
                             machineGunImage,
-                            50, 0, 1, true, 18.f, 45, 0.12f, 1.f, 480, 208, 0.18f
+                            37, 0, 1, true, 17.f, 45, 0.12f, 1.f, 480, 208, 0.18f
                         }
                     },
                     {
                         ShopUpgradeIds::WeaponDamage,
                         {
                             "DANO DEL ARMA",
-                            "AUMENTA EL DANO EN 5",
+                            "AUMENTA EL DANO EN 4",
                             machineGunImage,
-                            12, 8, 5
+                            8, 5, 5
                         }
                     },
                     {
@@ -66,7 +66,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "VELOCIDAD DE DISPARO",
                             "DISPARA UN 10 POR CIENTO MAS RAPIDO",
                             machineGunImage,
-                            15, 10, 5
+                            11, 8, 5
                         }
                     },
                     {
@@ -75,7 +75,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "CAPACIDAD DE MUNICION",
                             "ANADIR 5 BALAS AL CARGADOR",
                             machineGunImage,
-                            10, 7, 5
+                            7, 5, 5
                         }
                     },
                     {
@@ -84,7 +84,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "ALCANCE Y DURACION",
                             "AUMENTA 15 POR CIENTO EL ALCANCE Y TIEMPO DEL PROYECTIL",
                             machineGunImage,
-                            10, 7, 5
+                            7, 5, 5
                         }
                     }
                 }
@@ -98,8 +98,8 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "HUESO",
                             "ARMA PREHISTORICA DE GRAN ALCANCE",
                             "",
-                            18, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
-                            true, 55, 105.f
+                            14, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
+                            true, 52, 105.f
                         }
                     },
                     {
@@ -108,8 +108,8 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "CUCHILLO",
                             "ARMA RAPIDA",
                             "",
-                            25, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
-                            true, 42, 90.f
+                            17, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
+                            true, 40, 90.f
                         }
                     },
                     {
@@ -118,8 +118,8 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "ESPADA",
                             "ARMA EQUILIBRADA",
                             "",
-                            32, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
-                            true, 72, 110.f
+                            24, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
+                            true, 68, 110.f
                         }
                     },
                     {
@@ -128,8 +128,8 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "HACHA",
                             "ARMA PESADA DE GRAN DANO",
                             "",
-                            38, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
-                            true, 85, 92.f
+                            28, 0, 1, false, 0.f, 0, 0.f, 1.f, 32, 16, 2.f,
+                            true, 80, 92.f
                         }
                     }
                 }
@@ -143,7 +143,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "ESCUDO DE MADERA",
                             "ESCUDO LIGERO DE MADERA",
                             "",
-                            24, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
+                            17, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
                             false, 0, 0.f,
                             ShopEquipmentKind::WoodShield, 120.f, 0.25f, 0.5f
                         }
@@ -154,7 +154,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "ESCUDO DE METAL",
                             "PROTECCION RESISTENTE",
                             "",
-                            55, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
+                            39, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
                             false, 0, 0.f,
                             ShopEquipmentKind::MetalShield, 220.f, 0.45f, 0.5f
                         }
@@ -165,7 +165,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "TAPABOCAS",
                             "BLOQUEA LOS TUBOS DE VIRUS DEL PRIMER NIVEL PRESENTE",
                             GameConfig::Level2::TapabocasImagePath,
-                            20, 0, 1, false, 0.f, 0, 0.f, 1.f, 20, 20, 1.f,
+                            14, 0, 1, false, 0.f, 0, 0.f, 1.f, 20, 20, 1.f,
                             false, 0, 0.f,
                             ShopEquipmentKind::Mask, 100.f, 0.f, 1.f
                         }
@@ -176,7 +176,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "ARMADURA",
                             "PROTECCION GENERAL",
                             "",
-                            40, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
+                            28, 0, 1, false, 0.f, 0, 0.f, 1.f, 16, 16, 2.f,
                             false, 0, 0.f,
                             ShopEquipmentKind::Armor, 180.f, 0.3f, 0.4f
                         }
@@ -192,7 +192,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "VIDA MAXIMA",
                             "ANADIR 25 PUNTOS DE VIDA",
                             "assets/mejoras/mejora_vida_maxima.png",
-                            15, 10, 5
+                            11, 7, 5
                         }
                     },
                     {
@@ -210,7 +210,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "RESISTENCIA AL DANO",
                             "REDUCE EL DANO RECIBIDO EN 5 POR CIENTO",
                             "assets/mejoras/mejora_resistencia_dano.png",
-                            15, 10, 5
+                            11, 7, 5
                         }
                     },
                     {
@@ -219,7 +219,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "PROTECCION TEMPORAL",
                             "ANADIR 20 PUNTOS DE ESCUDO",
                             "assets/mejoras/mejora_proteccion_temporal.png",
-                            12, 8, 5
+                            8, 6, 5
                         }
                     }
                 }
@@ -233,7 +233,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "VELOCIDAD DE MOVIMIENTO",
                             "AUMENTA LA VELOCIDAD EN 10 POR CIENTO",
                             "assets/mejoras/mejora_velocidad_movimiento.png",
-                            12, 8, 5
+                            8, 6, 5
                         }
                     },
                     {
@@ -242,7 +242,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "RECUPERACION DE ATAQUE",
                             "REDUCE EL TIEMPO ENTRE ATAQUES",
                             "assets/mejoras/mejora_reducir_recarga_ataques.png",
-                            15, 10, 5
+                            11, 7, 5
                         }
                     },
                     {
@@ -251,7 +251,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "DURACION DE HABILIDADES",
                             "AUMENTA SU DURACION EN 15 POR CIENTO",
                             "assets/mejoras/mejora_duracion_habilidades.png",
-                            12, 8, 5
+                            8, 6, 5
                         }
                     },
                     {
@@ -260,7 +260,7 @@ const ShopUpgradeCatalog& getUpgradeCatalog()
                             "PELIGROS AMBIENTALES",
                             "REDUCE EL DANO AMBIENTAL EN 8 POR CIENTO",
                             "assets/mejoras/mejora_resistencia_peligros.png",
-                            15, 10, 5
+                            11, 7, 5
                         }
                     }
                 }

@@ -79,9 +79,7 @@ PastLevel3::PastLevel3(
         -28.f * worldScale,
         950.f * worldScale,
         sf::Color(255, 227, 125),
-        GameConfig::Bullet::Radius * worldScale,
-        34.f * worldScale,
-        -18.f * worldScale
+        GameConfig::Bullet::Radius * worldScale
     };
 
     player.setPosition({

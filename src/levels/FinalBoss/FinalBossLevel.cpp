@@ -19,9 +19,7 @@ PlayerWeaponSystem::Config makePlayerWeaponSystemConfig()
         GameConfig::FinalBoss::PlayerBulletSpawnOffsetY,
         GameConfig::FinalBoss::PlayerBulletSpeed,
         GameConfig::FinalBoss::PlayerBulletColor,
-        GameConfig::Bullet::Radius,
-        GameConfig::FinalBoss::EquippedWeaponFacingOffset,
-        GameConfig::FinalBoss::EquippedWeaponHeightOffset
+        GameConfig::Bullet::Radius
     };
 }
 

@@ -540,7 +540,7 @@ void Player::applyWeaponUpgrades(Weapon& weapon)
     const int magazineLevel = getLevel(ShopUpgradeIds::MagazineCapacity);
     const int rangeLevel = getLevel(ShopUpgradeIds::WeaponRange);
     weapon.applyUpgrades(
-        damageLevel * 5,
+        damageLevel * 4,
         static_cast<float>(std::pow(0.9f, fireRateLevel)),
         magazineLevel * 5,
         1.f + 0.15f * rangeLevel);
@@ -638,6 +638,11 @@ bool Player::blockVirusHazard()
     return true;
 }
 
+void Player::setEntityHitCallback(std::function<void()> callback)
+{
+    entityHitCallback = std::move(callback);
+}
+
 bool Player::attackTarget(Entity& target)
 {
     if (!attackingThisFrame || target.getHp() <= 0 ||
@@ -661,6 +666,10 @@ bool Player::attackTarget(Entity& target)
 
     if (dist <= range) {
         target.setHp(target.getHp() - damage);
+        if (entityHitCallback)
+        {
+            entityHitCallback();
+        }
         attackedTargetsThisFrame.insert(&target);
         if (meleeWeapon != nullptr)
         {

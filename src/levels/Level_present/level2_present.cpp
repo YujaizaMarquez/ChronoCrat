@@ -94,9 +94,7 @@ PlayerWeaponSystem::Config makeWeaponSystemConfig()
         Level2Config::PlayerProjectileSpawnOffsetY,
         Level2Config::PlayerProjectileSpeed,
         Level2Config::PlayerProjectileColor,
-        GameConfig::Bullet::Radius,
-        Level2Config::EquippedWeaponFacingOffset,
-        Level2Config::EquippedWeaponHeightOffset
+        GameConfig::Bullet::Radius
     };
 }
 

@@ -55,9 +55,7 @@ PastLevel2::PastLevel2(sf::RenderWindow* window, Game* game)
         GameConfig::PastLevel2::PlayerBulletSpawnOffsetY * scale,
         GameConfig::PastLevel2::PlayerBulletSpeed * scale,
         GameConfig::PastLevel2::PlayerBulletColor,
-        GameConfig::Bullet::Radius * scale,
-        GameConfig::PastLevel2::EquippedWeaponFacingOffset * scale,
-        GameConfig::PastLevel2::EquippedWeaponHeightOffset * scale
+        GameConfig::Bullet::Radius * scale
     };
     collisionSystem.configure(
         collisionBounds,

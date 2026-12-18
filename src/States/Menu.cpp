@@ -180,14 +180,6 @@ void Menu::initializeButtons()
             layout.width * scaleX,
             layout.height * scaleY
         });
-
-        // Interior transparente
-        buttons[index].setFillColor(sf::Color::Transparent);
-
-        // Contorno negro
-        buttons[index].setOutlineColor(sf::Color::Black);
-        buttons[index].setOutlineThickness(
-            GameConfig::Menu::ButtonOutlineThickness);
     };
     configureButton(0, GameConfig::Menu::NewGameButton);
     configureButton(1, GameConfig::Menu::ContinueButton);
@@ -211,11 +203,6 @@ void Menu::draw()
 {
     // Fondo animado
     window->draw(backgroundSprite);
-     // Dibujar los tres botones
-    for (std::size_t i = 0; i < GameConfig::Menu::ButtonCount; ++i)
-    {
-        window->draw(buttons[i]);
-    }
 
     if (game != nullptr && game->areAllLevelsUnlocked())
     {

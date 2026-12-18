@@ -413,7 +413,7 @@ std::string ShopSystem::getTopOwnedWeaponIdExcept(
             priority = static_cast<int>(definition->second.weaponDamage) +
                 getWeaponUpgradeLevel(
                     weaponId,
-                    ShopUpgradeIds::WeaponDamage) * 5;
+                    ShopUpgradeIds::WeaponDamage) * 4;
         }
 
         if (bestWeaponId.empty() || priority > bestPriority)

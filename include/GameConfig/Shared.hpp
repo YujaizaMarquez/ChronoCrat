@@ -68,7 +68,7 @@ inline constexpr int InitialExperience = 0;
 inline constexpr int ExperiencePerLevel = 100;
 inline constexpr float GrayPotionDuration = 15.f;
 inline constexpr float GrayPotionSpeedMultiplier = 0.5f;
-inline constexpr int AttackDamage = 35;
+inline constexpr int AttackDamage = 33;
 inline constexpr float AttackRange = 65.f;
 inline constexpr float AttackCooldown = 0.45f;
 }
@@ -120,6 +120,8 @@ inline constexpr float BobAmplitude = 4.f;
 inline constexpr unsigned char BlackMaskThreshold = 8;
 inline constexpr float HeldMeleeOffsetX = 34.f;
 inline constexpr float HeldMeleeOffsetY = -44.f;
+inline constexpr float HeldWeaponOffsetX = 18.f;
+inline constexpr float HeldWeaponOffsetY = -58.f;
 }
 
 namespace Coin
@@ -166,7 +168,7 @@ inline constexpr int Mp40ImageWidth = 1408;
 inline constexpr int Mp40ImageHeight = 768;
 inline constexpr float Mp40VisualScale = 0.08f;
 inline constexpr float Durability = 100.f;
-inline constexpr float Damage = 25.f;
+inline constexpr float Damage = 23.f;
 inline constexpr int MagazineCapacity = 30;
 inline constexpr float FireInterval = 0.18f;
 }
@@ -185,7 +187,7 @@ inline constexpr int ImageHeight = 24;
 inline constexpr float VisualScale = 1.4f;
 inline constexpr int MinimumHealAmount = 20;
 inline constexpr int MaximumHealAmount = 100;
-inline constexpr std::uint64_t ShopPrice = 8;
+inline constexpr std::uint64_t ShopPrice = 6;
 inline constexpr float HealNoticeDuration = 1.25f;
 inline constexpr float HealNoticeRiseSpeed = 28.f;
 }
@@ -370,7 +372,6 @@ inline constexpr int FrameWidth = 1280;
 inline constexpr int FrameCount = 4;
 inline constexpr float FrameDuration = 0.22f;
 inline constexpr char BackgroundPath[] = "assets/states/fondo_animado.png";
-inline constexpr float ButtonOutlineThickness = 2.f;
 inline constexpr ButtonLayout NewGameButton{686.f, 509.f, 560.f, 85.f};
 inline constexpr ButtonLayout ContinueButton{686.f, 643.f, 560.f, 83.f};
 inline constexpr ButtonLayout ExitButton{686.f, 772.f, 560.f, 92.f};

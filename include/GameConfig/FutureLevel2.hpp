@@ -33,15 +33,12 @@ inline constexpr float PlayerStartMapX = MapImageWidth * 0.035f;
 inline constexpr float PlayerStartMapY = MapImageHeight * 0.870f;
 inline constexpr float PlayerVisualScale = 2.5f;
 inline constexpr float EnemyVisualScale = 2.5f;
-inline constexpr int PlayerAttackDamage = 35;
+inline constexpr int PlayerAttackDamage = 33;
 inline constexpr float PlayerAttackRange = 130.f;
 inline constexpr float PlayerAttackCooldown = 0.45f;
 inline constexpr float WeaponSpawnOffsetX = 70.f;
 inline constexpr float WeaponSpawnOffsetY = -8.f;
 inline constexpr float WeaponPickupRadius = 80.f;
-inline constexpr float EquippedWeaponFacingOffset = 18.f;
-inline constexpr float EquippedWeaponHeightOffset = -58.f;
-
 inline constexpr float WalkableMinimumMapY = 520.f;
 inline constexpr float WalkableMaximumMapY = 665.f;
 inline constexpr float EnemyMinimumSpawnMapY = MapImageHeight * 0.820f;
