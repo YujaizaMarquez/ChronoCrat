@@ -19,8 +19,9 @@ make run
 En la primera ejecución, CMake descarga SFML y DESIGNAR automáticamente a la
 carpeta `build`; no es necesario instalar ni copiar esas bibliotecas al repositorio.
 
-En Windows, el ejecutable se genera en `build/bin/MiProyectoSFML.exe`; en Linux,
-en `build/bin/MiProyectoSFML`. CMake copia la carpeta `assets` junto al ejecutable.
+El ejecutable se genera como `build/bin/ChronoCrat.exe` en Windows y
+`build/bin/ChronoCrat` en Linux y macOS. CMake copia las carpetas `assets` y
+`data` junto al ejecutable.
 
 Los parámetros ajustables del juego (tamaños, colisiones, armas, enemigos,
 oleadas y HUD) están organizados en [`include/GameConfig/`](include/GameConfig/),

@@ -6,8 +6,8 @@
 
 ## 1. Compilación, Punto de Entrada y Configuración
 
-- [`CMakeLists.txt`](CMakeLists.txt): Define el proyecto `MiProyectoSFML` con estándar C++17. Descarga automáticamente por `FetchContent` **SFML 3.1.0** (estático, con módulos Graphics y Audio) y **DeSiGNAR v4.0.1**. Compila todos los `.cpp` bajo `src/*.cpp` y copia `assets/` y `data/` junto al ejecutable en `build/bin/`.
-- [`Makefile`](Makefile): Provee los objetivos `configure`, `build`, `run` y `clean` usando `Unix Makefiles` sobre `build/`.
+- [`CMakeLists.txt`](CMakeLists.txt): Define el proyecto `ChronoCrat` con estándar C++17. Descarga automáticamente por `FetchContent` **SFML 3.1.0** (estático, con módulos Graphics y Audio) y **DeSiGNAR v4.0.1**. Compila todos los `.cpp` bajo `src/*.cpp` y copia `assets/` y `data/` junto al ejecutable en `build/bin/`.
+- [`Makefile`](Makefile): Provee los objetivos `configure`, `build`, `run` y `clean`; deja que CMake seleccione el generador nativo sobre `build/`.
 - [`README.md`](README.md): Documenta requisitos, compilación, configuración centralizada y controles de inventario/tienda.
 - [`.gitignore`](.gitignore): Excluye artefactos de compilación (`build/`), binarios, configuraciones temporales de IDE y la carpeta `saves/`.
 - [`src/main.cpp`](src/main.cpp): Punto de entrada; instancia `Game` y ejecuta `game.run()`.

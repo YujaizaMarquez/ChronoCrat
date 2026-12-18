@@ -1,11 +1,9 @@
-BUILD_DIR = build
-TARGET_NAME = MiProyectoSFML
+BUILD_DIR ?= build
+TARGET_NAME = ChronoCrat
 
 ifeq ($(OS),Windows_NT)
-    CMAKE_GENERATOR = "Unix Makefiles"
     EXECUTABLE = $(BUILD_DIR)/bin/$(TARGET_NAME).exe
 else
-    CMAKE_GENERATOR = "Unix Makefiles"
     EXECUTABLE = $(BUILD_DIR)/bin/$(TARGET_NAME)
 endif
 
@@ -14,10 +12,10 @@ endif
 all: build
 
 configure:
-	cmake -B $(BUILD_DIR) -G $(CMAKE_GENERATOR) -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=make
+	cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
 
 build: configure
-	cmake --build $(BUILD_DIR) --config Release -j 4
+	cmake --build $(BUILD_DIR) --config Release --parallel 4
 
 run: build
 	./$(EXECUTABLE)

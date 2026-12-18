@@ -1,13 +1,16 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(MiProyectoSFML LANGUAGES CXX)
+project(ChronoCrat LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Coloca el ejecutable final siempre en build/bin/ (tanto en Windows como en Linux)
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+# Coloca el ejecutable final siempre en build/bin/, incluso con generadores multi-config.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+foreach(CONFIGURATION DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${CONFIGURATION} "${CMAKE_BINARY_DIR}/bin")
+endforeach()
 
 # Compilar SFML y el runtime de MinGW de forma estática evita DLL faltantes o incompatibles en Windows
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
