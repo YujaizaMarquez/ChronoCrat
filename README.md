@@ -22,6 +22,9 @@ con mas de un desenlace.
 La guia independiente [instrucciones_compilacion.md](instrucciones_compilacion.md)
 explica los requisitos y el proceso paso a paso para Windows, GNU/Linux y macOS,
 incluyendo la primera descarga de dependencias y la ejecucion del juego.
+Para compilar desde la entrega, extrae primero `ChronoCrat.zip` y luego
+`codigo_fuente.zip` en la misma carpeta: el ZIP de codigo fuente omite `assets/`,
+que ya viene junto al ejecutable en `ChronoCrat.zip`.
 
 ## Controles
 

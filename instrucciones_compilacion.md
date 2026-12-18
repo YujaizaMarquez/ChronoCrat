@@ -4,6 +4,17 @@ Esta guia explica como preparar las herramientas, configurar, compilar y
 ejecutar ChronoCrat en Windows, GNU/Linux y macOS. Sigue solamente la seccion
 del sistema operativo que vas a usar.
 
+## Preparar los archivos de entrega
+
+Para compilar desde `codigo_fuente.zip`, primero extrae `ChronoCrat.zip` en una
+carpeta y luego extrae `codigo_fuente.zip` en esa misma carpeta. El ZIP de
+codigo fuente omite `assets/` para evitar duplicar los recursos; `ChronoCrat.zip`
+incluye esa carpeta junto al ejecutable. CMake necesita `assets/` y `data/` al
+configurar el proyecto y los copia junto al ejecutable compilado.
+
+No extraigas `codigo_fuente.zip` por separado si quieres compilar y ejecutar el
+juego: sin `assets/`, faltaran recursos necesarios.
+
 ## 1. Antes de empezar
 
 ChronoCrat esta escrito en C++17 y utiliza CMake. El proyecto obtiene y compila
