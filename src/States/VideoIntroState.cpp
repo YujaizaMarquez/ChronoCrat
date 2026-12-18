@@ -91,7 +91,7 @@ VideoIntroState::VideoIntroState(sf::RenderWindow* window, Game* game)
     : VideoIntroState(
           window,
           game,
-          GameConfig::StoryIntro::ImageDirectory,
+          SequenceKind::Intro,
           Completion::StartNewGame)
 {
 }
@@ -99,30 +99,14 @@ VideoIntroState::VideoIntroState(sf::RenderWindow* window, Game* game)
 VideoIntroState::VideoIntroState(
     sf::RenderWindow* window,
     Game* game,
-    const std::string& imageDirectory,
+    SequenceKind sequenceKind,
     Completion completion)
     : State(window, game),
+      sequenceKind(sequenceKind),
       completion(completion)
 {
     ignoreEnterUntilRelease =
         sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
-
-    if (completion == Completion::Credits)
-    {
-        if (imageDirectory == GameConfig::FinalEnding::BadImageDirectory ||
-            imageDirectory.find("malo") != std::string::npos)
-        {
-            sequenceKind = SequenceKind::BadEnding;
-        }
-        else
-        {
-            sequenceKind = SequenceKind::GoodEnding;
-        }
-    }
-    else
-    {
-        sequenceKind = SequenceKind::Intro;
-    }
 
     if (game != nullptr)
     {

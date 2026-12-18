@@ -14,18 +14,6 @@ public:
         Credits
     };
 
-    VideoIntroState(sf::RenderWindow* window, Game* game);
-    VideoIntroState(
-        sf::RenderWindow* window,
-        Game* game,
-        const std::string& imageDirectory,
-        Completion completion);
-
-    void update(float deltaTime) override;
-    void handleEvent(sf::Event& event) override;
-    void draw() override;
-
-private:
     enum class SequenceKind
     {
         Intro,
@@ -33,6 +21,18 @@ private:
         BadEnding
     };
 
+    VideoIntroState(sf::RenderWindow* window, Game* game);
+    VideoIntroState(
+        sf::RenderWindow* window,
+        Game* game,
+        SequenceKind sequenceKind,
+        Completion completion);
+
+    void update(float deltaTime) override;
+    void handleEvent(sf::Event& event) override;
+    void draw() override;
+
+private:
     enum class SceneVisual
     {
         // Introduccion

@@ -385,18 +385,4 @@ inline constexpr float FrameDuration = 0.22f;
 inline constexpr char BackgroundPath[] = "assets/states/fondo_menu.png";
 }
 
-namespace StoryIntro
-{
-inline constexpr char ImageDirectory[] =
-    "assets/historia/historia_zaifractur/con_texto";
-inline constexpr float PageTurnDuration = 0.7f;
-}
-
-namespace FinalEnding
-{
-inline constexpr char GoodImageDirectory[] =
-    "assets/historia/finales_alternativos/final_bueno/con_texto";
-inline constexpr char BadImageDirectory[] =
-    "assets/historia/finales_alternativos/final_malo/con_texto";
-}
 }

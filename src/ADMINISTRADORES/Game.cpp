@@ -47,49 +47,49 @@ Game::Game()
         "assets/sound/effect/maduro.mpeg");
     audioManager.loadMusic(
         "pasado1",
-        "assets/sound/music/pasdo1.wav");
+        "assets/sound/music/pasdo1.ogg");
     audioManager.loadMusic(
         "prehistoria",
-        "assets/sound/music/prehistoria.wav");
+        "assets/sound/music/prehistoria.ogg");
     audioManager.loadMusic(
         "dragon",
-        "assets/sound/music/dragon.wav");
+        "assets/sound/music/dragon.ogg");
     audioManager.loadMusic(
         "china",
-        "assets/sound/music/china.wav");
+        "assets/sound/music/china.ogg");
     audioManager.loadMusic(
         "presente2",
-        "assets/sound/music/presente2.wav");
+        "assets/sound/music/presente2.ogg");
     audioManager.loadMusic(
         "presente3",
-        "assets/sound/music/presente3.wav");
+        "assets/sound/music/presente3.ogg");
     audioManager.loadMusic(
         "futuro2",
-        "assets/sound/music/futuro2.wav");
+        "assets/sound/music/futuro2.ogg");
     audioManager.loadMusic(
         "futuro1",
-        "assets/sound/music/futuro1.wav");
+        "assets/sound/music/futuro1.ogg");
     audioManager.loadMusic(
         "futuro3",
-        "assets/sound/music/futuro3.wav");
+        "assets/sound/music/futuro3.ogg");
     audioManager.loadMusic(
         "jefefinal",
-        "assets/sound/music/jefefinal.wav");
+        "assets/sound/music/jefefinal.ogg");
     audioManager.loadMusic(
         "tienda",
-        "assets/sound/music/tienda.wav");
+        "assets/sound/music/tienda.ogg");
     audioManager.loadMusic(
         "menu",
-        "assets/sound/music/menu.wav");
+        "assets/sound/music/menu.ogg");
     audioManager.loadMusic(
         "lobby",
-        "assets/sound/music/lobby.wav");
+        "assets/sound/music/lobby.ogg");
     audioManager.loadMusic(
         "intro",
-        "assets/sound/music/intro.wav");
+        "assets/sound/music/intro.ogg");
     audioManager.loadMusic(
         "creditos",
-        "assets/sound/music/creditos.wav");
+        "assets/sound/music/creditos.ogg");
     window = std::make_unique<sf::RenderWindow>(
         sf::VideoMode::getDesktopMode(),
         GameConfig::Window::Title,
@@ -158,13 +158,13 @@ void Game::startFinalBossEnding(bool victory)
         levelTree.release_all_states();
         hasActiveEra = false;
 
-        const char* imageDirectory = victory
-            ? GameConfig::FinalEnding::GoodImageDirectory
-            : GameConfig::FinalEnding::BadImageDirectory;
+        const auto sequenceKind = victory
+            ? VideoIntroState::SequenceKind::GoodEnding
+            : VideoIntroState::SequenceKind::BadEnding;
         pushState(std::make_shared<VideoIntroState>(
             window.get(),
             this,
-            imageDirectory,
+            sequenceKind,
             VideoIntroState::Completion::Credits));
     };
 }
