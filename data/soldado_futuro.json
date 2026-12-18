@@ -1,0 +1,57 @@
+{
+    "id": "soldado_futuro",
+    "name": "Soldado Futurista",
+    "maxHp": 75,
+    "attack": 10,
+    "speed": 125.0,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "spriteSheet": "assets/futuro/soldado_futurista_caminando_320x64.png",
+    "animations": {
+        "idle": {
+            "row": 0,
+            "frames": 1,
+            "duration": 0.15,
+            "loop": true,
+            "spriteSheet": "assets/futuro/soldado_futurista_caminando_320x64.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "walk": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.12,
+            "loop": true,
+            "spriteSheet": "assets/futuro/soldado_futurista_caminando_320x64.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "attack": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/futuro/soldado_futurista_golpeando_320x64.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "fire": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/futuro/soldado_futurista_disparando_320x64.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "die": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.12,
+            "loop": false,
+            "spriteSheet": "assets/futuro/soldado_futurista_muriendo_320x64.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        }
+    }
+}

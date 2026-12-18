@@ -1,0 +1,48 @@
+{
+    "id": "mordedor_futuro",
+    "name": "Infectado Mordedor",
+    "maxHp": 70,
+    "attack": 10,
+    "speed": 170.0,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "spriteSheet": "assets/futuro/infectado_caminar.png",
+    "animations": {
+        "idle": {
+            "row": 0,
+            "frames": 1,
+            "duration": 0.15,
+            "loop": true,
+            "spriteSheet": "assets/futuro/infectado_caminar.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "walk": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.09,
+            "loop": true,
+            "spriteSheet": "assets/futuro/infectado_caminar.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "attack": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.1,
+            "loop": false,
+            "spriteSheet": "assets/futuro/infectado_morder.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        },
+        "die": {
+            "row": 0,
+            "frames": 5,
+            "duration": 0.12,
+            "loop": false,
+            "spriteSheet": "assets/futuro/infectado_morir.png",
+            "frameWidth": 64,
+            "frameHeight": 64
+        }
+    }
+}
