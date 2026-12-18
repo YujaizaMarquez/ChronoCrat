@@ -41,7 +41,7 @@ Game::Game()
         "assets/sound/effect/cash.wav");
     audioManager.loadEffect(
         "jump",
-        "assets/sound/effect/jump.mp3");
+        "assets/sound/effect/jump.wav");
     audioManager.loadEffect(
         "maduro",
         "assets/sound/effect/maduro.mpeg");
