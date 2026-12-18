@@ -1,61 +1,70 @@
 # ChronoCrat
 
-## Requisitos
+ChronoCrat es un videojuego 2.5D de accion y aventura sobre viajes en el tiempo.
+La historia sigue a un estudiante que, tras la ruptura de la Gema del Equilibrio,
+es arrastrado por una grieta temporal. Para regresar a casa, debe viajar por el
+pasado, el presente y el futuro, recuperar fragmentos de la gema y enfrentarse a
+Zaifractur.
 
-- CMake 3.24 o superior.
-- Un compilador de C++17 (por ejemplo, MinGW en Windows o GCC/Clang en Linux).
-- Git y conexión a Internet durante la primera configuración para descargar SFML
-  y DESIGNAR.
-- En Linux, las bibliotecas de desarrollo de X11 y OpenGL que requiere SFML.
+Cada era tiene enemigos, escenarios y encuentros propios. El jugador combate
+oleadas y jefes, recoge armas, objetos y monedas, administra su inventario y
+compra mejoras entre niveles. La historia culmina en un enfrentamiento final
+con mas de un desenlace.
 
-## Compilar y ejecutar
+## Contenido
 
-Desde la raíz del proyecto, compila y ejecuta con GNU Make:
+- [Instrucciones de compilacion](instrucciones_compilacion.md)
+- [Controles](#controles)
+- [Estructura y configuracion](#estructura-y-configuracion)
 
-```sh
-make run
-```
+## Instrucciones de compilacion
 
-En la primera ejecución, CMake descarga SFML y DESIGNAR automáticamente a la
-carpeta `build`; no es necesario instalar ni copiar esas bibliotecas al repositorio.
+La guia independiente [instrucciones_compilacion.md](instrucciones_compilacion.md)
+explica los requisitos y el proceso paso a paso para Windows, GNU/Linux y macOS,
+incluyendo la primera descarga de dependencias y la ejecucion del juego.
 
-El ejecutable se genera como `build/bin/ChronoCrat.exe` en Windows y
-`build/bin/ChronoCrat` en Linux y macOS. CMake copia las carpetas `assets` y
-`data` junto al ejecutable.
+## Controles
 
-Los parámetros ajustables del juego (tamaños, colisiones, armas, enemigos,
-oleadas y HUD) están organizados en [`include/GameConfig/`](include/GameConfig/),
-con archivos compartidos y archivos por nivel. Por ejemplo, la configuración
-del Nivel 1 del pasado está en `PastLevel1.hpp` dentro de esa carpeta y conserva
-el namespace `GameConfig::Level1`. [`include/GameConfig.hpp`](include/GameConfig.hpp)
-se mantiene como encabezado agregador para los includes existentes. Los datos
-presentes en los archivos JSON siguen teniendo prioridad para las entidades que
-los cargan.
+### Durante una partida
 
-## Controles de inventario
+- `W`, `A`, `S`, `D`: mover al personaje.
+- `Space`: disparar el arma equipada; con un arma cuerpo a cuerpo seleccionada,
+  realiza el ataque cuerpo a cuerpo.
+- `1`-`4` o las teclas `1`-`4` del teclado numerico: seleccionar un espacio del
+  inventario.
+- `E`: interactuar con puertas u objetos cercanos; la accion depende del nivel.
+- `F`: usar un botiquin, si hay uno disponible.
+- `G`: usar una pocion en los niveles que admiten esa accion.
+- `Escape`: abrir las opciones durante un nivel.
 
-- Al completar un nivel se abre la tienda de mejoras antes de continuar.
-- Usa `1`–`3` para cambiar entre armas, salud y habilidades; `W`/`S` o las
-  flechas para seleccionar una opción; `Enter` para comprar o abrir las mejoras
-  del arma seleccionada.
-- Las mejoras de daño, cadencia, cargador y alcance/duración del proyectil se
-  guardan por separado para cada arma; el panel muestra el valor actual y el
-  resultado de la siguiente mejora.
-- Pulsa `Backspace` para volver a la lista de armas; `C`, `Escape` o el botón
-  **CONTINUAR NIVEL** para avanzar.
-- El saldo y los niveles de mejora se conservan durante la partida. Los costes
-  y límites de cada mejora están definidos en
-  `Game::initializeShopUpgradeCatalog` (`src/ADMINISTRADORES/Game.cpp`).
-- La tienda muestra pistola, rifle, escopeta y ametralladora, junto con sus
-  imágenes y precios; salud y habilidades también usan sus iconos de `assets`.
-- Cada opción muestra su precio en la lista y en el panel de compra. El diseño
-  adapta tamaños y espacios a la resolución de la ventana.
-- Usa las teclas `1`–`4` (también el teclado numérico) para
-  seleccionar un espacio del inventario mostrado en el HUD.
-- En el nivel 1 del presente, usa `G` para activar la poción disponible:
-  naranja tiene prioridad; si no hay, se usa la gris.
-- Si el espacio seleccionado está vacío, el jugador no sostiene ningún objeto.
-- Si contiene un arma, esta se equipa y se muestra en la mano del jugador.
-- Usa `Y` o `Space` para atacar cuerpo a cuerpo con el arma melee seleccionada.
-- `LevelState` dibuja el HUD del inventario automáticamente en los niveles
-  actuales y futuros que implementen el acceso a su jugador.
+### Tienda de mejoras
+
+- `1`-`6`: seleccionar una categoria.
+- `W`/`S` o flechas arriba/abajo: recorrer las opciones.
+- `Enter` o `Space`: comprar la opcion seleccionada.
+- `Backspace`: volver desde el inventario o la lista de mejoras del arma.
+- `C` o `Escape`: continuar al siguiente nivel.
+- En las pantallas compatibles, tambien se puede seleccionar con el raton.
+
+Las opciones disponibles dependen del estado y del nivel. La tienda se abre
+entre niveles y utiliza las monedas obtenidas durante la partida.
+
+## Estructura y configuracion
+
+- `src/`: implementacion del juego en C++.
+- `include/`: encabezados y configuracion.
+- `assets/`: imagenes, animaciones, audio y otros recursos.
+- `data/`: datos JSON de entidades y otros elementos.
+- `CMakeLists.txt`: configuracion de CMake y dependencias.
+- `Makefile`: objetivos `configure`, `build`, `run` y `clean`.
+
+Los parametros de niveles, enemigos, armas, colisiones y HUD se organizan en
+[`include/GameConfig/`](include/GameConfig/). Los archivos JSON que cargan las
+entidades tienen prioridad sobre la configuracion correspondiente en C++.
+
+CMake copia `assets/` y `data/` junto al ejecutable. Si se inicia el binario
+manualmente y no encuentra recursos, comprueba que esas dos carpetas esten al
+lado del ejecutable. En Windows y GNU/Linux tambien se puede iniciar con
+`make run`. En macOS, usa los comandos directos de CMake de
+[`instrucciones_compilacion.md`](instrucciones_compilacion.md): el Makefile usa
+sintaxis de GNU Make y el `make` incluido por Apple es BSD Make.

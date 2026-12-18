@@ -1,6 +1,6 @@
 # Arquitectura de ChronoCrat
 
-**ChronoCrat** es un videojuego 2D de acción/aventura y viajes en el tiempo desarrollado en **C++17** sobre **SFML 3.1.0**, utilizando la biblioteca **DeSiGNAR v4.0.1** (estructuras de datos: pila dinámica, árbol multicamino, tabla hash, arreglo dinámico y heaps) y **nlohmann/json** (`include/json.hpp`).
+**ChronoCrat** es un videojuego 2.5D de acción/aventura y viajes en el tiempo desarrollado en **C++17** sobre **SFML 3.1.0**, utilizando la biblioteca **DeSiGNAR v4.0.1** (estructuras de datos: pila dinámica, árbol multicamino, tabla hash, arreglo dinámico y heaps) y **nlohmann/json** (`include/json.hpp`).
 
 ---
 
@@ -135,7 +135,7 @@
   - [`include/levels/Level_future/FutureMiniBoss.hpp`](include/levels/Level_future/FutureMiniBoss.hpp) / [`src/levels/Level_Future/FutureMiniBoss.cpp`](src/levels/Level_Future/FutureMiniBoss.cpp)
 
 ### 2.7 Datos, Guardados y Recursos (`data/`, `saves/`, `assets/`)
-- **`data/` (14 archivos JSON)**: [`heroe.json`](data/heroe.json), [`jefe_final.json`](data/jefe_final.json), [`enemigo.json`](data/enemigo.json), [`cavernicola_melee.json`](data/cavernicola_melee.json), [`cavernicola_lancero.json`](data/cavernicola_lancero.json), [`dinosaurio.json`](data/dinosaurio.json), [`knight.json`](data/knight.json), [`dragon_medieval.json`](data/dragon_medieval.json), [`cientifico1.json`](data/cientifico1.json), [`robot.json`](data/robot.json), [`mordedor.json`](data/mordedor.json), [`machetero.json`](data/machetero.json), [`soldado_futuro.json`](data/soldado_futuro.json), [`chavezneitor.json`](data/chavezneitor.json).
+- **`data/` (15 JSON activos y 1 legado)**: [`heroe.json`](data/heroe.json), [`jefe_final.json`](data/jefe_final.json), [`enemigo.json`](data/enemigo.json), [`cavernicola_melee.json`](data/cavernicola_melee.json), [`cavernicola_lancero.json`](data/cavernicola_lancero.json), [`dinosaurio.json`](data/dinosaurio.json), [`knight.json`](data/knight.json), [`dragon_medieval.json`](data/dragon_medieval.json), [`cientifico1.json`](data/cientifico1.json), [`tank.json`](data/tank.json), [`robot.json`](data/robot.json), [`mordedor.json`](data/mordedor.json), [`machetero.json`](data/machetero.json), [`soldado_futuro.json`](data/soldado_futuro.json) y [`chavezneitor.json`](data/chavezneitor.json) son las configuraciones activas. [`entities.json`](data/entities.json) se conserva en la carpeta, pero no lo carga el código actual.
 - **`saves/` (3 ranuras)**: [`slot1.json`](saves/slot1.json), [`slot2.json`](saves/slot2.json), [`slot3.json`](saves/slot3.json).
 - **`assets/` (167 archivos)**:
   - `assets/armas/`: iconos y sprites de pistola, rifle, escopeta y ametralladora.
