@@ -61,10 +61,6 @@ PresentLevel1EncounterDirector::createEncounters(
         GameConfig::Level2::FirstWaveTriggerX * scale,
         Designar::DynArray<LevelEnemySpawn>()
     };
-    firstWave.arenaBounds = LevelArenaBounds{
-        GameConfig::Level2::FirstWaveMinX * scale,
-        GameConfig::Level2::FirstWaveMaxX * scale
-    };
     appendScientistSpawns(
         firstWave,
         GameConfig::Level2::FirstWaveScientistPositions.data(),
@@ -78,10 +74,6 @@ PresentLevel1EncounterDirector::createEncounters(
         LevelEncounter::Trigger::AfterPrevious,
         0.f,
         Designar::DynArray<LevelEnemySpawn>()
-    };
-    secondWave.arenaBounds = LevelArenaBounds{
-        GameConfig::Level2::SecondWaveMinX * scale,
-        GameConfig::Level2::SecondWaveMaxX * scale
     };
     appendScientistSpawns(
         secondWave,

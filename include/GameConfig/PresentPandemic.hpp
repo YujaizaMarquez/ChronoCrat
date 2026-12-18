@@ -15,10 +15,6 @@ namespace Level2
     inline constexpr float WalkableMinimumMapY = 870.f;
     inline constexpr float WalkableMaximumMapY = 1080.f;
     inline constexpr float FirstWaveTriggerX = 900.f;
-    inline constexpr float FirstWaveMinX = 700.f;
-    inline constexpr float FirstWaveMaxX = 1800.f;
-    inline constexpr float SecondWaveMinX = 1800.f;
-    inline constexpr float SecondWaveMaxX = 3000.f;
     inline constexpr std::array<MapPoint, 5> FirstWaveScientistPositions{{
         {1100.f, 880.f},
         {1250.f, 940.f},

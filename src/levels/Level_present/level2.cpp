@@ -229,7 +229,7 @@ void Level2::handleLevelEvent(sf::Event& event)
 void Level2::updateLevel(
     float deltaTime,
     bool,
-    std::optional<LevelArenaBounds> activeArenaBounds)
+    std::optional<LevelArenaBounds>)
 {
     virusTubeHazard.updateAnimation(deltaTime);
 
@@ -289,7 +289,7 @@ void Level2::updateLevel(
         deltaTime,
         player,
         collisionSystem,
-        activeArenaBounds,
+        std::nullopt,
         {
             GameConfig::Level2::EnemyEntryArrivalDistance,
             false,
