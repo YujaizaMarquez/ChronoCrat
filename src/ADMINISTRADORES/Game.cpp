@@ -15,6 +15,81 @@
 Game::Game() 
 {
     registerLevelStateFactories(levelTree);
+    audioManager.loadEffect(
+        "lasershoot",
+        "assets/sound/effect/lasershoot.mp3");
+    audioManager.loadEffect(
+        "shoot",
+        "assets/sound/effect/shoot.mp3");
+    audioManager.loadEffect(
+        "medkit",
+        "assets/sound/effect/meditkit.mp3");
+    audioManager.loadEffect(
+        "pausa",
+        "assets/sound/effect/pausa.mp3");
+    audioManager.loadEffect(
+        "damage",
+        "assets/sound/effect/damage.mp3");
+    audioManager.loadEffect(
+        "coin",
+        "assets/sound/effect/coin.wav");
+    audioManager.loadEffect(
+        "explosion",
+        "assets/sound/effect/explosion.wav");
+    audioManager.loadEffect(
+        "cash",
+        "assets/sound/effect/cash.wav");
+    audioManager.loadEffect(
+        "jump",
+        "assets/sound/effect/jump.mp3");
+    audioManager.loadEffect(
+        "maduro",
+        "assets/sound/effect/maduro.mpeg");
+    audioManager.loadMusic(
+        "pasado1",
+        "assets/sound/music/pasdo1.wav");
+    audioManager.loadMusic(
+        "prehistoria",
+        "assets/sound/music/prehistoria.wav");
+    audioManager.loadMusic(
+        "dragon",
+        "assets/sound/music/dragon.wav");
+    audioManager.loadMusic(
+        "china",
+        "assets/sound/music/china.wav");
+    audioManager.loadMusic(
+        "presente2",
+        "assets/sound/music/presente2.wav");
+    audioManager.loadMusic(
+        "presente3",
+        "assets/sound/music/presente3.wav");
+    audioManager.loadMusic(
+        "futuro2",
+        "assets/sound/music/futuro2.wav");
+    audioManager.loadMusic(
+        "futuro1",
+        "assets/sound/music/futuro1.wav");
+    audioManager.loadMusic(
+        "futuro3",
+        "assets/sound/music/futuro3.wav");
+    audioManager.loadMusic(
+        "jefefinal",
+        "assets/sound/music/jefefinal.wav");
+    audioManager.loadMusic(
+        "tienda",
+        "assets/sound/music/tienda.wav");
+    audioManager.loadMusic(
+        "menu",
+        "assets/sound/music/menu.wav");
+    audioManager.loadMusic(
+        "lobby",
+        "assets/sound/music/lobby.wav");
+    audioManager.loadMusic(
+        "intro",
+        "assets/sound/music/intro.wav");
+    audioManager.loadMusic(
+        "creditos",
+        "assets/sound/music/creditos.wav");
     window = std::make_unique<sf::RenderWindow>(
         sf::VideoMode::getDesktopMode(),
         GameConfig::Window::Title,
@@ -45,6 +120,7 @@ void Game::returnToMainMenu()
     {
         states.clear();
         levelTree.release_all_states();
+        audioManager.stopMusic();
         hasActiveEra = false;
         unlockAllLevels = false;
         cheatBuffer.clear();
@@ -97,6 +173,7 @@ void Game::retryCurrentLevel()
 {
     pendingTransition = [this]()
     {
+        audioManager.stopMusic();
         popState();
         popState();
         levelTree.release_node_state(
@@ -259,6 +336,31 @@ bool Game::startLevel(LevelEra era, int number)
         return false;
     }
 
+    const char* musicId = nullptr;
+    switch (era)
+    {
+    case LevelEra::Past:
+        musicId = number == 1 ? "pasado1" : "prehistoria";
+        break;
+    case LevelEra::Present:
+        musicId = number == 1 ? "china" : "presente2";
+        break;
+    case LevelEra::Future:
+        musicId = number == 1 ? "futuro1" : "futuro2";
+        break;
+    case LevelEra::None:
+        break;
+    }
+
+    if (musicId == nullptr)
+    {
+        audioManager.stopMusic();
+    }
+    else
+    {
+        audioManager.playMusic(musicId);
+    }
+
     lastPlayedType = LevelInfo::Type::Level;
     lastPlayedEra = era;
     lastPlayedLevelNumber = number;
@@ -286,6 +388,27 @@ bool Game::startMiniBoss(LevelEra era)
         return false;
     }
 
+    const char* musicId = nullptr;
+    switch (era)
+    {
+    case LevelEra::Past:
+        musicId = "dragon";
+        break;
+    case LevelEra::Present:
+        musicId = "presente3";
+        break;
+    case LevelEra::Future:
+        musicId = "futuro3";
+        break;
+    case LevelEra::None:
+        break;
+    }
+
+    if (musicId != nullptr)
+    {
+        audioManager.playMusic(musicId);
+    }
+
     lastPlayedType = LevelInfo::Type::MiniBoss;
     lastPlayedEra = era;
     lastPlayedLevelNumber = 0;
@@ -311,6 +434,8 @@ bool Game::startFinalBoss()
     {
         return false;
     }
+
+    audioManager.playMusic("jefefinal");
 
     lastPlayedType = LevelInfo::Type::FinalBoss;
     lastPlayedEra = LevelEra::None;

@@ -3,6 +3,7 @@
 #include "include/enemies/shared/Enemy.hpp"
 #include "include/managers/Animation.hpp"
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -86,6 +87,7 @@ public:
     Tank(Slot slot, const Data& data);
 
     void loadAssets();
+    void setExplosionCallback(std::function<void()> callback);
     void activate(
         const sf::Vector2f& worldPosition,
         float worldScale,
@@ -150,6 +152,7 @@ private:
     float walkableMaxY = 0.f;
     float playerHurtboxWidth = 0.f;
     float playerHurtboxHeight = 0.f;
+    std::function<void()> explosionCallback;
 
     std::vector<TankShell> shells;
     std::vector<TankExplosion> explosions;

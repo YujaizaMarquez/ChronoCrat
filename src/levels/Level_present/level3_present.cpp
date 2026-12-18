@@ -88,6 +88,11 @@ Level3Present::Level3Present(sf::RenderWindow* window, Game* game)
           Designar::DynArray<LevelEncounter>(),
           getWorldBounds(window))
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
     const float scale = getWorldScale();
     configureCollisionSystem(scale);
     player.setPosition({
@@ -250,7 +255,12 @@ void Level3Present::updateLevel(
         player,
         dt,
         makePlayerWeaponSystemConfig(scale),
-        true);
+        true,
+        {},
+        [this]()
+        {
+            playSoundEffect("shoot");
+        });
 
     const bool bossFinishedOrDying =
         hasEraGemFragment() || (moonBoss && moonBoss->isDying());
@@ -765,7 +775,12 @@ void Level3Present::updatePlayerProjectiles(float deltaTime)
         deltaTime,
         targets,
         noCollisionAreas,
-        worldBounds);
+        worldBounds,
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
 }
 
 void Level3Present::updateMoonHazards(float deltaTime, float scale)
@@ -863,12 +878,14 @@ void Level3Present::spawnMoonBoss(float scale)
         facingRight,
         [this](const sf::Vector2f& muzzle, int damage)
         {
+            playSoundEffect("lasershoot");
             spawnEnemyBeam(muzzle, damage, sf::Color(120, 255, 75));
         },
         [this, scale](
             const sf::Vector2f& start,
             const sf::Vector2f& target)
         {
+            playSoundEffect("lasershoot");
             projectileSystem.spawnEnemyProjectile(
                 start,
                 target,

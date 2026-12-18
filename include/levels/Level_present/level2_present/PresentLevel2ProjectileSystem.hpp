@@ -2,6 +2,7 @@
 
 #include <SFML/Graphics.hpp>
 
+#include <functional>
 #include <vector>
 
 class EnemyEncounterManager;
@@ -14,6 +15,8 @@ class PresentLevel2ProjectileSystem
 public:
     inline static constexpr char RocketLauncherId[] = "rocket_launcher";
 
+    void setExplosionCallback(std::function<void()> callback);
+    void setProjectileHitCallback(std::function<void()> callback);
     static bool isRocketLauncher(const Weapon& weapon);
 
     void spawnRocket(const sf::Vector2f& position, float direction);
@@ -81,4 +84,6 @@ private:
     std::vector<Rocket> rockets;
     std::vector<EnemyProjectile> enemyProjectiles;
     std::vector<Explosion> explosions;
+    std::function<void()> explosionCallback;
+    std::function<void()> projectileHitCallback;
 };

@@ -2,10 +2,12 @@
 
 #include <array.hpp>
 #include <SFML/Graphics.hpp>
+#include <functional>
 
 class FinalBossEffects
 {
 public:
+    void setExplosionCallback(std::function<void()> callback);
     void addPortal(const sf::Vector2f& position, const sf::Color& color);
     void addShieldDrainPulse(
         const sf::Vector2f& start,
@@ -49,6 +51,7 @@ private:
     Designar::DynArray<TemporalPortal> portals;
     Designar::DynArray<ShieldDrainPulse> shieldPulses;
     Designar::DynArray<ExplosionEffect> explosions;
+    std::function<void()> explosionCallback;
     float screenFlashTimer = 0.f;
     sf::Color screenFlashColor{120, 235, 255};
 };

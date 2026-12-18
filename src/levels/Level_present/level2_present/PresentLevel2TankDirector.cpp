@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <utility>
 
 PresentLevel2TankDirector::PresentLevel2TankDirector(
     const Config& tankConfig,
@@ -13,6 +14,12 @@ PresentLevel2TankDirector::PresentLevel2TankDirector(
     : config(tankConfig),
       tankData(tankConfiguration)
 {
+}
+
+void PresentLevel2TankDirector::setExplosionCallback(
+    std::function<void()> callback)
+{
+    explosionCallback = std::move(callback);
 }
 
 void PresentLevel2TankDirector::updateBeforeEnemies(
@@ -150,6 +157,7 @@ void PresentLevel2TankDirector::spawnTank(
     float worldScale)
 {
     auto tank = std::make_unique<Tank>(slot, tankData);
+    tank->setExplosionCallback(explosionCallback);
     tank->loadAssets();
     tank->activate(
         {mapX * worldScale, config.tankY * worldScale},

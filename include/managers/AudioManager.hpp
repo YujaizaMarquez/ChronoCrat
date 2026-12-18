@@ -28,10 +28,12 @@ public:
         bool loop = true);
     void stopMusic();
     void setMusicVolume(float volume);
+    float getMusicVolume() const;
 
     void playEffect(const std::string& id);
     void stopAllEffects();
     void setEffectVolume(float volume);
+    float getEffectVolume() const;
 
     void update();
     void clear();

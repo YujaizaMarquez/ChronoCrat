@@ -138,6 +138,27 @@ Level2Present::Level2Present(sf::RenderWindow* window, Game* game)
           Tank::Data::loadData(Level2Config::TankDataPath)),
       tearGasSystem(makeTearGasConfig())
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
+    tankDirector.setExplosionCallback(
+        [this]()
+        {
+            playSoundEffect("explosion");
+        });
+    projectileSystem.setExplosionCallback(
+        [this]()
+        {
+            playSoundEffect("explosion");
+        });
+    projectileSystem.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
+
     const float scale = getWorldScale();
     configureWorld(scale);
     configurePlayer(scale);
@@ -379,7 +400,12 @@ void Level2Present::updatePlayerBullets(float dt)
         dt,
         targets,
         collisionSystem.getProjectileAreas(),
-        collisionSystem.getWorldBounds());
+        collisionSystem.getWorldBounds(),
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
 }
 
 void Level2Present::updateLevel(
@@ -451,11 +477,16 @@ void Level2Present::updateLevel(
         *boss,
         enemyEncounterManager,
         projectileSystem);
+    const bool bossEncounterWasActive = boss->isEncounterActive();
     encounterDirector.updateMaduroEncounter(
         scale,
         player,
         enemyEncounterManager,
         collisionSystem.getWorldBounds());
+    if (!bossEncounterWasActive && boss->isEncounterActive())
+    {
+        playSoundEffect("maduro");
+    }
     if (boss->isEscaping())
     {
         projectileSystem.clearEnemyProjectiles();
@@ -566,6 +597,10 @@ void Level2Present::updateLevel(
 
                 projectileSystem.spawnRocket(projectilePosition, direction);
                 return true;
+            },
+            [this]()
+            {
+                playSoundEffect("shoot");
             });
         updatePlayerBullets(dt);
         projectileSystem.updateRockets(

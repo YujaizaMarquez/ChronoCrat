@@ -53,6 +53,22 @@ FinalBossLevel::FinalBossLevel(sf::RenderWindow* window, Game* game)
           FinalBossEncounterDirector::createEncounters(window),
           getWorldBounds(window))
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
+    enemyEncounterManager.setRobotShotCallback(
+        [this]()
+        {
+            playSoundEffect("lasershoot");
+        });
+    effects.setExplosionCallback(
+        [this]()
+        {
+            playSoundEffect("explosion");
+        });
+
     const LevelWorldBounds bounds = getWorldBounds(window);
     worldBounds = sf::FloatRect(bounds.minimum, bounds.maximum - bounds.minimum);
 
@@ -133,7 +149,12 @@ void FinalBossLevel::updateLevel(
             player,
             deltaTime,
             makePlayerWeaponSystemConfig(),
-            !playerDefeated);
+            !playerDefeated,
+            {},
+            [this]()
+            {
+                playSoundEffect("shoot");
+            });
     }
 
     if (bossEnemy != nullptr)
@@ -270,7 +291,12 @@ void FinalBossLevel::updateLevel(
         deltaTime,
         targets,
         collisionSystem.getProjectileAreas(),
-        worldBounds);
+        worldBounds,
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
     effects.update(deltaTime);
 }
 

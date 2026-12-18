@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <unordered_map>
@@ -41,6 +42,14 @@ const std::unordered_map<char, std::array<std::uint8_t, 7>>& getPixelGlyphs()
         {'Z', {31, 1, 2, 4, 8, 16, 31}},
         {'0', {14, 17, 19, 21, 25, 17, 14}},
         {'1', {4, 12, 4, 4, 4, 4, 14}},
+        {'2', {14, 17, 1, 2, 4, 8, 31}},
+        {'3', {30, 1, 1, 14, 1, 1, 30}},
+        {'4', {2, 6, 10, 18, 31, 2, 2}},
+        {'5', {31, 16, 16, 30, 1, 1, 30}},
+        {'6', {14, 16, 16, 30, 17, 17, 14}},
+        {'7', {31, 1, 2, 4, 8, 8, 8}},
+        {'8', {14, 17, 17, 14, 17, 17, 14}},
+        {'9', {14, 17, 17, 15, 1, 1, 14}},
         {'%', {17, 2, 4, 8, 17, 0, 0}},
         {' ', {0, 0, 0, 0, 0, 0, 0}}
     };
@@ -55,6 +64,13 @@ SettingsState::SettingsState(
     : State(window, game),
       backgroundState(backgroundState)
 {
+    if (game != nullptr)
+    {
+        volumeLevels = {
+            game->getAudioManager().getEffectVolume(),
+            game->getAudioManager().getMusicVolume()
+        };
+    }
     updateLayout();
 }
 
@@ -68,6 +84,27 @@ void SettingsState::handleEvent(sf::Event& event)
     if (event.is<sf::Event::Resized>())
     {
         updateLayout();
+        return;
+    }
+
+    if (const auto* mouseMoved = event.getIf<sf::Event::MouseMoved>())
+    {
+        if (draggingVolume >= 0)
+        {
+            updateVolumeFromPointer(
+                draggingVolume,
+                static_cast<float>(mouseMoved->position.x));
+        }
+        return;
+    }
+
+    if (const auto* mouseReleased =
+            event.getIf<sf::Event::MouseButtonReleased>())
+    {
+        if (mouseReleased->button == sf::Mouse::Button::Left)
+        {
+            draggingVolume = -1;
+        }
         return;
     }
 
@@ -112,12 +149,29 @@ void SettingsState::handleEvent(sf::Event& event)
         return;
     }
 
-    const int button = getHoveredButton({
+    const sf::Vector2f pointerPosition{
         static_cast<float>(mouseEvent->position.x),
         static_cast<float>(mouseEvent->position.y)
-    });
+    };
+    const int volume = getHoveredVolume(pointerPosition);
+    if (volume >= 0)
+    {
+        if (game != nullptr)
+        {
+            game->getAudioManager().playEffect("jump");
+        }
+        draggingVolume = volume;
+        updateVolumeFromPointer(volume, pointerPosition.x);
+        return;
+    }
+
+    const int button = getHoveredButton(pointerPosition);
     if (button >= 0)
     {
+        if (game != nullptr)
+        {
+            game->getAudioManager().playEffect("jump");
+        }
         activateButton(button);
     }
 }
@@ -200,7 +254,8 @@ void SettingsState::draw()
         window->draw(volumeTracks[index]);
         window->draw(volumeFills[index]);
         drawPixelText(
-            "100%",
+            std::to_string(
+                static_cast<int>(volumeLevels[index] + 0.5f)) + "%",
             {trackPosition.x + trackSize.x * 0.5f +
                  55.f * (trackSize.x / 360.f),
              trackPosition.y + trackSize.y * 0.5f},
@@ -275,15 +330,7 @@ void SettingsState::updateLayout()
         volumeTracks[index].setOutlineColor(sf::Color(112, 137, 172));
         volumeTracks[index].setOutlineThickness(std::max(1.f, 2.f * scale));
 
-        const sf::Vector2f fillSize(
-            trackSize.x - 8.f * scale,
-            trackSize.y * 0.45f);
-        volumeFills[index].setSize(fillSize);
-        volumeFills[index].setOrigin({0.f, fillSize.y * 0.5f});
-        volumeFills[index].setPosition({
-            center.x - trackSize.x * 0.5f + 4.f * scale,
-            rowY
-        });
+        updateVolumeFill(static_cast<int>(index));
         volumeFills[index].setFillColor(sf::Color(105, 208, 235, 190));
     }
 
@@ -327,6 +374,78 @@ int SettingsState::getHoveredButton(const sf::Vector2f& position) const
         }
     }
     return -1;
+}
+
+int SettingsState::getHoveredVolume(const sf::Vector2f& position) const
+{
+    for (std::size_t index = 0; index < volumeTracks.size(); ++index)
+    {
+        if (volumeTracks[index].getGlobalBounds().contains(position))
+        {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
+void SettingsState::updateVolumeFromPointer(int index, float pointerX)
+{
+    if (game == nullptr ||
+        index < 0 ||
+        index >= static_cast<int>(volumeTracks.size()))
+    {
+        return;
+    }
+
+    const sf::Vector2f trackPosition =
+        volumeTracks[static_cast<std::size_t>(index)].getPosition();
+    const float trackWidth =
+        volumeTracks[static_cast<std::size_t>(index)].getSize().x;
+    if (trackWidth <= 0.f)
+    {
+        return;
+    }
+
+    const float trackLeft = trackPosition.x - trackWidth * 0.5f;
+    const float normalized = std::clamp(
+        (pointerX - trackLeft) / trackWidth,
+        0.f,
+        1.f);
+    const float volume = std::round(normalized * 100.f);
+    volumeLevels[static_cast<std::size_t>(index)] = volume;
+
+    if (index == 0)
+    {
+        game->getAudioManager().setEffectVolume(volume);
+    }
+    else
+    {
+        game->getAudioManager().setMusicVolume(volume);
+    }
+    updateVolumeFill(index);
+}
+
+void SettingsState::updateVolumeFill(int index)
+{
+    const std::size_t volumeIndex = static_cast<std::size_t>(index);
+    const sf::Vector2f trackSize = volumeTracks[volumeIndex].getSize();
+    const sf::Vector2f trackPosition =
+        volumeTracks[volumeIndex].getPosition();
+    const float padding = trackSize.y * 0.2f;
+    const float fillWidth = std::max(
+        0.f,
+        trackSize.x - padding * 2.f) *
+        volumeLevels[volumeIndex] / 100.f;
+    const sf::Vector2f fillSize{
+        fillWidth,
+        trackSize.y * 0.45f
+    };
+    volumeFills[volumeIndex].setSize(fillSize);
+    volumeFills[volumeIndex].setOrigin({0.f, fillSize.y * 0.5f});
+    volumeFills[volumeIndex].setPosition({
+        trackPosition.x - trackSize.x * 0.5f + padding,
+        trackPosition.y
+    });
 }
 
 void SettingsState::drawPixelText(

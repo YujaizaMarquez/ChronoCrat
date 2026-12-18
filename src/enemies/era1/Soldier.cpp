@@ -159,7 +159,12 @@ void Soldier::updateAdditionalSystems(float deltaTime, Player& player)
 
     for (std::size_t index = 0; index < bullets.size();)
     {
-        if (!bullets[index].update(deltaTime, player, areas, worldBounds))
+        if (!bullets[index].update(
+                deltaTime,
+                player,
+                areas,
+                worldBounds,
+                projectileHitCallback))
         {
             bullets.remove_pos(index);
         }

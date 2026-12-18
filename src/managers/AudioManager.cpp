@@ -74,6 +74,14 @@ void AudioManager::playMusic(const std::string& id, bool loop)
             "No existe una pista de musica con el id: " + id);
     }
 
+    if (currentMusicId == id &&
+        (*music)->getStatus() != sf::SoundSource::Status::Stopped)
+    {
+        (*music)->setLooping(loop);
+        (*music)->setVolume(musicVolume);
+        return;
+    }
+
     if (!currentMusicId.empty() && currentMusicId != id)
     {
         std::unique_ptr<sf::Music>* current =
@@ -120,6 +128,11 @@ void AudioManager::setMusicVolume(float volume)
     }
 }
 
+float AudioManager::getMusicVolume() const
+{
+    return musicVolume;
+}
+
 void AudioManager::playEffect(const std::string& id)
 {
     update();
@@ -154,6 +167,11 @@ void AudioManager::setEffectVolume(float volume)
     {
         sound->setVolume(effectVolume);
     }
+}
+
+float AudioManager::getEffectVolume() const
+{
+    return effectVolume;
 }
 
 void AudioManager::update()

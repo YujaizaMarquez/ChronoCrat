@@ -39,6 +39,11 @@ PastLevel2::PastLevel2(sf::RenderWindow* window, Game* game)
           PastLevel2EncounterDirector::createEncounters(window),
           getWorldBounds(window))
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
     const LevelWorldBounds bounds = getWorldBounds(window);
     const sf::FloatRect collisionBounds(
         bounds.minimum,
@@ -145,7 +150,12 @@ void PastLevel2::updateLevel(
         player,
         deltaTime,
         weaponSystemConfig,
-        !playerDefeated);
+        !playerDefeated,
+        {},
+        [this]()
+        {
+            playSoundEffect("shoot");
+        });
 
     const EnemyEncounterManager::BeforeUpdate attackPlayer =
         [](Enemy& enemy, Player& activePlayer)
@@ -193,7 +203,12 @@ void PastLevel2::updateLevel(
         deltaTime,
         projectileTargets,
         collisionSystem.getProjectileAreas(),
-        collisionSystem.getWorldBounds());
+        collisionSystem.getWorldBounds(),
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
 
     if (const std::optional<int> completedEncounter =
             enemyEncounterManager.completeEncounterIfEmpty())

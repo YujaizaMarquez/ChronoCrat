@@ -124,6 +124,14 @@ VideoIntroState::VideoIntroState(
         sequenceKind = SequenceKind::Intro;
     }
 
+    if (game != nullptr)
+    {
+        game->getAudioManager().playMusic(
+            sequenceKind == SequenceKind::GoodEnding
+                ? "creditos"
+                : "intro");
+    }
+
     loadGameAssets();
     initializeScenes();
     initializeMotes();

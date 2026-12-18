@@ -63,6 +63,11 @@ Level2::Level2(sf::RenderWindow* window, Game* game)
           PresentLevel1EncounterDirector::createEncounters(window),
           getWorldBounds(window))
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
     const LevelWorldBounds bounds = getWorldBounds(window);
     const sf::FloatRect collisionBounds(
         bounds.minimum,
@@ -283,7 +288,12 @@ void Level2::updateLevel(
         player,
         deltaTime,
         weaponSystemConfig,
-        !playerDefeated);
+        !playerDefeated,
+        {},
+        [this]()
+        {
+            playSoundEffect("shoot");
+        });
 
     enemyEncounterManager.updateEncounterEnemies(
         deltaTime,
@@ -436,7 +446,12 @@ void Level2::updateProjectiles(float deltaTime)
         deltaTime,
         targets,
         collisionSystem.getProjectileAreas(),
-        collisionSystem.getWorldBounds());
+        collisionSystem.getWorldBounds(),
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
     firePotionProjectileSystem.update(
         deltaTime,
         targets,

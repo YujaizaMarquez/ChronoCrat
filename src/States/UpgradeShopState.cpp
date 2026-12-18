@@ -108,6 +108,11 @@ UpgradeShopState::UpgradeShopState(
       activeLevel(activeLevel),
       panel({100.f, 100.f})
 {
+    if (game != nullptr)
+    {
+        game->getAudioManager().playMusic("tienda");
+    }
+
     for (const auto& category : shopSystem.getCatalog())
     {
         for (const auto& upgrade : category.second)
@@ -1518,6 +1523,7 @@ void UpgradeShopState::purchaseSelectedUpgrade()
             return;
         }
 
+        game->getAudioManager().playEffect("cash");
         statusMessage = "BOTIQUIN COMPRADO PARA EL SIGUIENTE NIVEL";
         statusIsError = false;
         return;
@@ -1565,6 +1571,7 @@ void UpgradeShopState::purchaseSelectedUpgrade()
         {
             activeLevel->applyShopUpgrades();
         }
+        game->getAudioManager().playEffect("cash");
         openSelectedWeaponUpgrades();
         statusMessage = "ARMA DESBLOQUEADA";
         statusIsError = false;
@@ -1600,6 +1607,7 @@ void UpgradeShopState::purchaseSelectedUpgrade()
     {
         activeLevel->applyShopUpgrades();
     }
+    game->getAudioManager().playEffect("cash");
     statusMessage = meleeWeaponPurchase
         ? "ARMA MELEE COMPRADA Y ANADIDA AL INVENTARIO"
         : (equipmentPurchase

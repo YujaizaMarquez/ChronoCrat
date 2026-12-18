@@ -117,6 +117,11 @@ const std::uint8_t* getGlyph5x7(char rawChar)
 LobbyState::LobbyState(sf::RenderWindow* window, Game* game)
     : State(window, game)
 {
+    if (game != nullptr)
+    {
+        game->getAudioManager().playMusic("lobby");
+    }
+
     player.configureSpriteAnimations(
         GameConfig::Level2::PlayerWalkSpritePath,
         GameConfig::Level2::PlayerMaskedWalkSpritePath,

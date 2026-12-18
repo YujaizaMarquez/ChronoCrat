@@ -123,6 +123,7 @@ void LevelState::update(float deltaTime)
                     "No se puede registrar una moneda sin una partida activa");
             }
 
+            playSoundEffect("coin");
             getPlayer().addCoins(value);
             game->getShopSystem().addAccumulatedCoins(value);
         });
@@ -154,6 +155,7 @@ void LevelState::handleEvent(sf::Event& event)
     {
         if (keyPressed->code == sf::Keyboard::Key::Escape)
         {
+            playSoundEffect("pausa");
             game->pushState(
                 std::make_unique<OptionsState>(window, game, *this));
             return;
@@ -166,7 +168,10 @@ void LevelState::handleEvent(sf::Event& event)
 
         if (keyPressed->code == sf::Keyboard::Key::F)
         {
-            getPlayer().useMedkit();
+            if (getPlayer().useMedkit())
+            {
+                playSoundEffect("medkit");
+            }
             return;
         }
 
@@ -378,6 +383,14 @@ void LevelState::triggerDefeat()
         game,
         *this,
         LevelResultState::Result::Defeat));
+}
+
+void LevelState::playSoundEffect(const std::string& id) const
+{
+    if (game != nullptr)
+    {
+        game->getAudioManager().playEffect(id);
+    }
 }
 
 void LevelState::setPlayerDamageFlashColor(const sf::Color& color)

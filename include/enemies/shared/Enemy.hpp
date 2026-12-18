@@ -4,6 +4,7 @@
 #include "include/GameConfig.hpp"
 #include "include/Player.hpp"
 #include <array.hpp>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -28,6 +29,7 @@ protected:
     bool rewardGranted;
     bool dead;
     bool deathAnimationStarted;
+    std::function<void()> projectileHitCallback;
 
     // Las subclases pueden sobrescribir este método para armar su propio árbol
     virtual void buildBehaviorTree();
@@ -50,6 +52,7 @@ public:
     void clearPatrolPoints();
     void setCombatStats(float detectRad, float attackRad, int damage, float cooldown, int exp);
     void setIsBoss(bool boss);
+    void setProjectileHitCallback(std::function<void()> callback);
 
     float getDetectionRange() const;
     float getAttackRange() const;

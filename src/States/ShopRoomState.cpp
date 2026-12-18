@@ -125,6 +125,11 @@ const std::uint8_t* getGlyph5x7(char rawChar)
 ShopRoomState::ShopRoomState(sf::RenderWindow* window, Game* game)
     : State(window, game)
 {
+    if (game != nullptr)
+    {
+        game->getAudioManager().playMusic("tienda");
+    }
+
     player.configureSpriteAnimations(
         GameConfig::Level2::PlayerWalkSpritePath,
         GameConfig::Level2::PlayerMaskedWalkSpritePath,
@@ -291,6 +296,7 @@ void ShopRoomState::exitToLobby()
         [g]()
         {
             g->popState();
+            g->getAudioManager().playMusic("lobby");
         },
         0.35f,
         0.35f);

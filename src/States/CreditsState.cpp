@@ -80,6 +80,11 @@ const std::uint8_t* getCreditGlyph5x7(char rawChar)
 CreditsState::CreditsState(sf::RenderWindow* window, Game* game)
     : State(window, game)
 {
+    if (game != nullptr)
+    {
+        game->getAudioManager().playMusic("creditos");
+    }
+
     ignoreEnterUntilRelease =
         sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
     initializeScene();

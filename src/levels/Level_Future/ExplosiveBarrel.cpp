@@ -92,11 +92,17 @@ void ExplosiveBarrel::detonate(
     Player& player,
     const Designar::DynArray<std::unique_ptr<Enemy>>& enemies,
     Designar::DynArray<ExplosiveBarrel>& barrels,
-    bool canDamagePlayer)
+    bool canDamagePlayer,
+    const std::function<void()>& onExplosion)
 {
     if (!beginDetonation())
     {
         return;
+    }
+
+    if (onExplosion)
+    {
+        onExplosion();
     }
 
     const float radius = getExplosionRadius();
@@ -129,7 +135,12 @@ void ExplosiveBarrel::detonate(
             !other.isExploded() &&
             isWithinRadius(other.getPosition(), position, radius))
         {
-            other.detonate(player, enemies, barrels, canDamagePlayer);
+            other.detonate(
+                player,
+                enemies,
+                barrels,
+                canDamagePlayer,
+                onExplosion);
         }
     }
 }

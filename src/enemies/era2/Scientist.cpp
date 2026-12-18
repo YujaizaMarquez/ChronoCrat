@@ -185,7 +185,8 @@ void Scientist::updateAdditionalSystems(float deltaTime, Player& player)
                 deltaTime,
                 player,
                 areas,
-                worldBounds))
+                worldBounds,
+                projectileHitCallback))
         {
             projectiles.remove_pos(index);
         }

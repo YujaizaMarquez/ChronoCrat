@@ -52,6 +52,17 @@ FutureMiniBoss::FutureMiniBoss(sf::RenderWindow* window, Game* game)
           FutureMiniBossEncounterDirector::createEncounters(window),
           getWorldBounds(window))
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
+    enemyEncounterManager.setRobotShotCallback(
+        [this]()
+        {
+            playSoundEffect("lasershoot");
+        });
+
     const LevelWorldBounds bounds = getWorldBounds(window);
     worldBounds = sf::FloatRect(bounds.minimum, bounds.maximum - bounds.minimum);
 
@@ -150,7 +161,12 @@ void FutureMiniBoss::updateLevel(
             player,
             deltaTime,
             makePlayerWeaponSystemConfig(),
-            !playerDefeated);
+            !playerDefeated,
+            {},
+            [this]()
+            {
+                playSoundEffect("shoot");
+            });
     }
 
     if (chavezneitorReinforcement.isDefeatCinematicActive())
@@ -161,6 +177,7 @@ void FutureMiniBoss::updateLevel(
                 !hasEraGemFragment());
         if (events.defeatExplosionRequested)
         {
+            playSoundEffect("explosion");
             effects.addExplosion(events.effectPosition, 0.42f, 92.f);
         }
         if (events.defeatFinishingFlash)
@@ -298,7 +315,12 @@ void FutureMiniBoss::updatePlayerProjectiles(float deltaTime)
         deltaTime,
         targets,
         collisionSystem.getProjectileAreas(),
-        worldBounds);
+        worldBounds,
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
 }
 
 void FutureMiniBoss::spawnEncounter(
@@ -317,6 +339,11 @@ void FutureMiniBoss::spawnEncounter(
         return;
     }
 
+    bossSpawn->enemy->setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
     chavezneitorReinforcement.beginEncounter(std::move(*bossSpawn));
     configureBossWaveDrops();
 }

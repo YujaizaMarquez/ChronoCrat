@@ -6,7 +6,8 @@ void PlayerWeaponSystem::updateWeapon(
     float deltaTime,
     const Config& config,
     bool firingEnabled,
-    const SpecialProjectileHandler& specialProjectileHandler)
+    const SpecialProjectileHandler& specialProjectileHandler,
+    const ShotCallback& onNormalShot)
 {
     Weapon* weapon = player.getEquippedWeapon();
     if (weapon == nullptr)
@@ -41,6 +42,10 @@ void PlayerWeaponSystem::updateWeapon(
             config.projectileColor,
             config.projectileRadius,
             weapon->getRangeMultiplier()));
+        if (onNormalShot)
+        {
+            onNormalShot();
+        }
     }
 
     if (weapon->getAmmo() == 0)
@@ -57,7 +62,8 @@ void PlayerWeaponSystem::updateProjectiles(
     const Designar::DynArray<Entity*>& targets,
     const Designar::DynArray<sf::FloatRect>& collisionAreas,
     const sf::FloatRect& worldBounds,
-    const ProjectileCollisionHandler& collisionHandler)
+    const ProjectileCollisionHandler& collisionHandler,
+    const EntityHitCallback& onEntityHit)
 {
     for (std::size_t index = 0; index < projectiles.size();)
     {
@@ -71,7 +77,8 @@ void PlayerWeaponSystem::updateProjectiles(
                 deltaTime,
                 targets,
                 collisionAreas,
-                worldBounds))
+                worldBounds,
+                onEntityHit))
         {
             projectiles.remove_pos(index);
         }

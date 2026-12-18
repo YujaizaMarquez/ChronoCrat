@@ -60,6 +60,11 @@ Menu::Menu(sf::RenderWindow* window, Game* game)
     updateBackgroundScale();
 
     initializeButtons();
+
+    if (game != nullptr)
+    {
+        game->getAudioManager().playMusic("menu");
+    }
 }
 
 
@@ -132,6 +137,10 @@ void Menu::handleEvent(sf::Event& event)
             };
 
             const int selected = getSelectedButton(mousePosition);
+            if (selected >= 0 && game != nullptr)
+            {
+                game->getAudioManager().playEffect("jump");
+            }
             if (selected == 0 && game != nullptr)
             {
                 game->pushState(std::make_shared<VideoIntroState>(

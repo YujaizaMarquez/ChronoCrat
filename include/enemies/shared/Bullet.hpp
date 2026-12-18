@@ -3,10 +3,13 @@
 #include "include/Entity.hpp"
 #include "include/GameConfig.hpp"
 #include <array.hpp>
+#include <functional>
 
 class Bullet
 {
 public:
+    using EntityHitCallback = std::function<void()>;
+
     Bullet(
         const sf::Vector2f& position,
         float horizontalDirection,
@@ -20,12 +23,14 @@ public:
         float deltaTime,
         Entity& target,
         const Designar::DynArray<sf::FloatRect>& collisionAreas,
-        const sf::FloatRect& worldBounds);
+        const sf::FloatRect& worldBounds,
+        const EntityHitCallback& onEntityHit = {});
     bool update(
         float deltaTime,
         const Designar::DynArray<Entity*>& targets,
         const Designar::DynArray<sf::FloatRect>& collisionAreas,
-        const sf::FloatRect& worldBounds);
+        const sf::FloatRect& worldBounds,
+        const EntityHitCallback& onEntityHit = {});
     sf::FloatRect getSweptBounds(float deltaTime) const;
     int getDamage() const;
     void draw(sf::RenderWindow& window) const;

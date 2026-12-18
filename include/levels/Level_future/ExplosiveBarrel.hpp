@@ -1,6 +1,8 @@
 #pragma once
 
 #include "include/enemies/shared/Bullet.hpp"
+
+#include <functional>
 #include <array.hpp>
 #include <SFML/Graphics.hpp>
 #include <memory>
@@ -22,7 +24,8 @@ public:
         Player& player,
         const Designar::DynArray<std::unique_ptr<Enemy>>& enemies,
         Designar::DynArray<ExplosiveBarrel>& barrels,
-        bool canDamagePlayer);
+        bool canDamagePlayer,
+        const std::function<void()>& onExplosion);
     void update(float deltaTime);
     void drawBarrel(sf::RenderWindow& window) const;
     void drawExplosion(sf::RenderWindow& window) const;

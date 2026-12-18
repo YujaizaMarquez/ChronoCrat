@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include <cstddef>
 #include <cstdint>
 
@@ -72,6 +73,18 @@ bool PresentLevel2ProjectileSystem::isRocketLauncher(const Weapon& weapon)
     return weapon.getWeaponId() == RocketLauncherId;
 }
 
+void PresentLevel2ProjectileSystem::setExplosionCallback(
+    std::function<void()> callback)
+{
+    explosionCallback = std::move(callback);
+}
+
+void PresentLevel2ProjectileSystem::setProjectileHitCallback(
+    std::function<void()> callback)
+{
+    projectileHitCallback = std::move(callback);
+}
+
 void PresentLevel2ProjectileSystem::spawnRocket(
     const sf::Vector2f& position,
     float direction)
@@ -117,6 +130,10 @@ void PresentLevel2ProjectileSystem::addExplosion(
     float radiusMap)
 {
     explosions.push_back({position, 0.f, duration, radiusMap});
+    if (explosionCallback)
+    {
+        explosionCallback();
+    }
 }
 
 void PresentLevel2ProjectileSystem::updateRockets(
@@ -286,6 +303,10 @@ void PresentLevel2ProjectileSystem::updateEnemyProjectiles(
             playerHurtbox.findIntersection(projectileBounds))
         {
             player.takeHazardDamage(projectile.damage);
+            if (projectileHitCallback)
+            {
+                projectileHitCallback();
+            }
             remove = true;
         }
 

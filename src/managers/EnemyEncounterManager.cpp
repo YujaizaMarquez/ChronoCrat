@@ -1,5 +1,6 @@
 #include "include/managers/EnemyEncounterManager.hpp"
 #include "include/Player.hpp"
+#include "include/enemies/era3/Robot.hpp"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -7,9 +8,52 @@
 Designar::DynArray<std::unique_ptr<Enemy>>
 EnemyEncounterManager::createEnemies(
     const std::string& type,
-    std::size_t count) const
+    std::size_t count)
 {
-    return enemyFactory.createEnemies(type, count);
+    Designar::DynArray<std::unique_ptr<Enemy>> enemies =
+        enemyFactory.createEnemies(type, count);
+    for (std::size_t index = 0; index < enemies.size(); ++index)
+    {
+        configureEnemySound(*enemies[index]);
+    }
+    return enemies;
+}
+
+void EnemyEncounterManager::setRobotShotCallback(
+    std::function<void()> callback)
+{
+    robotShotCallback = std::move(callback);
+    for (std::size_t index = 0; index < encounterEnemies.size(); ++index)
+    {
+        configureEnemySound(*encounterEnemies[index]);
+    }
+    for (std::size_t index = 0; index < looseEnemies.size(); ++index)
+    {
+        configureEnemySound(*looseEnemies[index]);
+    }
+}
+
+void EnemyEncounterManager::setProjectileHitCallback(
+    std::function<void()> callback)
+{
+    projectileHitCallback = std::move(callback);
+    for (std::size_t index = 0; index < encounterEnemies.size(); ++index)
+    {
+        configureEnemySound(*encounterEnemies[index]);
+    }
+    for (std::size_t index = 0; index < looseEnemies.size(); ++index)
+    {
+        configureEnemySound(*looseEnemies[index]);
+    }
+}
+
+void EnemyEncounterManager::configureEnemySound(Enemy& enemy) const
+{
+    enemy.setProjectileHitCallback(projectileHitCallback);
+    if (Robot* robot = dynamic_cast<Robot*>(&enemy))
+    {
+        robot->setLaserShotCallback(robotShotCallback);
+    }
 }
 
 void EnemyEncounterManager::beginEncounter(int encounterIndex)
@@ -27,6 +71,7 @@ void EnemyEncounterManager::addEncounterEnemy(
         return;
     }
 
+    configureEnemySound(*enemy);
     Enemy* rawEnemy = enemy.get();
     if (isBoss)
     {
@@ -40,6 +85,7 @@ void EnemyEncounterManager::addLooseEnemy(std::unique_ptr<Enemy> enemy)
 {
     if (enemy)
     {
+        configureEnemySound(*enemy);
         looseEnemies.append(std::move(enemy));
     }
 }

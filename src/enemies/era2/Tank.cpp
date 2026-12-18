@@ -178,6 +178,11 @@ void Tank::loadAssets()
     tankAnimation->play("fire");
 }
 
+void Tank::setExplosionCallback(std::function<void()> callback)
+{
+    explosionCallback = std::move(callback);
+}
+
 void Tank::activate(
     const sf::Vector2f& worldPosition,
     float worldScale,
@@ -338,6 +343,10 @@ void Tank::handleDestruction()
         data.destruction.radius,
         data.destruction.duration
     });
+    if (explosionCallback)
+    {
+        explosionCallback();
+    }
     active = false;
     destroyedEventPending = true;
 }
@@ -503,6 +512,10 @@ void Tank::updateTank(float deltaTime, Player& player)
                 data.shell.explosionRadius,
                 data.shell.explosionDuration
             });
+            if (explosionCallback)
+            {
+                explosionCallback();
+            }
             shells.erase(shells.begin() + static_cast<std::ptrdiff_t>(i));
         }
         else

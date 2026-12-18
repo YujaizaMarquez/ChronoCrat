@@ -55,6 +55,17 @@ FutureLevel1::FutureLevel1(sf::RenderWindow* window, Game* game)
           FutureLevel1EncounterDirector::createEncounters(window),
           getWorldBounds(window))
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
+    enemyEncounterManager.setRobotShotCallback(
+        [this]()
+        {
+            playSoundEffect("lasershoot");
+        });
+
     const LevelWorldBounds bounds = getWorldBounds(window);
     worldBounds = sf::FloatRect(
         bounds.minimum,
@@ -157,7 +168,12 @@ void FutureLevel1::updateLevel(
         player,
         deltaTime,
         makePlayerWeaponSystemConfig(),
-        !playerDefeated);
+        !playerDefeated,
+        {},
+        [this]()
+        {
+            playSoundEffect("shoot");
+        });
 
     enemyEncounterManager.updateEncounterEnemies(
         deltaTime,
@@ -302,7 +318,12 @@ void FutureLevel1::updatePlayerProjectiles(float deltaTime)
         deltaTime,
         targets,
         collisionSystem.getProjectileAreas(),
-        worldBounds);
+        worldBounds,
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
 }
 
 void FutureLevel1::spawnEncounter(

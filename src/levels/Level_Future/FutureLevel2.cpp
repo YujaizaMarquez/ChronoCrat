@@ -55,6 +55,11 @@ FutureLevel2::FutureLevel2(sf::RenderWindow* window, Game* game)
           FutureLevel2EncounterDirector::createEncounters(window),
           getWorldBounds(window))
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
     const LevelWorldBounds bounds = getWorldBounds(window);
     worldBounds = sf::FloatRect(
         bounds.minimum,
@@ -162,7 +167,12 @@ void FutureLevel2::updateLevel(
         player,
         deltaTime,
         makePlayerWeaponSystemConfig(),
-        !playerDefeated);
+        !playerDefeated,
+        {},
+        [this]()
+        {
+            playSoundEffect("shoot");
+        });
 
     enemyEncounterManager.updateEncounterEnemies(
         deltaTime,
@@ -382,6 +392,10 @@ void FutureLevel2::updatePlayerProjectiles(float deltaTime)
             return handleBarrelProjectileCollision(
                 bullet,
                 projectileDeltaTime);
+        },
+        [this]()
+        {
+            playSoundEffect("damage");
         });
 }
 
@@ -399,13 +413,18 @@ bool FutureLevel2::handleBarrelProjectileCollision(
             continue;
         }
 
+        playSoundEffect("damage");
         if (barrel.isDestroyed())
         {
             barrel.detonate(
                 player,
                 enemyEncounterManager.getEncounterEnemies(),
                 explosiveBarrels,
-                !playerDefeated);
+                !playerDefeated,
+                [this]()
+                {
+                    playSoundEffect("explosion");
+                });
         }
         return true;
     }

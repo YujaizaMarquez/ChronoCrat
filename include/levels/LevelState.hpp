@@ -50,6 +50,7 @@ protected:
     void triggerVictory();
     void triggerMiniBossVictory();
     void triggerDefeat();
+    void playSoundEffect(const std::string& id) const;
     void setPlayerDamageFlashColor(const sf::Color& color);
     void setBackground(
         const std::string& backgroundPath,

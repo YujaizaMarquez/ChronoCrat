@@ -27,6 +27,7 @@ public:
     };
 
     PresentLevel2TankDirector(const Config& config, const Tank::Data& tankData);
+    void setExplosionCallback(std::function<void()> callback);
 
     void updateBeforeEnemies(
         float deltaTime,
@@ -53,6 +54,7 @@ private:
     bool tankPairActivated = false;
     bool reinforcementsPending = false;
     float reinforcementsTimer = 0.f;
+    std::function<void()> explosionCallback;
 
     void spawnTank(
         EnemyEncounterManager& enemyManager,

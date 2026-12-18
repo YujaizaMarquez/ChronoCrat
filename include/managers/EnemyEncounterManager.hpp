@@ -28,7 +28,9 @@ public:
 
     Designar::DynArray<std::unique_ptr<Enemy>> createEnemies(
         const std::string& type,
-        std::size_t count) const;
+        std::size_t count);
+    void setRobotShotCallback(std::function<void()> callback);
+    void setProjectileHitCallback(std::function<void()> callback);
 
     void beginEncounter(int encounterIndex);
     void addEncounterEnemy(
@@ -81,4 +83,8 @@ private:
     Designar::DynArray<EnemyEntrance> enteringEnemies;
     int activeEncounterIndex = -1;
     Enemy* bossEnemy = nullptr;
+    std::function<void()> robotShotCallback;
+    std::function<void()> projectileHitCallback;
+
+    void configureEnemySound(Enemy& enemy) const;
 };

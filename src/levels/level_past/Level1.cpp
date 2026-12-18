@@ -38,6 +38,11 @@ Level1::Level1(sf::RenderWindow* window, Game* game)
           Level1EncounterDirector::createEncounters(window),
           getWorldBounds(window))
 {
+    enemyEncounterManager.setProjectileHitCallback(
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
     const LevelWorldBounds bounds = getWorldBounds(window);
     worldBounds = sf::FloatRect(
         bounds.minimum,
@@ -131,7 +136,12 @@ void Level1::updateLevel(
         player,
         deltaTime,
         weaponSystemConfig,
-        !playerDefeated);
+        !playerDefeated,
+        {},
+        [this]()
+        {
+            playSoundEffect("shoot");
+        });
 
     enemyEncounterManager.updateEncounterEnemies(
         deltaTime,
@@ -173,7 +183,12 @@ void Level1::updateLevel(
         deltaTime,
         projectileTargets,
         collisionSystem.getProjectileAreas(),
-        collisionSystem.getWorldBounds());
+        collisionSystem.getWorldBounds(),
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
 
     if (const std::optional<int> completedEncounter =
             enemyEncounterManager.completeEncounterIfEmpty())
@@ -240,6 +255,7 @@ void Level1::updateBattleEffects(float deltaTime)
             },
             0.f
         });
+        playSoundEffect("explosion");
 
         std::uniform_real_distribution<float> nextExplosionInterval(
             GameConfig::Level1::BackgroundExplosionMinimumInterval,
@@ -310,6 +326,7 @@ void Level1::updateBattleEffects(float deltaTime)
                 GameConfig::Level1::ArtilleryImpactDamage);
         }
 
+        playSoundEffect("explosion");
         impactSites.append({
             shell.target,
             GameConfig::Level1::ArtilleryFireDuration,

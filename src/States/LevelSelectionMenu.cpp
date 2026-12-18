@@ -101,6 +101,11 @@ LevelSelectionMenu::LevelSelectionMenu(
       focusedEra(focusedEra),
       backgroundSprite(backgroundTexture)
 {
+    if (game != nullptr)
+    {
+        game->getAudioManager().playMusic("lobby");
+    }
+
     if (!backgroundTexture.loadFromFile(GameConfig::LevelMap::BackgroundPath))
     {
         throw std::runtime_error(

@@ -168,7 +168,12 @@ void PastLevel3::updateLevel(
         player,
         dt,
         weaponSystemConfig,
-        !playerDefeated);
+        !playerDefeated,
+        {},
+        [this]()
+        {
+            playSoundEffect("shoot");
+        });
     updatePlayerProjectiles(dt);
     if (dragon != nullptr)
     {
@@ -227,6 +232,7 @@ void PastLevel3::handleDragonDefeat()
         [this, rewardCoins]()
         {
             gemCollected = true;
+            playSoundEffect("coin");
             player.addCoins(rewardCoins);
             if (game != nullptr)
             {
@@ -350,7 +356,12 @@ void PastLevel3::updatePlayerProjectiles(float deltaTime)
         deltaTime,
         targets,
         collisionSystem.getProjectileAreas(),
-        collisionSystem.getWorldBounds());
+        collisionSystem.getWorldBounds(),
+        {},
+        [this]()
+        {
+            playSoundEffect("damage");
+        });
 }
 
 void PastLevel3::drawWorld()

@@ -1,6 +1,7 @@
 #include "include/enemies/shared/Enemy.hpp"
 #include <cmath>
 #include <iostream>
+#include <utility>
 
 Enemy::Enemy()
     : Entity(),
@@ -110,6 +111,11 @@ void Enemy::setCombatStats(float detectRad, float attackRad, int damage, float c
 void Enemy::setIsBoss(bool boss)
 {
     isBoss = boss;
+}
+
+void Enemy::setProjectileHitCallback(std::function<void()> callback)
+{
+    projectileHitCallback = std::move(callback);
 }
 
 float Enemy::getDetectionRange() const

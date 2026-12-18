@@ -5,6 +5,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <utility>
+
+void FinalBossEffects::setExplosionCallback(
+    std::function<void()> callback)
+{
+    explosionCallback = std::move(callback);
+}
 
 void FinalBossEffects::addPortal(
     const sf::Vector2f& position,
@@ -36,6 +43,10 @@ void FinalBossEffects::addExplosion(
         duration,
         maximumRadius
     });
+    if (explosionCallback)
+    {
+        explosionCallback();
+    }
 }
 
 void FinalBossEffects::triggerScreenFlash(

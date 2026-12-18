@@ -14,6 +14,11 @@ Robot::Robot()
         GameConfig::Robot::ExperienceReward);
 }
 
+void Robot::setLaserShotCallback(std::function<void()> callback)
+{
+    laserShotCallback = std::move(callback);
+}
+
 void Robot::setCollisionGeometry(
     const Designar::DynArray<sf::FloatRect>& projectileAreas,
     const sf::FloatRect& bounds)
@@ -121,7 +126,12 @@ void Robot::updateAdditionalSystems(float deltaTime, Player& player)
 
     for (std::size_t index = 0; index < lasers.size();)
     {
-        if (!lasers[index].update(deltaTime, player, areas, worldBounds))
+        if (!lasers[index].update(
+                deltaTime,
+                player,
+                areas,
+                worldBounds,
+                projectileHitCallback))
         {
             lasers.remove_pos(index);
         }
@@ -196,6 +206,10 @@ NodeStatus Robot::stepLaserAttack(float deltaTime, const Player& player)
     laserSpeed,
     laserDamage,
     GameConfig::Robot::LaserColor));
+    if (laserShotCallback)
+    {
+    laserShotCallback();
+    }
     if (hasAnimationClip("fire"))
     {
         playAnimation("fire", true);

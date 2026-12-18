@@ -4,12 +4,14 @@
 #include "include/enemies/shared/Enemy.hpp"
 #include "include/GameConfig.hpp"
 #include <array.hpp>
+#include <functional>
 
 class Robot final : public Enemy
 {
 public:
     Robot();
 
+    void setLaserShotCallback(std::function<void()> callback);
     void setCollisionGeometry(
         const Designar::DynArray<sf::FloatRect>& projectileAreas,
         const sf::FloatRect& bounds);
@@ -20,6 +22,7 @@ protected:
     void updateAdditionalSystems(float deltaTime, Player& player) override;
 
 private:
+    std::function<void()> laserShotCallback;
     const Designar::DynArray<sf::FloatRect>* projectileCollisionAreas = nullptr;
     sf::FloatRect worldBounds;
     Designar::DynArray<Bullet> lasers;

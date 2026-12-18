@@ -25,18 +25,25 @@ bool Bullet::update(
     float deltaTime,
     Entity& target,
     const Designar::DynArray<sf::FloatRect>& collisionAreas,
-    const sf::FloatRect& worldBounds)
+    const sf::FloatRect& worldBounds,
+    const EntityHitCallback& onEntityHit)
 {
     Designar::DynArray<Entity*> targets;
     targets.append(&target);
-    return update(deltaTime, targets, collisionAreas, worldBounds);
+    return update(
+        deltaTime,
+        targets,
+        collisionAreas,
+        worldBounds,
+        onEntityHit);
 }
 
 bool Bullet::update(
     float deltaTime,
     const Designar::DynArray<Entity*>& targets,
     const Designar::DynArray<sf::FloatRect>& collisionAreas,
-    const sf::FloatRect& worldBounds)
+    const sf::FloatRect& worldBounds,
+    const EntityHitCallback& onEntityHit)
 {
     const float dt = std::max(0.f, deltaTime);
     lifetime -= dt;
@@ -96,6 +103,10 @@ bool Bullet::update(
             if (targetBounds.findIntersection(bulletBounds))
             {
                 target->setHp(target->getHp() - damage);
+                if (onEntityHit)
+                {
+                    onEntityHit();
+                }
                 return false;
             }
         }
