@@ -1,9 +1,9 @@
 #include "include/levels/LevelStateRegistry.hpp"
 
 #include "include/levels/FinalBossLevel.hpp"
-#include "include/levels/Level_Future/FutureLevel1.hpp"
-#include "include/levels/Level_Future/FutureLevel2.hpp"
-#include "include/levels/Level_Future/FutureMiniBoss.hpp"
+#include "include/levels/Level_future/FutureLevel1.hpp"
+#include "include/levels/Level_future/FutureLevel2.hpp"
+#include "include/levels/Level_future/FutureMiniBoss.hpp"
 #include "include/levels/Level_present/level2.hpp"
 #include "include/levels/Level_present/level2_present.hpp"
 #include "include/levels/Level_present/level3_present.hpp"
